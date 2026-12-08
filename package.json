@@ -4,6 +4,7 @@
   "description": "VIMARU TKB – app desktop lập thời khóa biểu đăng ký học phần (read-only)",
   "main": "./out/main/index.js",
   "author": "VIMARU TKB",
+  "homepage": "https://dktt.vimaru.edu.vn",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -47,6 +48,7 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^7.3.8",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }

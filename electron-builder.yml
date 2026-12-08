@@ -1,0 +1,47 @@
+appId: vn.edu.vimaru.tkb
+productName: VIMARU TKB
+copyright: Copyright © 2026 VIMARU TKB
+
+directories:
+  buildResources: build
+  output: dist
+
+asar: true
+
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+  - '!**/*.ts'
+  - '!docs/**'
+  - '!tests/**'
+
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: ${productName}-${version}-setup.${ext}
+  shortcutName: ${productName}
+
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}
+
+linux:
+  icon: build/icon.png
+  category: Education
+  synopsis: Lập thời khóa biểu đăng ký học phần Vimaru (read-only)
+  target:
+    - AppImage
+    - deb
+  maintainer: VIMARU TKB <dev@vimaru-tkb.local>
+  artifactName: ${productName}-${version}-${arch}.${ext}
