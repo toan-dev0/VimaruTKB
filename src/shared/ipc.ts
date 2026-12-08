@@ -1,4 +1,4 @@
-import type { SemesterCache } from './types'
+import type { Block, SemesterCache } from './types'
 
 export const IpcChannels = {
   appPing: 'app:ping',
@@ -6,7 +6,9 @@ export const IpcChannels = {
   authLogin: 'auth:login',
   authRestore: 'auth:restore',
   semesterGet: 'semester:get',
-  semesterRefresh: 'semester:refresh'
+  semesterRefresh: 'semester:refresh',
+  blockedGet: 'blocked:get',
+  blockedSave: 'blocked:save'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -39,4 +41,6 @@ export interface AppApi {
   restoreSession: () => Promise<boolean>
   getSemester: () => Promise<SemesterView>
   refreshSemester: () => Promise<RefreshResult>
+  getBlocked: () => Promise<Block[]>
+  saveBlocked: (cells: Block[]) => Promise<boolean>
 }

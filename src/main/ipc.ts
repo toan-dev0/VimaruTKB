@@ -7,7 +7,9 @@ import {
   type SemesterView
 } from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
-import { getLoginService, getSemesterService } from './context'
+import { getBlockedStore, getCurriculumCache, getLoginService, getSemesterService } from './context'
+import { sanitizeBlocked } from './store/blocked'
+import type { Block } from '@shared/types'
 
 function describeError(error: unknown): string {
   if (error instanceof AutomationError) return error.message
@@ -54,6 +56,28 @@ export function registerIpc(): void {
     } catch {
       return { cache: null, stale: false }
     }
+  })
+
+  async function currentRegId(): Promise<string | null> {
+    try {
+      const cache = await getCurriculumCache().load()
+      return cache?.regId ?? null
+    } catch {
+      return null
+    }
+  }
+
+  ipcMain.handle(IpcChannels.blockedGet, async (): Promise<Block[]> => {
+    const regId = await currentRegId()
+    if (!regId) return []
+    return sanitizeBlocked(await getBlockedStore().load(regId))
+  })
+
+  ipcMain.handle(IpcChannels.blockedSave, async (_event, cells: unknown): Promise<boolean> => {
+    const regId = await currentRegId()
+    if (!regId) return false
+    await getBlockedStore().save(regId, sanitizeBlocked(cells))
+    return true
   })
 
   ipcMain.handle(IpcChannels.semesterRefresh, async (): Promise<RefreshResult> => {

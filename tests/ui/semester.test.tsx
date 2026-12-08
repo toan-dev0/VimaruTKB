@@ -64,6 +64,8 @@ function setApi(overrides: Partial<AppApi> = {}): void {
       ok: true,
       view: { cache: makeCache(), stale: false }
     })),
+    getBlocked: vi.fn(async () => []),
+    saveBlocked: vi.fn(async () => true),
     ...overrides
   }
   ;(window as unknown as { api: AppApi }).api = api

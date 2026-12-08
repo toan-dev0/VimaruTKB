@@ -192,3 +192,90 @@ button:disabled {
   background: #fff4e0;
   color: #7a5200;
 }
+
+.app-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 10px 24px 0;
+  background: #14306a;
+}
+
+.app-tabs button {
+  background: transparent;
+  color: #cdd7ef;
+  border-radius: 8px 8px 0 0;
+  padding: 8px 14px;
+}
+
+.app-tabs button.active {
+  background: #f5f6f8;
+  color: #14306a;
+  font-weight: 700;
+}
+
+.timetable-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.timetable {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 720px;
+  table-layout: fixed;
+}
+
+.timetable th,
+.timetable td {
+  border: 1px solid #d4dae4;
+  padding: 0;
+  text-align: center;
+  font-size: 12px;
+}
+
+.timetable thead th {
+  background: #eef1f6;
+  padding: 8px 4px;
+}
+
+.timetable tbody th {
+  background: #f7f8fb;
+  width: 52px;
+  padding: 6px;
+}
+
+.timetable .cell {
+  width: 100%;
+  height: 34px;
+  border: none;
+  border-radius: 0;
+  background: #fff;
+  color: #1c2330;
+  font-size: 11px;
+  padding: 2px;
+  line-height: 1.2;
+}
+
+.timetable .cell.blocked {
+  background: #f7c6c2;
+  color: #7a1c12;
+  font-weight: 700;
+}
+
+.timetable .cell.placed {
+  background: #cfe0ff;
+  color: #14306a;
+  font-weight: 600;
+}
+
+.timetable .cell.blocked.placed {
+  background: #e9b7b2;
+}
+
+.timetable .day-divider td {
+  background: #14306a;
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 2px;
+}
