@@ -1,6 +1,7 @@
 import { AutomationError } from '../automation/errors'
 import type { BrowserSession } from '../automation/browserSession'
 import type { Block, Section, SectionComponent } from '@shared/types'
+import { parseLichAll } from '@shared/time'
 
 export const COURSE_MODAL_SELECTOR = '.modal.show, .blazored-modal, [role="dialog"], table'
 export const MODAL_ROOT_SELECTOR = '.modal.show, .blazored-modal, [role="dialog"]'
@@ -10,8 +11,6 @@ export const COURSE_VIEW_BUTTON_SELECTOR =
 const SECTION_TOKEN = /\(([A-Z]\d{2,4}(?:\.TH\d+)?)\)/i
 const SECTION_EXACT = /^([A-Z]\d{2,4}(?:\.TH\d+)?)$/i
 const SECTION_PARTS = /^([A-Z]\d{2,4})(?:\.TH(\d+))?$/i
-const SCHEDULE_PATTERN =
-  /Thứ\s*(\d)\s*[-–—:]\s*Tiết\s*([0-9,\s\-–]+?)\s*[-–—]\s*Phòng\s*([^|<]+)/gi
 const ACTION_LABEL = /^(đăng ký|hủy đăng ký|đổi lịch|xem|chi tiết)$/i
 
 function stripTags(value: string): string {
@@ -24,33 +23,7 @@ function stripTags(value: string): string {
     .trim()
 }
 
-function parsePeriods(raw: string): number[] {
-  const periods = new Set<number>()
-  const tokens = raw.split(/[,\s]+/).filter(Boolean)
-  for (const token of tokens) {
-    const range = token.match(/^(\d+)\s*[-–]\s*(\d+)$/)
-    if (range) {
-      const start = Number(range[1])
-      const end = Number(range[2])
-      for (let p = Math.min(start, end); p <= Math.max(start, end); p += 1) periods.add(p)
-      continue
-    }
-    if (/^\d+$/.test(token)) periods.add(Number(token))
-  }
-  return [...periods].filter((p) => p >= 1 && p <= 10).sort((a, b) => a - b)
-}
-
-export function parseSchedules(text: string): Block[] {
-  const blocks: Block[] = []
-  for (const match of text.matchAll(SCHEDULE_PATTERN)) {
-    const day = Number(match[1])
-    const periods = parsePeriods(match[2] ?? '')
-    const room = (match[3] ?? '').trim()
-    if (!Number.isFinite(day) || periods.length === 0) continue
-    blocks.push({ day, periods, room: room || undefined })
-  }
-  return blocks
-}
+export const parseSchedules = parseLichAll
 
 function parseRatio(cell: string | undefined): { enrolled?: number; capacity?: number } {
   const value = (cell ?? '').trim()
