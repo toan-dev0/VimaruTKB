@@ -1,6 +1,6 @@
 import type { BrowserSession } from '../automation/browserSession'
 import { AutomationError } from '../automation/errors'
-import type { SessionStore } from '../automation/sessionStore'
+import type { SessionStateStore } from '../automation/sessionStore'
 import type { StorageState } from '../automation/types'
 
 export const VIMARU_LOGIN_URL = 'https://dktt.vimaru.edu.vn/'
@@ -23,7 +23,7 @@ export type LoginSession = Pick<
 export class LoginService {
   constructor(
     private readonly session: LoginSession,
-    private readonly store: SessionStore
+    private readonly store: SessionStateStore
   ) {}
 
   async login(credentials: LoginCredentials): Promise<void> {
