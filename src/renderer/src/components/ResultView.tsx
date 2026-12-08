@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { overlaps, overlapsAny } from '@shared/time'
 import type { Block } from '@shared/types'
 import type { Solution } from '@services/solver'
@@ -7,6 +8,7 @@ export interface ResultViewProps {
   solution: Solution | null
   blocked?: Block[]
   showGrid?: boolean
+  allowRegistration?: boolean
 }
 
 function formatBlocks(blocks: Block[]): string {
@@ -32,8 +34,12 @@ function countViolations(solution: Solution, blocked: Block[]): number {
 export default function ResultView({
   solution,
   blocked = [],
-  showGrid = true
+  showGrid = true,
+  allowRegistration = false
 }: ResultViewProps): React.JSX.Element {
+  const [actionMessage, setActionMessage] = useState<string | null>(null)
+  const [actionError, setActionError] = useState(false)
+
   if (!solution) {
     return (
       <div className="empty-state">
@@ -43,6 +49,40 @@ export default function ResultView({
   }
 
   const violations = countViolations(solution, blocked)
+
+  async function openRegistration(): Promise<void> {
+    try {
+      const result = await window.api.openRegistration()
+      setActionError(!result.ok)
+      setActionMessage(result.ok ? 'Đã mở trang đăng ký trong trình duyệt.' : (result.message ?? ''))
+    } catch {
+      setActionError(true)
+      setActionMessage('Không mở được trang đăng ký.')
+    }
+  }
+
+  async function exportReceipt(format: 'csv' | 'text'): Promise<void> {
+    if (!solution) return
+    try {
+      const result = await window.api.exportReceipt({
+        format,
+        assignments: solution.assignments.map((assignment) => ({
+          courseCode: assignment.courseCode,
+          sectionId: assignment.sectionId,
+          cohort: assignment.cohort,
+          blocks: assignment.blocks,
+          teacher: assignment.section.teacher
+        }))
+      })
+      setActionError(!result.ok)
+      setActionMessage(
+        result.ok ? `Đã lưu phiếu: ${result.path ?? ''}` : (result.message ?? 'Không xuất được phiếu.')
+      )
+    } catch {
+      setActionError(true)
+      setActionMessage('Không xuất được phiếu.')
+    }
+  }
 
   return (
     <div className="result-view">
@@ -82,6 +122,26 @@ export default function ResultView({
           ))}
         </tbody>
       </table>
+
+      <div className="toolbar">
+        <button type="button" onClick={() => void exportReceipt('csv')}>
+          Xuất phiếu CSV
+        </button>
+        <button type="button" onClick={() => void exportReceipt('text')}>
+          Xuất phiếu text
+        </button>
+        {allowRegistration && (
+          <button type="button" onClick={() => void openRegistration()}>
+            Mở trang đăng ký
+          </button>
+        )}
+      </div>
+
+      {actionMessage && (
+        <p className={actionError ? 'notice error' : 'notice success'} role="status">
+          {actionMessage}
+        </p>
+      )}
     </div>
   )
 }

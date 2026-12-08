@@ -37,7 +37,9 @@ function setApi(runSolver: AppApi['runSolver']): void {
     refreshSemester: vi.fn(async () => ({ ok: true, view: { cache: null, stale: false } })),
     getBlocked: vi.fn(async () => []),
     saveBlocked: vi.fn(async () => true),
-    runSolver
+    runSolver,
+    openRegistration: vi.fn(async () => ({ ok: true })),
+    exportReceipt: vi.fn(async () => ({ ok: true, path: "/tmp/phieu.csv" }))
   }
   ;(window as unknown as { api: AppApi }).api = api
 }

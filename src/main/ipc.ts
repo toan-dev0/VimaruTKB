@@ -1,4 +1,4 @@
-import { app, ipcMain } from 'electron'
+import { app, dialog, ipcMain, shell } from 'electron'
 import {
   IpcChannels,
   type LoginCredentials,
@@ -6,7 +6,9 @@ import {
   type RefreshResult,
   type SemesterView,
   type SolvePayload,
-  type SolveResponse
+  type SolveResponse,
+  type ReceiptPayload,
+  type ExportResult
 } from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
 import {
@@ -20,6 +22,10 @@ import { sanitizeBlocked } from './store/blocked'
 import type { Block, CourseStatus } from '@shared/types'
 import { groupOf } from '@shared/courseGroups'
 import { solve } from '@services/solver'
+import { buildReceipt, sanitizeReceiptBlocks, type ReceiptAssignment } from './export/receipt'
+import { buildCoursesUrl } from './vimaru/curriculum'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 function describeError(error: unknown): string {
   if (error instanceof AutomationError) return error.message
@@ -152,5 +158,80 @@ export function registerIpc(): void {
       return { ok: false, message: describeError(error) }
     }
   })
+
+
+  ipcMain.handle(
+    IpcChannels.registrationOpen,
+    async (): Promise<{ ok: boolean; message?: string }> => {
+      const cache = await getCurriculumCache().load()
+      if (!cache?.regId) {
+        return {
+          ok: false,
+          message: 'Chưa có mã đợt đăng ký. Hãy đăng nhập và tải dữ liệu kỳ trước.'
+        }
+      }
+      await shell.openExternal(buildCoursesUrl(cache.regId))
+      return { ok: true }
+    }
+  )
+
+  ipcMain.handle(
+    IpcChannels.receiptExport,
+    async (_event, payload: unknown): Promise<ExportResult> => {
+      if (!payload || typeof payload !== 'object') {
+        return { ok: false, message: 'Dữ liệu phiếu không hợp lệ.' }
+      }
+      const candidate = payload as Partial<ReceiptPayload>
+      if (candidate.format !== 'csv' && candidate.format !== 'text') {
+        return { ok: false, message: 'Định dạng phiếu không hợp lệ.' }
+      }
+      if (!Array.isArray(candidate.assignments)) {
+        return { ok: false, message: 'Danh sách lớp không hợp lệ.' }
+      }
+
+      const assignments: ReceiptAssignment[] = []
+      for (const raw of candidate.assignments) {
+        if (!raw || typeof raw !== 'object') continue
+        const item = raw as unknown as Record<string, unknown>
+        if (typeof item.courseCode !== 'string' || typeof item.sectionId !== 'string') continue
+        if (!/^[A-Za-z0-9._-]{2,20}$/.test(item.courseCode)) continue
+        if (!/^[A-Z]\d{2,4}$/i.test(item.sectionId)) continue
+        assignments.push({
+          courseCode: item.courseCode,
+          sectionId: item.sectionId,
+          cohort: typeof item.cohort === 'string' ? item.cohort.slice(0, 10) : undefined,
+          teacher: typeof item.teacher === 'string' ? item.teacher.slice(0, 80) : undefined,
+          blocks: sanitizeReceiptBlocks(item.blocks)
+        })
+      }
+      if (assignments.length === 0) {
+        return { ok: false, message: 'Không có lớp nào để xuất phiếu.' }
+      }
+
+      const cache = await getCurriculumCache().load()
+      const names: Record<string, string> = {}
+      if (cache) {
+        for (const semester of cache.semesters) {
+          for (const course of semester.courses) names[course.code] = course.name
+        }
+      }
+      const content = buildReceipt(assignments, candidate.format, names)
+      const extension = candidate.format === 'csv' ? 'csv' : 'txt'
+      const saved = await dialog.showSaveDialog({
+        defaultPath: join(app.getPath('downloads'), `phieu-goi-y-dang-ky.${extension}`),
+        filters: [
+          {
+            name: candidate.format === 'csv' ? 'CSV' : 'Văn bản',
+            extensions: [extension]
+          }
+        ]
+      })
+      if (saved.canceled || !saved.filePath) {
+        return { ok: false, message: 'Đã huỷ lưu phiếu.' }
+      }
+      await writeFile(saved.filePath, content, 'utf8')
+      return { ok: true, path: saved.filePath }
+    }
+  )
 
 }

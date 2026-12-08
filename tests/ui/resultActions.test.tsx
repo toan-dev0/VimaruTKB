@@ -1,0 +1,83 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import ResultView from '@renderer/components/ResultView'
+import type { Section } from '@shared/types'
+import type { Solution } from '@services/solver'
+
+const blocks = [{ day: 3, periods: [6, 7], room: '312-A4' }]
+const section: Section = {
+  id: 'N04',
+  courseCode: '17209',
+  name: 'N04',
+  cohorts: ['TH1'],
+  blocks,
+  components: [],
+  teacher: 'Nguyễn Vương Thịnh',
+  full: false
+}
+const solution: Solution = {
+  assignments: [{ courseCode: '17209', sectionId: 'N04', cohort: 'TH1', section, blocks }],
+  score: 100,
+  signature: '17209:N04.TH1'
+}
+
+function installApi(overrides: Record<string, unknown> = {}): void {
+  ;(window as unknown as { api: unknown }).api = {
+    openRegistration: vi.fn(async () => ({ ok: true })),
+    exportReceipt: vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' })),
+    ...overrides
+  }
+}
+
+describe('UC-10 hành động trên kết quả', () => {
+  afterEach(() => {
+    delete (window as unknown as { api?: unknown }).api
+  })
+
+  it('xuất phiếu CSV với đúng dữ liệu lớp', async () => {
+    const exportReceipt = vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' }))
+    installApi({ exportReceipt })
+    render(<ResultView solution={solution} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất phiếu CSV' }))
+    await waitFor(() => expect(exportReceipt).toHaveBeenCalled())
+    expect(exportReceipt).toHaveBeenCalledWith({
+      format: 'csv',
+      assignments: [
+        {
+          courseCode: '17209',
+          sectionId: 'N04',
+          cohort: 'TH1',
+          blocks,
+          teacher: 'Nguyễn Vương Thịnh'
+        }
+      ]
+    })
+    expect(await screen.findByRole('status')).toHaveTextContent('/tmp/phieu.csv')
+  })
+
+  it('mở trang đăng ký khi có regId', async () => {
+    const openRegistration = vi.fn(async () => ({ ok: true }))
+    installApi({ openRegistration })
+    render(<ResultView solution={solution} allowRegistration />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở trang đăng ký' }))
+    await waitFor(() => expect(openRegistration).toHaveBeenCalled())
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã mở trang đăng ký')
+  })
+
+  it('ẩn nút mở trang đăng ký khi chưa có regId', () => {
+    installApi()
+    render(<ResultView solution={solution} />)
+    expect(screen.queryByRole('button', { name: 'Mở trang đăng ký' })).not.toBeInTheDocument()
+  })
+
+  it('báo lỗi khi không xuất được phiếu', async () => {
+    installApi({
+      exportReceipt: vi.fn(async () => ({ ok: false, message: 'Đã huỷ lưu phiếu.' }))
+    })
+    render(<ResultView solution={solution} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất phiếu text' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã huỷ lưu phiếu.')
+  })
+})

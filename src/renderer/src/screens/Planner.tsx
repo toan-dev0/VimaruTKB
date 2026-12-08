@@ -14,6 +14,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
   const [seen, setSeen] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [regId, setRegId] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -21,6 +22,12 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
       ?.getBlocked()
       .then((cells) => {
         if (alive) setBlocked(cells)
+      })
+      .catch(() => undefined)
+    window.api
+      ?.getSemester()
+      .then((view) => {
+        if (alive) setRegId(view.cache?.regId ?? null)
       })
       .catch(() => undefined)
     return () => {
@@ -127,7 +134,14 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
 
       <TimetableGrid blocked={blocked} placements={solution?.assignments ?? []} onToggle={toggle} />
 
-      {solution ? <ResultView solution={solution} blocked={blocked} showGrid={false} /> : null}
+      {solution ? (
+        <ResultView
+          solution={solution}
+          blocked={blocked}
+          showGrid={false}
+          allowRegistration={Boolean(regId)}
+        />
+      ) : null}
     </section>
   )
 }

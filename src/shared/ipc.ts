@@ -10,7 +10,9 @@ export const IpcChannels = {
   semesterRefresh: 'semester:refresh',
   blockedGet: 'blocked:get',
   blockedSave: 'blocked:save',
-  solveRun: 'solve:run'
+  solveRun: 'solve:run',
+  registrationOpen: 'registration:open',
+  receiptExport: 'receipt:export'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -48,6 +50,25 @@ export interface SolveResponse {
   message?: string
 }
 
+export interface ReceiptAssignmentPayload {
+  courseCode: string
+  sectionId: string
+  cohort?: string
+  blocks: Block[]
+  teacher?: string
+}
+
+export interface ReceiptPayload {
+  format: 'csv' | 'text'
+  assignments: ReceiptAssignmentPayload[]
+}
+
+export interface ExportResult {
+  ok: boolean
+  path?: string
+  message?: string
+}
+
 export interface AppApi {
   ping: () => Promise<string>
   getVersion: () => Promise<string>
@@ -58,4 +79,6 @@ export interface AppApi {
   getBlocked: () => Promise<Block[]>
   saveBlocked: (cells: Block[]) => Promise<boolean>
   runSolver: (payload: SolvePayload) => Promise<SolveResponse>
+  openRegistration: () => Promise<{ ok: boolean; message?: string }>
+  exportReceipt: (payload: ReceiptPayload) => Promise<ExportResult>
 }
