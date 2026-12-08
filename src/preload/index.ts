@@ -6,7 +6,9 @@ const api: AppApi = {
   getVersion: () => ipcRenderer.invoke(IpcChannels.appVersion),
   login: (credentials: LoginCredentials) =>
     ipcRenderer.invoke(IpcChannels.authLogin, credentials) as Promise<LoginResult>,
-  restoreSession: () => ipcRenderer.invoke(IpcChannels.authRestore)
+  restoreSession: () => ipcRenderer.invoke(IpcChannels.authRestore),
+  getSemester: () => ipcRenderer.invoke(IpcChannels.semesterGet),
+  refreshSemester: () => ipcRenderer.invoke(IpcChannels.semesterRefresh)
 }
 
 contextBridge.exposeInMainWorld('api', api)

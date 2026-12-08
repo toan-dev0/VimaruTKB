@@ -1,8 +1,12 @@
+import type { SemesterCache } from './types'
+
 export const IpcChannels = {
   appPing: 'app:ping',
   appVersion: 'app:version',
   authLogin: 'auth:login',
-  authRestore: 'auth:restore'
+  authRestore: 'auth:restore',
+  semesterGet: 'semester:get',
+  semesterRefresh: 'semester:refresh'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -17,9 +21,22 @@ export interface LoginResult {
   message?: string
 }
 
+export interface SemesterView {
+  cache: SemesterCache | null
+  stale: boolean
+}
+
+export interface RefreshResult {
+  ok: boolean
+  view: SemesterView
+  message?: string
+}
+
 export interface AppApi {
   ping: () => Promise<string>
   getVersion: () => Promise<string>
   login: (credentials: LoginCredentials) => Promise<LoginResult>
   restoreSession: () => Promise<boolean>
+  getSemester: () => Promise<SemesterView>
+  refreshSemester: () => Promise<RefreshResult>
 }

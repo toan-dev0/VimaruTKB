@@ -5,6 +5,7 @@ import { ElectronDriver } from './automation/electronDriver'
 import { SessionStore } from './automation/sessionStore'
 import { LoginService } from './auth/login'
 import { CurriculumCache } from './store/cache'
+import { SemesterService } from './vimaru/semester'
 
 let browserSession: BrowserSession | null = null
 
@@ -27,4 +28,8 @@ export function getLoginService(): LoginService {
 
 export function getCurriculumCache(): CurriculumCache {
   return new CurriculumCache(getDataDir())
+}
+
+export function getSemesterService(): SemesterService {
+  return new SemesterService(getCurriculumCache(), getBrowserSession(), getSessionStore())
 }

@@ -13,7 +13,9 @@ function setApi(login: AppApi['login']): void {
     ping: vi.fn(async () => 'pong'),
     getVersion: vi.fn(async () => '0.1.0'),
     login,
-    restoreSession: vi.fn(async () => false)
+    restoreSession: vi.fn(async () => false),
+    getSemester: vi.fn(async () => ({ cache: null, stale: false })),
+    refreshSemester: vi.fn(async () => ({ ok: true, view: { cache: null, stale: false } }))
   }
   ;(window as unknown as { api: AppApi }).api = api
 }

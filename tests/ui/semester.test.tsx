@@ -1,0 +1,123 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import Semester from '@renderer/screens/Semester'
+import type { AppApi } from '@shared/ipc'
+import type { SemesterCache } from '@shared/types'
+
+function makeCache(extraCourse?: { code: string; name: string }): SemesterCache {
+  const hk4Courses = [
+    {
+      code: '17209',
+      name: 'Lý thuyết đồ thị',
+      credits: 3,
+      status: 'open' as const,
+      semester: 'HỌC KỲ 4'
+    },
+    {
+      code: '25105',
+      name: 'Anh văn cơ bản 3',
+      credits: 4,
+      status: 'passed' as const,
+      semester: 'HỌC KỲ 4'
+    }
+  ]
+  if (extraCourse) {
+    hk4Courses.push({
+      code: extraCourse.code,
+      name: extraCourse.name,
+      credits: 3,
+      status: 'open' as const,
+      semester: 'HỌC KỲ 4'
+    })
+  }
+  return {
+    regId: 'abc123',
+    coursesUrl: 'https://dktt.vimaru.edu.vn/registration/abc123/courses',
+    fetchedAt: '2026-12-09T00:00:00.000Z',
+    semesters: [
+      { name: 'HỌC KỲ 4', courses: hk4Courses },
+      {
+        name: 'HỌC KỲ 8',
+        courses: [
+          {
+            code: '17901',
+            name: 'Thực tập tốt nghiệp',
+            credits: 4,
+            status: 'notEligible',
+            semester: 'HỌC KỲ 8'
+          }
+        ]
+      }
+    ],
+    sections: {}
+  }
+}
+
+function setApi(overrides: Partial<AppApi> = {}): void {
+  const api: AppApi = {
+    ping: vi.fn(async () => 'pong'),
+    getVersion: vi.fn(async () => '0.1.0'),
+    login: vi.fn(async () => ({ ok: true })),
+    restoreSession: vi.fn(async () => true),
+    getSemester: vi.fn(async () => ({ cache: makeCache(), stale: false })),
+    refreshSemester: vi.fn(async () => ({
+      ok: true,
+      view: { cache: makeCache(), stale: false }
+    })),
+    ...overrides
+  }
+  ;(window as unknown as { api: AppApi }).api = api
+}
+
+describe('UC-04 màn hình dữ liệu kỳ học', () => {
+  afterEach(() => {
+    delete (window as unknown as { api?: AppApi }).api
+  })
+
+  it('render danh sách môn theo kỳ và chuyển kỳ', async () => {
+    setApi()
+    render(<Semester />)
+
+    expect(await screen.findByText('Lý thuyết đồ thị')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Học kỳ'), { target: { value: 'HỌC KỲ 8' } })
+    expect(screen.getByText('Thực tập tốt nghiệp')).toBeInTheDocument()
+    expect(screen.queryByText('Lý thuyết đồ thị')).not.toBeInTheDocument()
+  })
+
+  it('hiển thị trạng thái Đã đạt / Không đủ ĐK', async () => {
+    setApi()
+    render(<Semester />)
+    expect(await screen.findByText('Đã đạt')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Học kỳ'), { target: { value: 'HỌC KỲ 8' } })
+    expect(screen.getByText('Không đủ ĐK')).toBeInTheDocument()
+  })
+
+  it('làm mới cập nhật danh sách', async () => {
+    const refreshSemester = vi.fn(async () => ({
+      ok: true,
+      view: { cache: makeCache({ code: '17439', name: 'Môn mới' }), stale: false }
+    }))
+    setApi({ refreshSemester })
+    render(<Semester />)
+
+    await screen.findByText('Lý thuyết đồ thị')
+    fireEvent.click(screen.getByRole('button', { name: 'Làm mới' }))
+    await waitFor(() => expect(refreshSemester).toHaveBeenCalled())
+    expect(await screen.findByText('Môn mới')).toBeInTheDocument()
+  })
+
+  it('lỗi mạng giữ dữ liệu cũ và hiện banner', async () => {
+    const refreshSemester = vi.fn(async () => ({
+      ok: false,
+      view: { cache: makeCache(), stale: false },
+      message: 'Không kết nối được tới dktt.vimaru.edu.vn.'
+    }))
+    setApi({ refreshSemester })
+    render(<Semester />)
+
+    await screen.findByText('Lý thuyết đồ thị')
+    fireEvent.click(screen.getByRole('button', { name: 'Làm mới' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được')
+    expect(screen.getByText('Lý thuyết đồ thị')).toBeInTheDocument()
+  })
+})

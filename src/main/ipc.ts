@@ -1,7 +1,13 @@
 import { app, ipcMain } from 'electron'
-import { IpcChannels, type LoginCredentials, type LoginResult } from '@shared/ipc'
+import {
+  IpcChannels,
+  type LoginCredentials,
+  type LoginResult,
+  type RefreshResult,
+  type SemesterView
+} from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
-import { getLoginService } from './context'
+import { getLoginService, getSemesterService } from './context'
 
 function describeError(error: unknown): string {
   if (error instanceof AutomationError) return error.message
@@ -39,6 +45,29 @@ export function registerIpc(): void {
       return await getLoginService().restoreSession()
     } catch {
       return false
+    }
+  })
+
+  ipcMain.handle(IpcChannels.semesterGet, async (): Promise<SemesterView> => {
+    try {
+      return await getSemesterService().getCached()
+    } catch {
+      return { cache: null, stale: false }
+    }
+  })
+
+  ipcMain.handle(IpcChannels.semesterRefresh, async (): Promise<RefreshResult> => {
+    try {
+      const view = await getSemesterService().refresh()
+      return { ok: true, view }
+    } catch (error) {
+      let view: SemesterView = { cache: null, stale: false }
+      try {
+        view = await getSemesterService().getCached()
+      } catch {
+        // giữ dữ liệu cũ nếu có; nếu không, trả rỗng
+      }
+      return { ok: false, view, message: describeError(error) }
     }
   })
 }

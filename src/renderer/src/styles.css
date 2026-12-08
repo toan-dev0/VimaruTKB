@@ -113,3 +113,82 @@ button:disabled {
   background: #fdecea;
   color: #8a1c14;
 }
+
+.card.wide {
+  max-width: 100%;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.toolbar select {
+  padding: 7px 10px;
+  border: 1px solid #c3cad6;
+  border-radius: 6px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e2e7ee;
+}
+
+.data-table th {
+  background: #eef1f6;
+  font-weight: 600;
+}
+
+.data-table tr.dimmed td {
+  color: #8a94a6;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge.passed {
+  background: #e6f4ea;
+  color: #1c5d34;
+}
+
+.badge.notEligible {
+  background: #fdecea;
+  color: #8a1c14;
+}
+
+.badge.open {
+  background: #e8eef9;
+  color: #243f7a;
+}
+
+.notice.warn {
+  background: #fff4e0;
+  color: #7a5200;
+}
