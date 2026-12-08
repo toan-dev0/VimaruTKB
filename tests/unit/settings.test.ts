@@ -44,26 +44,26 @@ describe('UC-12 cài đặt nhớ đăng nhập', () => {
   })
 
   it('không lưu mật khẩu khi chưa bật nhớ', async () => {
-    await service.rememberCredentials({ studentId: '116819', password: 'secret-value' })
+    await service.rememberCredentials({ studentId: 'SV001', password: 'secret-value' })
     await expect(service.getRemembered()).resolves.toBeNull()
   })
 
   it('lưu mật khẩu qua keyring (không plaintext) khi đã bật', async () => {
     await service.setRememberLogin(true)
-    await service.rememberCredentials({ studentId: '116819', password: 'secret-value' })
+    await service.rememberCredentials({ studentId: 'SV001', password: 'secret-value' })
 
     const remembered = await service.getRemembered()
-    expect(remembered).toEqual({ studentId: '116819', password: 'secret-value' })
+    expect(remembered).toEqual({ studentId: 'SV001', password: 'secret-value' })
 
     const raw = await readFile(join(dir, 'credentials.bin'), 'utf8')
     expect(raw).not.toContain('secret-value')
-    expect(raw).not.toContain('116819')
+    expect(raw).not.toContain('SV001')
     expect(Buffer.from(raw, 'base64').toString('utf8')).toContain('enc:')
   })
 
   it('tắt nhớ đăng nhập thì xoá mật khẩu đã lưu', async () => {
     await service.setRememberLogin(true)
-    await service.rememberCredentials({ studentId: '116819', password: 'secret-value' })
+    await service.rememberCredentials({ studentId: 'SV001', password: 'secret-value' })
     await service.setRememberLogin(false)
     await expect(service.getRemembered()).resolves.toBeNull()
     await expect(readdir(dir)).resolves.not.toContain('credentials.bin')
@@ -73,7 +73,7 @@ describe('UC-12 cài đặt nhớ đăng nhập', () => {
     keyring.available = false
     await service.setRememberLogin(true)
     expect((await service.get()).keyringAvailable).toBe(false)
-    await service.rememberCredentials({ studentId: '116819', password: 'secret-value' })
+    await service.rememberCredentials({ studentId: 'SV001', password: 'secret-value' })
     await expect(service.getRemembered()).resolves.toBeNull()
   })
 
@@ -82,7 +82,7 @@ describe('UC-12 cài đặt nhớ đăng nhập', () => {
     await writeFile(join(dir, 'curriculum.json'), '{}', 'utf8')
     await writeFile(join(dir, 'blocked-abc.json'), '{}', 'utf8')
     await service.setRememberLogin(true)
-    await service.rememberCredentials({ studentId: '116819', password: 'secret-value' })
+    await service.rememberCredentials({ studentId: 'SV001', password: 'secret-value' })
 
     await service.clearAll()
     expect(await readdir(dir)).toEqual([])
