@@ -3,6 +3,10 @@ import { AutomationError } from '../automation/errors'
 import { VIMARU_ORIGIN } from '../automation/types'
 import type { Course, CourseStatus, SemesterCourses } from '@shared/types'
 
+export function looksLikeLoginPage(html: string): boolean {
+  return /id=["']name["']/i.test(html) && /type=["']password["']/i.test(html)
+}
+
 export interface CurriculumResult {
   registrationOpen: boolean
   semesters: SemesterCourses[]
@@ -206,6 +210,9 @@ export type CurriculumReadSession = Pick<BrowserSession, 'readPage'>
 /** Đọc link đăng ký động rồi tải trang courses và parse chương trình. */
 export async function loadCurriculum(session: CurriculumReadSession): Promise<LoadedCurriculum> {
   const home = await session.readPage(`${VIMARU_ORIGIN}/`, 'a[href*="registration"], body')
+  if (looksLikeLoginPage(home)) {
+    throw new AutomationError('session', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
+  }
   const regId = extractRegId(home)
   if (!regId) {
     throw new AutomationError(
@@ -216,6 +223,9 @@ export async function loadCurriculum(session: CurriculumReadSession): Promise<Lo
 
   const coursesUrl = buildCoursesUrl(regId)
   const html = await session.readPage(coursesUrl, 'table, .course-list, body')
+  if (looksLikeLoginPage(html)) {
+    throw new AutomationError('session', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
+  }
   const curriculum = parseCurriculum(html)
   if (curriculum.semesters.length === 0) {
     throw new AutomationError(

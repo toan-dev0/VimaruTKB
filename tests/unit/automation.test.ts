@@ -92,6 +92,21 @@ describe('T-03 BrowserSession read-only', () => {
     await session.close()
   })
 
+  it('retry với backoff lũy thừa có giới hạn', async () => {
+    const driver = new FakeDriver()
+    driver.page.failTimes = 5
+    const delays: number[] = []
+    const session = new BrowserSession(driver, {
+      retries: 3,
+      sleep: async (ms: number) => {
+        delays.push(ms)
+      }
+    })
+    await expect(session.readPage(VIMARU_URL, 'table')).rejects.toBeInstanceOf(AutomationError)
+    expect(delays).toEqual([300, 600, 1200])
+    await session.close()
+  })
+
   it('chặn truy cập ra ngoài dktt.vimaru.edu.vn', async () => {
     const driver = new FakeDriver()
     const session = new BrowserSession(driver, { sleep: fastSleep })

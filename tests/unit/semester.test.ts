@@ -22,10 +22,12 @@ const STATE: StorageState = {
 
 class FakeSession implements SemesterSession {
   restoreCalls = 0
+  failNetwork = false
   async restoreState(): Promise<void> {
     this.restoreCalls += 1
   }
   async readPage(url: string): Promise<string> {
+    if (this.failNetwork) throw new Error('net::ERR_INTERNET_DISCONNECTED')
     return url.includes('/registration/') ? COURSES_HTML : HOME_HTML
   }
 }
@@ -95,6 +97,23 @@ describe('UC-04 SemesterService', () => {
     const service = new SemesterService(cache, new FakeSession(), new FakeSessionStore(STATE))
     const view = await service.refresh()
     expect(view.cache?.sections['17209']).toEqual([sampleSection])
+  })
+
+  it('lỗi mạng khi làm mới giữ nguyên dữ liệu cũ', async () => {
+    const existing: SemesterCache = {
+      regId: '987654',
+      coursesUrl: 'https://dktt.vimaru.edu.vn/registration/987654/courses',
+      fetchedAt: '2026-12-09T00:00:00.000Z',
+      semesters: [{ name: 'HỌC KỲ 4', courses: [] }],
+      sections: {}
+    }
+    await cache.save(existing)
+    const session = new FakeSession()
+    session.failNetwork = true
+    const service = new SemesterService(cache, session, new FakeSessionStore(STATE))
+    await expect(service.refresh()).rejects.toThrow()
+    const after = await cache.load()
+    expect(after?.semesters[0]?.name).toBe('HỌC KỲ 4')
   })
 
   it('phát hiện cache cũ khi đọc', async () => {

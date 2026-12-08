@@ -100,7 +100,7 @@ export class BrowserSession {
         return await page.html()
       } catch (error) {
         lastError = toAutomationError(error, 'circuit')
-        if (attempt < this.retries) await this.sleep(300 * (attempt + 1))
+        if (attempt < this.retries) await this.sleep(Math.min(300 * 2 ** attempt, 2000))
       }
     }
     throw lastError ?? new AutomationError('circuit', 'Không đọc được trang Vimaru.')

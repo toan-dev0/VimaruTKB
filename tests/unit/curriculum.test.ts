@@ -109,3 +109,25 @@ describe('UC-02 cấu trúc thật đã làm sạch', () => {
     expect(extractRegId(REAL_HTML)).toBe('abc123')
   })
 })
+
+const LOGIN_HTML = '<html><body><input id="name" /><input id="password" type="password" /></body></html>'
+
+describe('T-07 phát hiện phiên hết hạn', () => {
+  it('trang chủ trả form đăng nhập -> lỗi session', async () => {
+    const session: CurriculumReadSession = {
+      async readPage() {
+        return LOGIN_HTML
+      }
+    }
+    await expect(loadCurriculum(session)).rejects.toMatchObject({ code: 'session' })
+  })
+
+  it('trang courses trả form đăng nhập -> lỗi session', async () => {
+    const session: CurriculumReadSession = {
+      async readPage(url: string) {
+        return url.includes('/registration/') ? LOGIN_HTML : HOME_HTML
+      }
+    }
+    await expect(loadCurriculum(session)).rejects.toMatchObject({ code: 'session' })
+  })
+})
