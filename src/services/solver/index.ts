@@ -1,0 +1,293 @@
+import type { Block, CourseStatus, Section } from '@shared/types'
+import { overlaps, overlapsAny } from '@shared/time'
+
+export interface SectionVariant {
+  courseCode: string
+  sectionId: string
+  section: Section
+  cohort?: string
+  blocks: Block[]
+  full: boolean
+  teacher?: string
+}
+
+export interface SolveInput {
+  /** Mã các môn người dùng chọn. */
+  courses: string[]
+  sections: Record<string, Section[]>
+  /** Các ô người dùng đánh dấu bận/nghỉ. */
+  blocked?: Block[]
+  /** Nhóm loại trừ lẫn nhau (vd thể thao): chọn đúng 1 môn trong nhóm. */
+  exclusiveGroups?: string[][]
+  /** Trạng thái môn; môn không 'open' bị loại khỏi lịch. */
+  status?: Record<string, CourseStatus>
+  /** Chữ ký nghiệm đã xem (UC-08) để loại trừ. */
+  exclude?: string[]
+  maxSolutions?: number
+  timeLimitMs?: number
+}
+
+export interface PlacedSection {
+  courseCode: string
+  sectionId: string
+  cohort?: string
+  section: Section
+  blocks: Block[]
+}
+
+export interface Solution {
+  assignments: PlacedSection[]
+  score: number
+  signature: string
+}
+
+export interface SolveResult {
+  solutions: Solution[]
+  exhausted: boolean
+  reason?: string
+  suggestions?: string[]
+}
+
+export const DEFAULT_MAX_SOLUTIONS = 60
+export const DEFAULT_TIME_LIMIT_MS = 900
+
+/** Sinh các biến thể của một lớp: Lý thuyết + đúng một cohort TH (nếu có). */
+export function sectionVariants(section: Section): SectionVariant[] {
+  const ltBlocks = section.components
+    .filter((component) => !component.cohort)
+    .flatMap((component) => component.blocks)
+  const cohorts = [
+    ...new Set(section.components.filter((c) => c.cohort).map((c) => c.cohort as string))
+  ]
+
+  if (cohorts.length === 0) {
+    return [
+      {
+        courseCode: section.courseCode,
+        sectionId: section.id,
+        section,
+        blocks: dedupeBlocks(ltBlocks.length > 0 ? ltBlocks : section.blocks),
+        full: section.full,
+        teacher: section.teacher
+      }
+    ]
+  }
+
+  return cohorts.map((cohort) => {
+    const cohortComponent = section.components.find((component) => component.cohort === cohort)
+    const blocks = dedupeBlocks([...ltBlocks, ...(cohortComponent?.blocks ?? [])])
+    return {
+      courseCode: section.courseCode,
+      sectionId: section.id,
+      section,
+      cohort,
+      blocks,
+      full: section.full || (cohortComponent?.full ?? false),
+      teacher: section.teacher ?? cohortComponent?.teacher
+    }
+  })
+}
+
+function dedupeBlocks(blocks: Block[]): Block[] {
+  const seen = new Map<string, Block>()
+  for (const block of blocks) {
+    const key = `${block.day}|${block.periods.join(',')}|${block.room ?? ''}`
+    if (!seen.has(key)) seen.set(key, block)
+  }
+  return [...seen.values()]
+}
+
+function hasSelfOverlap(blocks: Block[]): boolean {
+  for (let i = 0; i < blocks.length; i += 1) {
+    for (let j = i + 1; j < blocks.length; j += 1) {
+      if (overlaps(blocks[i] as Block, blocks[j] as Block)) return true
+    }
+  }
+  return false
+}
+
+function computeScore(assignments: PlacedSection[]): number {
+  const byDay = new Map<number, number[]>()
+  let lateCount = 0
+  for (const assignment of assignments) {
+    for (const block of assignment.blocks) {
+      const list = byDay.get(block.day) ?? []
+      list.push(...block.periods)
+      byDay.set(block.day, list)
+      lateCount += block.periods.filter((p) => p >= 9).length
+    }
+  }
+  let gaps = 0
+  for (const periods of byDay.values()) {
+    const sorted = [...new Set(periods)].sort((a, b) => a - b)
+    if (sorted.length === 0) continue
+    const first = sorted[0] as number
+    const last = sorted[sorted.length - 1] as number
+    gaps += last - first + 1 - sorted.length
+  }
+  return byDay.size * 100 + gaps * 10 + lateCount * 5
+}
+
+function signatureOf(assignments: PlacedSection[]): string {
+  return assignments
+    .map((a) => `${a.courseCode}:${a.sectionId}${a.cohort ? `.${a.cohort}` : ''}`)
+    .sort()
+    .join('|')
+}
+
+interface Candidate {
+  courseCode: string
+  section: Section
+  variant: SectionVariant
+}
+
+interface Variable {
+  label: string
+  candidates: Candidate[]
+}
+
+export function solve(input: SolveInput): SolveResult {
+  const blocked = input.blocked ?? []
+  const exclude = new Set(input.exclude ?? [])
+  const maxSolutions = input.maxSolutions ?? DEFAULT_MAX_SOLUTIONS
+  const timeLimitMs = input.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS
+  const startedAt = Date.now()
+  const suggestions: string[] = []
+
+  const eligible = (code: string): boolean => {
+    const status = input.status?.[code]
+    return status === undefined || status === 'open'
+  }
+
+  function variantsFor(code: string): Candidate[] {
+    const sections = input.sections[code] ?? []
+    const candidates: Candidate[] = []
+    for (const section of sections) {
+      for (const variant of sectionVariants(section)) {
+        if (variant.full) continue
+        if (variant.blocks.length > 0 && hasSelfOverlap(variant.blocks)) continue
+        if (variant.blocks.length > 0 && variant.blocks.some((block) => overlapsAny(block, blocked))) {
+          continue
+        }
+        candidates.push({ courseCode: code, section, variant })
+      }
+    }
+    return candidates
+  }
+
+  const groupMembers = new Set((input.exclusiveGroups ?? []).flat())
+  const variables: Variable[] = []
+
+  for (const course of input.courses) {
+    if (groupMembers.has(course)) continue
+    if (!eligible(course)) continue
+    const candidates = variantsFor(course)
+    if (candidates.length === 0) {
+      return {
+        solutions: [],
+        exhausted: true,
+        reason: `Môn ${course} không có lớp hợp lệ (đầy, trùng ô bận hoặc chưa có dữ liệu lớp).`,
+        suggestions: ['Bỏ bớt ô bận', 'Làm mới dữ liệu lớp', 'Bỏ chọn môn này']
+      }
+    }
+    variables.push({ label: course, candidates })
+  }
+
+  for (const group of input.exclusiveGroups ?? []) {
+    const selected = group.filter((code) => input.courses.includes(code) && eligible(code))
+    if (selected.length === 0) continue
+    const candidates = selected.flatMap((code) => variantsFor(code))
+    if (candidates.length === 0) {
+      return {
+        solutions: [],
+        exhausted: true,
+        reason: 'Nhóm môn lựa chọn (vd thể thao) không có lớp hợp lệ.',
+        suggestions: ['Bỏ bớt ô bận', 'Chọn môn khác trong nhóm']
+      }
+    }
+    variables.push({ label: selected.join('|'), candidates })
+  }
+
+  if (variables.length === 0) {
+    return {
+      solutions: [],
+      exhausted: true,
+      reason: 'Chưa có môn nào cần xếp lịch.',
+      suggestions: ['Chọn môn ở bước chọn môn']
+    }
+  }
+
+  variables.sort((a, b) => a.candidates.length - b.candidates.length)
+
+  const found: Solution[] = []
+  const used: Block[] = []
+  const picked: Array<Candidate | null> = new Array(variables.length).fill(null)
+  let timedOut = false
+
+  function reachedLimit(): boolean {
+    if (found.length >= maxSolutions) return true
+    if (Date.now() - startedAt > timeLimitMs) {
+      timedOut = true
+      return true
+    }
+    return false
+  }
+
+  function backtrack(index: number): void {
+    if (reachedLimit()) return
+    if (index === variables.length) {
+      const assignments: PlacedSection[] = picked
+        .filter((candidate): candidate is Candidate => candidate !== null)
+        .map((candidate) => ({
+          courseCode: candidate.courseCode,
+          sectionId: candidate.section.id,
+          cohort: candidate.variant.cohort,
+          section: candidate.section,
+          blocks: candidate.variant.blocks
+        }))
+      const signature = signatureOf(assignments)
+      if (!exclude.has(signature)) {
+        found.push({ assignments, score: computeScore(assignments), signature })
+      }
+      return
+    }
+
+    const variable = variables[index] as Variable
+    for (const candidate of variable.candidates) {
+      if (candidate.variant.blocks.some((block) => overlapsAny(block, used))) continue
+      picked[index] = candidate
+      const added = candidate.variant.blocks
+      used.push(...added)
+      backtrack(index + 1)
+      used.length -= added.length
+      picked[index] = null
+      if (reachedLimit()) return
+    }
+  }
+
+  backtrack(0)
+
+  found.sort((a, b) => a.score - b.score || a.signature.localeCompare(b.signature))
+
+  if (found.length === 0) {
+    if (timedOut) {
+      return { solutions: [], exhausted: true, reason: 'Hết thời gian tìm lịch.', suggestions }
+    }
+    if (exclude.size > 0) {
+      return {
+        solutions: [],
+        exhausted: true,
+        reason: 'Đã hết phương án thời khóa biểu khác.',
+        suggestions: ['Nới ô bận hoặc bỏ bớt môn để có thêm phương án']
+      }
+    }
+    return {
+      solutions: [],
+      exhausted: true,
+      reason: 'Không tìm được thời khóa biểu hợp lệ (các lớp bị trùng lịch hoặc vướng ô bận).',
+      suggestions: ['Bỏ bớt ô bận', 'Bỏ chọn một môn', 'Chọn môn khác']
+    }
+  }
+
+  return { solutions: found, exhausted: found.length < maxSolutions }
+}

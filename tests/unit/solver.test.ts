@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest'
+import { sectionVariants, solve } from '@services/solver'
+import type { Block, Section } from '@shared/types'
+
+const blk = (day: number, periods: number[], room?: string): Block => ({ day, periods, room })
+
+function section(
+  id: string,
+  courseCode: string,
+  blocks: Block[],
+  extra: Partial<Section> = {}
+): Section {
+  return {
+    id,
+    courseCode,
+    name: id,
+    cohorts: [],
+    blocks,
+    components: [{ name: id, blocks, full: extra.full ?? false }],
+    full: false,
+    ...extra
+  }
+}
+
+describe('T-06 solver ràng buộc cứng', () => {
+  it('trả nghiệm hợp lệ khi các lớp không trùng lịch', () => {
+    const result = solve({
+      courses: ['A', 'B'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1, 2])])],
+        B: [section('N02', 'B', [blk(3, [3, 4])])]
+      }
+    })
+    expect(result.solutions.length).toBeGreaterThan(0)
+    const assignment = result.solutions[0]
+    expect(assignment?.assignments.map((a) => a.courseCode).sort()).toEqual(['A', 'B'])
+  })
+
+  it('loại phương án trùng lịch, chọn phương án khác', () => {
+    const result = solve({
+      courses: ['A', 'B'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1, 2])]), section('N02', 'A', [blk(4, [1, 2])])],
+        B: [section('N01', 'B', [blk(2, [1, 2])]), section('N02', 'B', [blk(5, [3, 4])])]
+      }
+    })
+    const solution = result.solutions[0]
+    expect(solution).toBeTruthy()
+    const all = solution?.assignments.flatMap((a) => a.blocks) ?? []
+    for (let i = 0; i < all.length; i += 1) {
+      for (let j = i + 1; j < all.length; j += 1) {
+        const first = all[i] as Block
+        const second = all[j] as Block
+        if (first.day === second.day) {
+          expect(first.periods.some((p) => second.periods.includes(p))).toBe(false)
+        }
+      }
+    }
+  })
+
+  it('tôn trọng ô người dùng đánh dấu bận', () => {
+    const result = solve({
+      courses: ['A'],
+      sections: { A: [section('N01', 'A', [blk(2, [1, 2])])] },
+      blocked: [blk(2, [2])]
+    })
+    expect(result.solutions).toHaveLength(0)
+    expect(result.reason).toContain('A')
+  })
+
+  it('báo vô nghiệm khi môn không có lớp', () => {
+    const result = solve({ courses: ['A', 'B'], sections: { A: [section('N01', 'A', [blk(2, [1])])] } })
+    expect(result.solutions).toHaveLength(0)
+    expect(result.reason).toContain('B')
+    expect(result.suggestions?.length).toBeGreaterThan(0)
+  })
+
+  it('loại lớp đã đầy', () => {
+    const result = solve({
+      courses: ['A'],
+      sections: { A: [section('N01', 'A', [blk(2, [1])], { full: true })] }
+    })
+    expect(result.solutions).toHaveLength(0)
+  })
+
+  it('bỏ qua môn Đã đạt / Không đủ ĐK', () => {
+    const result = solve({
+      courses: ['A', 'P'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1])])],
+        P: [section('N01', 'P', [blk(3, [1])])]
+      },
+      status: { P: 'passed' }
+    })
+    expect(result.solutions[0]?.assignments.map((a) => a.courseCode)).toEqual(['A'])
+  })
+})
+
+describe('T-06 bundle TH và nhóm thể thao', () => {
+  const bundle: Section = {
+    id: 'N04',
+    courseCode: '17209',
+    name: 'N04',
+    cohorts: ['TH1', 'TH2'],
+    blocks: [],
+    components: [
+      { name: 'N04', blocks: [blk(3, [6, 7])], full: false },
+      { name: 'N04.TH1', cohort: 'TH1', blocks: [blk(2, [2, 3, 4, 5])], full: false },
+      { name: 'N04.TH2', cohort: 'TH2', blocks: [blk(5, [6, 7])], full: false }
+    ],
+    full: false
+  }
+
+  it('tạo biến thể Lý thuyết + đúng một cohort TH', () => {
+    const variants = sectionVariants(bundle)
+    expect(variants).toHaveLength(2)
+    expect(variants.map((v) => v.cohort)).toEqual(['TH1', 'TH2'])
+    expect(variants[0]?.blocks).toHaveLength(2)
+  })
+
+  it('chọn cohort không vướng ô bận', () => {
+    const result = solve({
+      courses: ['17209'],
+      sections: { '17209': [bundle] },
+      blocked: [blk(2, [3])]
+    })
+    const assignment = result.solutions[0]?.assignments[0]
+    expect(assignment?.cohort).toBe('TH2')
+  })
+
+  it('nhóm thể thao chỉ chọn đúng một môn', () => {
+    const result = solve({
+      courses: ['S1', 'S2'],
+      sections: {
+        S1: [section('N01', 'S1', [blk(2, [1, 2])])],
+        S2: [section('N02', 'S2', [blk(2, [1, 2])])]
+      },
+      exclusiveGroups: [['S1', 'S2']]
+    })
+    const assignments = result.solutions[0]?.assignments ?? []
+    expect(assignments).toHaveLength(1)
+    expect(['S1', 'S2']).toContain(assignments[0]?.courseCode)
+  })
+})
+
+describe('T-06 nghiệm kế tiếp và hiệu năng', () => {
+  it('loại nghiệm đã xem (nogood) và báo hết', () => {
+    const base = solve({
+      courses: ['A'],
+      sections: { A: [section('N01', 'A', [blk(2, [1, 2])])] }
+    })
+    const signature = base.solutions[0]?.signature
+    expect(signature).toBeTruthy()
+    const next = solve({
+      courses: ['A'],
+      sections: { A: [section('N01', 'A', [blk(2, [1, 2])])] },
+      exclude: [signature as string]
+    })
+    expect(next.solutions).toHaveLength(0)
+    expect(next.exhausted).toBe(true)
+    expect(next.reason).toContain('hết phương án')
+  })
+
+  it('chạy nhanh với 10 môn × 6 lớp', () => {
+    const sections: Record<string, Section[]> = {}
+    const courses: string[] = []
+    for (let course = 0; course < 10; course += 1) {
+      const code = `C${course}`
+      courses.push(code)
+      sections[code] = Array.from({ length: 6 }, (_, index) =>
+        section(`N${index}`, code, [blk(((course + index) % 6) + 2, [(index % 3) + 1])])
+      )
+    }
+    const startedAt = Date.now()
+    const result = solve({ courses, sections, timeLimitMs: 900 })
+    const elapsed = Date.now() - startedAt
+    expect(result.solutions.length).toBeGreaterThan(0)
+    expect(elapsed).toBeLessThan(1000)
+  })
+})
