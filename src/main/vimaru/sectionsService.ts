@@ -34,7 +34,9 @@ export class SectionsService {
       )
     }
 
-    const missing = valid.filter((code) => !current.sections[code])
+    const missing = valid.filter(
+      (code) => !current.sections[code] || current.sections[code].length === 0
+    )
     if (missing.length > 0) {
       const state = await this.sessions.load()
       if (!state) {
@@ -52,7 +54,7 @@ export class SectionsService {
           const sections = await loadSections(this.session, code)
           await this.cache.setSections(current.regId, code, sections)
         } catch {
-          await this.cache.setSections(current.regId, code, [])
+          // Không cache kết quả lỗi để lần sau còn thử lại.
         } finally {
           await closeCourseModal(this.session)
         }

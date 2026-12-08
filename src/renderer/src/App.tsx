@@ -48,7 +48,7 @@ export default function App(): React.JSX.Element {
     return () => {
       alive = false
     }
-  }, [loggedIn])
+  }, [loggedIn, tab])
 
   return (
     <div className="app-shell">

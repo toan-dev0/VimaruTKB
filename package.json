@@ -1,7 +1,7 @@
 {
   "name": "vimaru-tkb",
   "version": "0.1.0",
-  "description": "VIMARU TKB – app desktop lập thời khóa biểu đăng ký học phần (read-only)",
+  "description": "VIMARU TKB \u2013 app desktop l\u1eadp th\u1eddi kh\u00f3a bi\u1ec3u \u0111\u0103ng k\u00fd h\u1ecdc ph\u1ea7n (read-only)",
   "main": "./out/main/index.js",
   "author": "VIMARU TKB",
   "homepage": "https://dktt.vimaru.edu.vn",
@@ -19,7 +19,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "electron-vite build && playwright test",
     "dist:linux": "electron-vite build && electron-builder --linux",
     "dist:win": "electron-vite build && electron-builder --win"
   },

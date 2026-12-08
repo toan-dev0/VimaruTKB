@@ -3,7 +3,7 @@ import type { BrowserSession } from '../automation/browserSession'
 import type { Block, Section, SectionComponent } from '@shared/types'
 import { parseLichAll } from '@shared/time'
 
-export const COURSE_MODAL_SELECTOR = '.modal.show, .blazored-modal, [role="dialog"], table'
+export const COURSE_MODAL_SELECTOR = '.modal.show, .blazored-modal, [role="dialog"]'
 export const MODAL_ROOT_SELECTOR = '.modal.show, .blazored-modal, [role="dialog"]'
 export const COURSE_VIEW_BUTTON_SELECTOR =
   'a.btn.p-0.text-dark-75, a.btn.p-0.text-warning, a.btn.p-0.text-primary, a.btn.p-0, [data-action="view"], .view-sections, button.view'
@@ -244,11 +244,17 @@ export async function loadSections(
   courseCode: string
 ): Promise<Section[]> {
   await openCourseModal(session, courseCode)
-  const modalHtml = await session.eval<string>(MODAL_HTML_SCRIPT)
-  if (!modalHtml) {
-    throw new AutomationError('structure', 'Không đọc được nội dung danh sách lớp.')
+  let sections: Section[] = []
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const modalHtml = await session.eval<string>(MODAL_HTML_SCRIPT)
+    if (!modalHtml) {
+      throw new AutomationError('structure', 'Không đọc được nội dung danh sách lớp.')
+    }
+    sections = parseSections(modalHtml, courseCode)
+    if (sections.length > 0) return sections
+    await new Promise((resolve) => setTimeout(resolve, 350))
   }
-  return parseSections(modalHtml, courseCode)
+  return sections
 }
 
 export const CLOSE_MODAL_SCRIPT = `(function(){const b=document.querySelector('.blazored-modal-close, .modal.show .close, [data-dismiss="modal"]');if(b){b.click();return true}return false})()`

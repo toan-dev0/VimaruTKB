@@ -207,9 +207,13 @@ export interface LoadedCurriculum {
 
 export type CurriculumReadSession = Pick<BrowserSession, 'readPage'>
 
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 /** Đọc link đăng ký động rồi tải trang courses và parse chương trình. */
 export async function loadCurriculum(session: CurriculumReadSession): Promise<LoadedCurriculum> {
-  const home = await session.readPage(`${VIMARU_ORIGIN}/`, 'a[href*="registration"], body')
+  const home = await session.readPage(`${VIMARU_ORIGIN}/`, 'a[href*="registration"], #name')
   if (looksLikeLoginPage(home)) {
     throw new AutomationError('session', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
   }
@@ -222,11 +226,17 @@ export async function loadCurriculum(session: CurriculumReadSession): Promise<Lo
   }
 
   const coursesUrl = buildCoursesUrl(regId)
-  const html = await session.readPage(coursesUrl, 'table, .course-list, body')
+  let html = await session.readPage(coursesUrl, 'table, .course-list')
   if (looksLikeLoginPage(html)) {
     throw new AutomationError('session', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
   }
-  const curriculum = parseCurriculum(html)
+  let curriculum = parseCurriculum(html)
+  // Blazor có thể render bảng sau khi trang đã tải: chờ thêm và đọc lại có giới hạn.
+  for (let attempt = 0; attempt < 3 && curriculum.semesters.length === 0; attempt += 1) {
+    await delay(500)
+    html = await session.readPage(coursesUrl, 'table, .course-list')
+    curriculum = parseCurriculum(html)
+  }
   if (curriculum.semesters.length === 0) {
     throw new AutomationError(
       'structure',

@@ -24,6 +24,7 @@ import {
   getSettingsService
 } from './context'
 import { AUTOMATION_PARTITION } from './automation/electronDriver'
+import { registerFixtureIpc } from './e2e'
 import { sanitizeBlocked } from './store/blocked'
 import type { Block, CourseStatus } from '@shared/types'
 import { groupOf } from '@shared/courseGroups'
@@ -68,6 +69,10 @@ function isLoginCredentials(value: unknown): value is LoginCredentials {
 }
 
 export function registerIpc(): void {
+  if (process.env['VIMARU_TKB_E2E'] === '1' && !app.isPackaged) {
+    registerFixtureIpc()
+    return
+  }
   ipcMain.handle(IpcChannels.appPing, () => 'pong')
   ipcMain.handle(IpcChannels.appVersion, () => app.getVersion())
 
