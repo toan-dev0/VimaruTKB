@@ -1,4 +1,4 @@
-import { overlapsAny } from '@shared/time'
+import { overlaps, overlapsAny } from '@shared/time'
 import type { Block } from '@shared/types'
 import type { Solution } from '@services/solver'
 import TimetableGrid from './TimetableGrid'
@@ -18,6 +18,17 @@ function formatBlocks(blocks: Block[]): string {
     .join('; ')
 }
 
+function countViolations(solution: Solution, blocked: Block[]): number {
+  const assignmentBlocks = solution.assignments.flatMap((assignment) => assignment.blocks)
+  let violations = assignmentBlocks.filter((block) => overlapsAny(block, blocked)).length
+  for (let i = 0; i < assignmentBlocks.length; i += 1) {
+    for (let j = i + 1; j < assignmentBlocks.length; j += 1) {
+      if (overlaps(assignmentBlocks[i] as Block, assignmentBlocks[j] as Block)) violations += 1
+    }
+  }
+  return violations
+}
+
 export default function ResultView({
   solution,
   blocked = [],
@@ -31,15 +42,14 @@ export default function ResultView({
     )
   }
 
-  const violations = solution.assignments.flatMap((assignment) =>
-    assignment.blocks.filter((block) => overlapsAny(block, blocked))
-  )
+  const violations = countViolations(solution, blocked)
 
   return (
     <div className="result-view">
-      {violations.length > 0 && (
+      <h3>Thời khóa biểu tuần</h3>
+      {violations > 0 && (
         <p className="notice error" role="alert">
-          Phương án vi phạm ô bận/trùng lịch ({violations.length} ô). Hãy tạo phương án khác.
+          Phương án vi phạm ô bận/trùng lịch ({violations} ô). Hãy tạo phương án khác.
         </p>
       )}
       {showGrid && <TimetableGrid blocked={blocked} placements={solution.assignments} readOnly />}
@@ -63,7 +73,9 @@ export default function ResultView({
               </td>
               <td>{formatBlocks(assignment.blocks)}</td>
               <td>
-                {[...new Set(assignment.blocks.map((b) => b.room).filter(Boolean))].join(', ')}
+                {[...new Set(assignment.blocks.map((block) => block.room).filter(Boolean))].join(
+                  ', '
+                )}
               </td>
               <td>{assignment.section.teacher ?? ''}</td>
             </tr>
