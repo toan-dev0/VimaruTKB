@@ -14,7 +14,11 @@ export const IpcChannels = {
   registrationOpen: 'registration:open',
   receiptExport: 'receipt:export',
   icsExport: 'ics:export',
-  imageExport: 'image:export'
+  imageExport: 'image:export',
+  settingsGet: 'settings:get',
+  settingsSetRemember: 'settings:set-remember',
+  dataClear: 'data:clear',
+  authAuto: 'auth:auto'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -83,6 +87,16 @@ export interface CaptureRect {
   height: number
 }
 
+export interface SettingsView {
+  rememberLogin: boolean
+  keyringAvailable: boolean
+}
+
+export interface ClearResult {
+  ok: boolean
+  message?: string
+}
+
 export interface AppApi {
   ping: () => Promise<string>
   getVersion: () => Promise<string>
@@ -97,4 +111,8 @@ export interface AppApi {
   exportReceipt: (payload: ReceiptPayload) => Promise<ExportResult>
   exportIcs: (payload: IcsPayload) => Promise<ExportResult>
   exportImage: (rect: CaptureRect) => Promise<ExportResult>
+  getSettings: () => Promise<SettingsView>
+  setRememberLogin: (enabled: boolean) => Promise<SettingsView>
+  clearData: () => Promise<ClearResult>
+  autoLogin: () => Promise<LoginResult>
 }

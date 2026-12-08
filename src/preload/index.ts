@@ -25,7 +25,12 @@ const api: AppApi = {
   openRegistration: () => ipcRenderer.invoke(IpcChannels.registrationOpen),
   exportReceipt: (payload: ReceiptPayload) => ipcRenderer.invoke(IpcChannels.receiptExport, payload),
   exportIcs: (payload: IcsPayload) => ipcRenderer.invoke(IpcChannels.icsExport, payload),
-  exportImage: (rect: CaptureRect) => ipcRenderer.invoke(IpcChannels.imageExport, rect)
+  exportImage: (rect: CaptureRect) => ipcRenderer.invoke(IpcChannels.imageExport, rect),
+  getSettings: () => ipcRenderer.invoke(IpcChannels.settingsGet),
+  setRememberLogin: (enabled: boolean) =>
+    ipcRenderer.invoke(IpcChannels.settingsSetRemember, enabled),
+  clearData: () => ipcRenderer.invoke(IpcChannels.dataClear),
+  autoLogin: () => ipcRenderer.invoke(IpcChannels.authAuto)
 }
 
 contextBridge.exposeInMainWorld('api', api)

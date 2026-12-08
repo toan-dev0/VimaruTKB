@@ -3,9 +3,10 @@ import Login from './screens/Login'
 import Semester from './screens/Semester'
 import SelectCourses from './screens/SelectCourses'
 import Planner from './screens/Planner'
+import Settings from './screens/Settings'
 import { defaultSelectedCodes } from './selection'
 
-type Tab = 'semester' | 'select' | 'planner'
+type Tab = 'semester' | 'select' | 'planner' | 'settings'
 
 export default function App(): React.JSX.Element {
   const [version, setVersion] = useState('0.1.0')
@@ -18,12 +19,18 @@ export default function App(): React.JSX.Element {
       ?.getVersion()
       .then(setVersion)
       .catch(() => undefined)
-    window.api
-      ?.restoreSession()
-      .then((restored) => {
-        if (restored) setLoggedIn(true)
-      })
-      .catch(() => undefined)
+    const bootstrap = async (): Promise<void> => {
+      try {
+        if (await window.api?.restoreSession()) {
+          setLoggedIn(true)
+          return
+        }
+        if ((await window.api?.autoLogin())?.ok) setLoggedIn(true)
+      } catch {
+        // Giữ màn hình đăng nhập.
+      }
+    }
+    void bootstrap()
   }, [])
 
   useEffect(() => {
@@ -72,6 +79,13 @@ export default function App(): React.JSX.Element {
           >
             Lập thời khóa biểu
           </button>
+          <button
+            type="button"
+            className={tab === 'settings' ? 'active' : ''}
+            onClick={() => setTab('settings')}
+          >
+            Cài đặt
+          </button>
         </nav>
       )}
       <main className="app-main">
@@ -80,8 +94,10 @@ export default function App(): React.JSX.Element {
             <Semester />
           ) : tab === 'select' ? (
             <SelectCourses selected={selectedCourses} onChange={setSelectedCourses} />
-          ) : (
+          ) : tab === 'planner' ? (
             <Planner selectedCourses={selectedCourses} />
+          ) : (
+            <Settings />
           )
         ) : (
           <Login onSuccess={() => setLoggedIn(true)} />

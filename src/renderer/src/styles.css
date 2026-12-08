@@ -323,3 +323,16 @@ button:disabled {
   color: #5a6577;
   font-size: 13px;
 }
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.setting-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

@@ -27,6 +27,10 @@ function installApi(overrides: Record<string, unknown> = {}): void {
     exportReceipt: vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' })),
     exportIcs: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.ics" })),
     exportImage: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.png" })),
+    getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: true })),
+    setRememberLogin: vi.fn(async (enabled: boolean) => ({ rememberLogin: enabled, keyringAvailable: true })),
+    clearData: vi.fn(async () => ({ ok: true })),
+    autoLogin: vi.fn(async () => ({ ok: false })),
     ...overrides
   }
 }

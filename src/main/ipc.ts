@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, session as electronSession, shell } from 'electron'
 import {
   IpcChannels,
   type LoginCredentials,
@@ -10,7 +10,9 @@ import {
   type ReceiptPayload,
   type IcsPayload,
   type CaptureRect,
-  type ExportResult
+  type ExportResult,
+  type SettingsView,
+  type ClearResult
 } from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
 import {
@@ -18,8 +20,10 @@ import {
   getCurriculumCache,
   getLoginService,
   getSectionsService,
-  getSemesterService
+  getSemesterService,
+  getSettingsService
 } from './context'
+import { AUTOMATION_PARTITION } from './automation/electronDriver'
 import { sanitizeBlocked } from './store/blocked'
 import type { Block, CourseStatus } from '@shared/types'
 import { groupOf } from '@shared/courseGroups'
@@ -75,6 +79,11 @@ export function registerIpc(): void {
       }
       try {
         await getLoginService().login(credentials)
+        try {
+          await getSettingsService().rememberCredentials(credentials)
+        } catch {
+          // Không lưu được keyring thì vẫn giữ phiên đăng nhập.
+        }
         return { ok: true }
       } catch (error) {
         return { ok: false, message: describeError(error) }
@@ -302,5 +311,39 @@ export function registerIpc(): void {
       return { ok: true, path: saved.filePath }
     }
   )
+
+
+  ipcMain.handle(IpcChannels.settingsGet, async (): Promise<SettingsView> => {
+    return getSettingsService().get()
+  })
+
+  ipcMain.handle(
+    IpcChannels.settingsSetRemember,
+    async (_event, enabled: unknown): Promise<SettingsView> => {
+      if (typeof enabled !== 'boolean') return getSettingsService().get()
+      return getSettingsService().setRememberLogin(enabled)
+    }
+  )
+
+  ipcMain.handle(IpcChannels.dataClear, async (): Promise<ClearResult> => {
+    try {
+      await getSettingsService().clearAll()
+      await electronSession.fromPartition(AUTOMATION_PARTITION).clearStorageData()
+      return { ok: true }
+    } catch {
+      return { ok: false, message: 'Không xoá được dữ liệu cục bộ.' }
+    }
+  })
+
+  ipcMain.handle(IpcChannels.authAuto, async (): Promise<LoginResult> => {
+    try {
+      const remembered = await getSettingsService().getRemembered()
+      if (!remembered) return { ok: false }
+      await getLoginService().login(remembered)
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, message: describeError(error) }
+    }
+  })
 
 }

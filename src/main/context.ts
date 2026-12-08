@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, safeStorage } from 'electron'
 import { join } from 'node:path'
 import { BrowserSession } from './automation/browserSession'
 import { ElectronDriver } from './automation/electronDriver'
@@ -8,6 +8,7 @@ import { CurriculumCache } from './store/cache'
 import { BlockedStore } from './store/blocked'
 import { SemesterService } from './vimaru/semester'
 import { SectionsService } from './vimaru/sectionsService'
+import { SettingsService, type Keyring } from './store/settings'
 
 let browserSession: BrowserSession | null = null
 
@@ -42,4 +43,14 @@ export function getBlockedStore(): BlockedStore {
 
 export function getSectionsService(): SectionsService {
   return new SectionsService(getCurriculumCache(), getBrowserSession(), getSessionStore())
+}
+
+const keyring: Keyring = {
+  isAvailable: () => safeStorage.isEncryptionAvailable(),
+  encrypt: (text) => safeStorage.encryptString(text).toString('base64'),
+  decrypt: (payload) => safeStorage.decryptString(Buffer.from(payload, 'base64'))
+}
+
+export function getSettingsService(): SettingsService {
+  return new SettingsService(getDataDir(), keyring, getDataDir())
 }
