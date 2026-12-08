@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
 import ResultView from '../components/ResultView'
 import type { Block } from '@shared/types'
@@ -15,6 +15,8 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [regId, setRegId] = useState<string | null>(null)
+  const [imageNotice, setImageNotice] = useState<string | null>(null)
+  const gridRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -51,6 +53,26 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
 
   function clearAll(): void {
     persist([])
+  }
+
+  async function exportImage(): Promise<void> {
+    const element = gridRef.current
+    if (!element) {
+      setImageNotice('Không tìm thấy lưới thời khóa biểu để chụp.')
+      return
+    }
+    const rect = element.getBoundingClientRect()
+    try {
+      const result = await window.api.exportImage({
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height
+      })
+      setImageNotice(result.ok ? `Đã lưu ảnh: ${result.path ?? ''}` : (result.message ?? ''))
+    } catch {
+      setImageNotice('Không xuất được ảnh thời khóa biểu.')
+    }
   }
 
   async function requestPlan(exclude: string[], keepOnEmpty: boolean): Promise<void> {
@@ -114,6 +136,9 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
             Tạo cái khác
           </button>
         )}
+        <button type="button" onClick={() => void exportImage()}>
+          Xuất ảnh TKB
+        </button>
         <button type="button" onClick={clearAll}>
           Bỏ chọn tất cả
         </button>
@@ -132,7 +157,19 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
         </div>
       )}
 
-      <TimetableGrid blocked={blocked} placements={solution?.assignments ?? []} onToggle={toggle} />
+      {imageNotice && (
+        <p className="notice success" role="status">
+          {imageNotice}
+        </p>
+      )}
+
+      <div ref={gridRef}>
+        <TimetableGrid
+          blocked={blocked}
+          placements={solution?.assignments ?? []}
+          onToggle={toggle}
+        />
+      </div>
 
       {solution ? (
         <ResultView

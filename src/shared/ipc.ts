@@ -12,7 +12,9 @@ export const IpcChannels = {
   blockedSave: 'blocked:save',
   solveRun: 'solve:run',
   registrationOpen: 'registration:open',
-  receiptExport: 'receipt:export'
+  receiptExport: 'receipt:export',
+  icsExport: 'ics:export',
+  imageExport: 'image:export'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -69,6 +71,18 @@ export interface ExportResult {
   message?: string
 }
 
+export interface IcsPayload {
+  assignments: ReceiptAssignmentPayload[]
+  startDate?: string
+}
+
+export interface CaptureRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export interface AppApi {
   ping: () => Promise<string>
   getVersion: () => Promise<string>
@@ -81,4 +95,6 @@ export interface AppApi {
   runSolver: (payload: SolvePayload) => Promise<SolveResponse>
   openRegistration: () => Promise<{ ok: boolean; message?: string }>
   exportReceipt: (payload: ReceiptPayload) => Promise<ExportResult>
+  exportIcs: (payload: IcsPayload) => Promise<ExportResult>
+  exportImage: (rect: CaptureRect) => Promise<ExportResult>
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { overlaps, overlapsAny } from '@shared/time'
 import type { Block } from '@shared/types'
+import type { ReceiptAssignmentPayload } from '@shared/ipc'
 import type { Solution } from '@services/solver'
 import TimetableGrid from './TimetableGrid'
 
@@ -61,19 +62,21 @@ export default function ResultView({
     }
   }
 
+  function assignmentPayload(): ReceiptAssignmentPayload[] {
+    if (!solution) return []
+    return solution.assignments.map((assignment) => ({
+      courseCode: assignment.courseCode,
+      sectionId: assignment.sectionId,
+      cohort: assignment.cohort,
+      blocks: assignment.blocks,
+      teacher: assignment.section.teacher
+    }))
+  }
+
   async function exportReceipt(format: 'csv' | 'text'): Promise<void> {
     if (!solution) return
     try {
-      const result = await window.api.exportReceipt({
-        format,
-        assignments: solution.assignments.map((assignment) => ({
-          courseCode: assignment.courseCode,
-          sectionId: assignment.sectionId,
-          cohort: assignment.cohort,
-          blocks: assignment.blocks,
-          teacher: assignment.section.teacher
-        }))
-      })
+      const result = await window.api.exportReceipt({ format, assignments: assignmentPayload() })
       setActionError(!result.ok)
       setActionMessage(
         result.ok ? `Đã lưu phiếu: ${result.path ?? ''}` : (result.message ?? 'Không xuất được phiếu.')
@@ -81,6 +84,19 @@ export default function ResultView({
     } catch {
       setActionError(true)
       setActionMessage('Không xuất được phiếu.')
+    }
+  }
+
+  async function exportIcs(): Promise<void> {
+    try {
+      const result = await window.api.exportIcs({ assignments: assignmentPayload() })
+      setActionError(!result.ok)
+      setActionMessage(
+        result.ok ? `Đã lưu .ics: ${result.path ?? ''}` : (result.message ?? 'Không xuất được .ics.')
+      )
+    } catch {
+      setActionError(true)
+      setActionMessage('Không xuất được .ics.')
     }
   }
 
@@ -129,6 +145,9 @@ export default function ResultView({
         </button>
         <button type="button" onClick={() => void exportReceipt('text')}>
           Xuất phiếu text
+        </button>
+        <button type="button" onClick={() => void exportIcs()}>
+          Xuất .ics
         </button>
         {allowRegistration && (
           <button type="button" onClick={() => void openRegistration()}>

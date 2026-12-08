@@ -5,7 +5,9 @@ import {
   type LoginCredentials,
   type LoginResult,
   type SolvePayload,
-  type ReceiptPayload
+  type ReceiptPayload,
+  type IcsPayload,
+  type CaptureRect
 } from '@shared/ipc'
 import type { Block } from '@shared/types'
 
@@ -21,7 +23,9 @@ const api: AppApi = {
   saveBlocked: (cells: Block[]) => ipcRenderer.invoke(IpcChannels.blockedSave, cells),
   runSolver: (payload: SolvePayload) => ipcRenderer.invoke(IpcChannels.solveRun, payload),
   openRegistration: () => ipcRenderer.invoke(IpcChannels.registrationOpen),
-  exportReceipt: (payload: ReceiptPayload) => ipcRenderer.invoke(IpcChannels.receiptExport, payload)
+  exportReceipt: (payload: ReceiptPayload) => ipcRenderer.invoke(IpcChannels.receiptExport, payload),
+  exportIcs: (payload: IcsPayload) => ipcRenderer.invoke(IpcChannels.icsExport, payload),
+  exportImage: (rect: CaptureRect) => ipcRenderer.invoke(IpcChannels.imageExport, rect)
 }
 
 contextBridge.exposeInMainWorld('api', api)

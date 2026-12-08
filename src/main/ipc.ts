@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import {
   IpcChannels,
   type LoginCredentials,
@@ -8,6 +8,8 @@ import {
   type SolvePayload,
   type SolveResponse,
   type ReceiptPayload,
+  type IcsPayload,
+  type CaptureRect,
   type ExportResult
 } from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
@@ -23,6 +25,7 @@ import type { Block, CourseStatus } from '@shared/types'
 import { groupOf } from '@shared/courseGroups'
 import { solve } from '@services/solver'
 import { buildReceipt, sanitizeReceiptBlocks, type ReceiptAssignment } from './export/receipt'
+import { buildIcs } from './export/ics'
 import { buildCoursesUrl } from './vimaru/curriculum'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -31,6 +34,27 @@ function describeError(error: unknown): string {
   if (error instanceof AutomationError) return error.message
   const automationError = toAutomationError(error)
   return automationError.message
+}
+
+
+function toAssignments(value: unknown): ReceiptAssignment[] {
+  if (!Array.isArray(value)) return []
+  const assignments: ReceiptAssignment[] = []
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') continue
+    const item = raw as unknown as Record<string, unknown>
+    if (typeof item.courseCode !== 'string' || typeof item.sectionId !== 'string') continue
+    if (!/^[A-Za-z0-9._-]{2,20}$/.test(item.courseCode)) continue
+    if (!/^[A-Z]\d{2,4}$/i.test(item.sectionId)) continue
+    assignments.push({
+      courseCode: item.courseCode,
+      sectionId: item.sectionId,
+      cohort: typeof item.cohort === 'string' ? item.cohort.slice(0, 10) : undefined,
+      teacher: typeof item.teacher === 'string' ? item.teacher.slice(0, 80) : undefined,
+      blocks: sanitizeReceiptBlocks(item.blocks)
+    })
+  }
+  return assignments
 }
 
 function isLoginCredentials(value: unknown): value is LoginCredentials {
@@ -189,21 +213,7 @@ export function registerIpc(): void {
         return { ok: false, message: 'Danh sách lớp không hợp lệ.' }
       }
 
-      const assignments: ReceiptAssignment[] = []
-      for (const raw of candidate.assignments) {
-        if (!raw || typeof raw !== 'object') continue
-        const item = raw as unknown as Record<string, unknown>
-        if (typeof item.courseCode !== 'string' || typeof item.sectionId !== 'string') continue
-        if (!/^[A-Za-z0-9._-]{2,20}$/.test(item.courseCode)) continue
-        if (!/^[A-Z]\d{2,4}$/i.test(item.sectionId)) continue
-        assignments.push({
-          courseCode: item.courseCode,
-          sectionId: item.sectionId,
-          cohort: typeof item.cohort === 'string' ? item.cohort.slice(0, 10) : undefined,
-          teacher: typeof item.teacher === 'string' ? item.teacher.slice(0, 80) : undefined,
-          blocks: sanitizeReceiptBlocks(item.blocks)
-        })
-      }
+      const assignments = toAssignments(candidate.assignments)
       if (assignments.length === 0) {
         return { ok: false, message: 'Không có lớp nào để xuất phiếu.' }
       }
@@ -230,6 +240,65 @@ export function registerIpc(): void {
         return { ok: false, message: 'Đã huỷ lưu phiếu.' }
       }
       await writeFile(saved.filePath, content, 'utf8')
+      return { ok: true, path: saved.filePath }
+    }
+  )
+
+
+  ipcMain.handle(IpcChannels.icsExport, async (_event, payload: unknown): Promise<ExportResult> => {
+    if (!payload || typeof payload !== 'object') {
+      return { ok: false, message: 'Dữ liệu thời khóa biểu không hợp lệ.' }
+    }
+    const candidate = payload as Partial<IcsPayload>
+    const assignments = toAssignments(candidate.assignments)
+    if (assignments.length === 0) {
+      return { ok: false, message: 'Không có lớp nào để xuất .ics.' }
+    }
+    const content = buildIcs(assignments, {
+      startDate: typeof candidate.startDate === 'string' ? candidate.startDate : undefined
+    })
+    const saved = await dialog.showSaveDialog({
+      defaultPath: join(app.getPath('downloads'), 'thoi-khoa-bieu.ics'),
+      filters: [{ name: 'iCalendar', extensions: ['ics'] }]
+    })
+    if (saved.canceled || !saved.filePath) return { ok: false, message: 'Đã huỷ lưu .ics.' }
+    await writeFile(saved.filePath, content, 'utf8')
+    return { ok: true, path: saved.filePath }
+  })
+
+  ipcMain.handle(
+    IpcChannels.imageExport,
+    async (event, rect: unknown): Promise<ExportResult> => {
+      if (!rect || typeof rect !== 'object') {
+        return { ok: false, message: 'Vùng chụp không hợp lệ.' }
+      }
+      const area = rect as Partial<CaptureRect>
+      const values = [area.x, area.y, area.width, area.height]
+      if (values.some((v) => typeof v !== 'number' || !Number.isFinite(v))) {
+        return { ok: false, message: 'Vùng chụp không hợp lệ.' }
+      }
+      const capture = {
+        x: Math.max(0, Math.floor(area.x as number)),
+        y: Math.max(0, Math.floor(area.y as number)),
+        width: Math.min(20000, Math.floor(area.width as number)),
+        height: Math.min(20000, Math.floor(area.height as number))
+      }
+      if (capture.width < 1 || capture.height < 1) {
+        return { ok: false, message: 'Vùng chụp quá nhỏ.' }
+      }
+      const win = BrowserWindow.fromWebContents(event.sender)
+      if (!win) return { ok: false, message: 'Không tìm thấy cửa sổ ứng dụng.' }
+      const image = await win.webContents.capturePage(capture)
+      const png = image.toPNG()
+      if (!png || png.length === 0) {
+        return { ok: false, message: 'Không chụp được lưới thời khóa biểu.' }
+      }
+      const saved = await dialog.showSaveDialog({
+        defaultPath: join(app.getPath('downloads'), 'thoi-khoa-bieu.png'),
+        filters: [{ name: 'Ảnh PNG', extensions: ['png'] }]
+      })
+      if (saved.canceled || !saved.filePath) return { ok: false, message: 'Đã huỷ lưu ảnh.' }
+      await writeFile(saved.filePath, png)
       return { ok: true, path: saved.filePath }
     }
   )

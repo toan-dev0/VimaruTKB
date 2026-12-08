@@ -69,6 +69,8 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     runSolver: vi.fn(async () => ({ ok: true, result: { solutions: [], exhausted: true } })),
     openRegistration: vi.fn(async () => ({ ok: true })),
     exportReceipt: vi.fn(async () => ({ ok: true, path: "/tmp/phieu.csv" })),
+    exportIcs: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.ics" })),
+    exportImage: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.png" })),
     ...overrides
   }
   ;(window as unknown as { api: AppApi }).api = api

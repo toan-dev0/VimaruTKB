@@ -25,6 +25,8 @@ function installApi(overrides: Record<string, unknown> = {}): void {
   ;(window as unknown as { api: unknown }).api = {
     openRegistration: vi.fn(async () => ({ ok: true })),
     exportReceipt: vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' })),
+    exportIcs: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.ics" })),
+    exportImage: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.png" })),
     ...overrides
   }
 }
@@ -79,5 +81,26 @@ describe('UC-10 hành động trên kết quả', () => {
     render(<ResultView solution={solution} />)
     fireEvent.click(screen.getByRole('button', { name: 'Xuất phiếu text' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Đã huỷ lưu phiếu.')
+  })
+
+  it('xuất .ics với dữ liệu lớp hiện tại', async () => {
+    const exportIcs = vi.fn(async () => ({ ok: true, path: '/tmp/tkb.ics' }))
+    installApi({ exportIcs })
+    render(<ResultView solution={solution} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất .ics' }))
+    await waitFor(() => expect(exportIcs).toHaveBeenCalled())
+    expect(exportIcs).toHaveBeenCalledWith({
+      assignments: [
+        {
+          courseCode: '17209',
+          sectionId: 'N04',
+          cohort: 'TH1',
+          blocks,
+          teacher: 'Nguyễn Vương Thịnh'
+        }
+      ]
+    })
+    expect(await screen.findByRole('status')).toHaveTextContent('/tmp/tkb.ics')
   })
 })

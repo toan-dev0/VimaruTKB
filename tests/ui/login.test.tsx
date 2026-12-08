@@ -20,7 +20,9 @@ function setApi(login: AppApi['login']): void {
     saveBlocked: vi.fn(async () => true),
     runSolver: vi.fn(async () => ({ ok: true, result: { solutions: [], exhausted: true } })),
     openRegistration: vi.fn(async () => ({ ok: true })),
-    exportReceipt: vi.fn(async () => ({ ok: true, path: "/tmp/phieu.csv" }))
+    exportReceipt: vi.fn(async () => ({ ok: true, path: "/tmp/phieu.csv" })),
+    exportIcs: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.ics" })),
+    exportImage: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.png" }))
   }
   ;(window as unknown as { api: AppApi }).api = api
 }
