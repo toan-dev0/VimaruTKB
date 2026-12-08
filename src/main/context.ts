@@ -7,6 +7,7 @@ import { LoginService } from './auth/login'
 import { CurriculumCache } from './store/cache'
 import { BlockedStore } from './store/blocked'
 import { SemesterService } from './vimaru/semester'
+import { SectionsService } from './vimaru/sectionsService'
 
 let browserSession: BrowserSession | null = null
 
@@ -37,4 +38,8 @@ export function getSemesterService(): SemesterService {
 
 export function getBlockedStore(): BlockedStore {
   return new BlockedStore(getDataDir())
+}
+
+export function getSectionsService(): SectionsService {
+  return new SectionsService(getCurriculumCache(), getBrowserSession(), getSessionStore())
 }

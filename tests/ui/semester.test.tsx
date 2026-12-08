@@ -66,6 +66,7 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     })),
     getBlocked: vi.fn(async () => []),
     saveBlocked: vi.fn(async () => true),
+    runSolver: vi.fn(async () => ({ ok: true, result: { solutions: [], exhausted: true } })),
     ...overrides
   }
   ;(window as unknown as { api: AppApi }).api = api

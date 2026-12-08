@@ -4,12 +4,22 @@ import {
   type LoginCredentials,
   type LoginResult,
   type RefreshResult,
-  type SemesterView
+  type SemesterView,
+  type SolvePayload,
+  type SolveResponse
 } from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
-import { getBlockedStore, getCurriculumCache, getLoginService, getSemesterService } from './context'
+import {
+  getBlockedStore,
+  getCurriculumCache,
+  getLoginService,
+  getSectionsService,
+  getSemesterService
+} from './context'
 import { sanitizeBlocked } from './store/blocked'
-import type { Block } from '@shared/types'
+import type { Block, CourseStatus } from '@shared/types'
+import { groupOf } from '@shared/courseGroups'
+import { solve } from '@services/solver'
 
 function describeError(error: unknown): string {
   if (error instanceof AutomationError) return error.message
@@ -94,4 +104,53 @@ export function registerIpc(): void {
       return { ok: false, view, message: describeError(error) }
     }
   })
+
+  ipcMain.handle(IpcChannels.solveRun, async (_event, payload: unknown): Promise<SolveResponse> => {
+    if (!payload || typeof payload !== 'object') {
+      return { ok: false, message: 'Dữ liệu yêu cầu không hợp lệ.' }
+    }
+    const candidate = payload as Partial<SolvePayload>
+    if (!Array.isArray(candidate.courses) || candidate.courses.some((c) => typeof c !== 'string')) {
+      return { ok: false, message: 'Danh sách môn không hợp lệ.' }
+    }
+    const courses = [...new Set(candidate.courses)]
+    const blocked = sanitizeBlocked(candidate.blocked)
+    const exclude = Array.isArray(candidate.exclude)
+      ? candidate.exclude.filter((item): item is string => typeof item === 'string')
+      : []
+
+    try {
+      const cache = await getCurriculumCache().load()
+      if (!cache) return { ok: false, message: 'Chưa có dữ liệu kỳ học.' }
+      const sections = await getSectionsService().loadForCourses(courses)
+      const allCourses = cache.semesters.flatMap((semester) => semester.courses)
+      const status: Record<string, CourseStatus> = {}
+      const byCode = new Map(allCourses.map((course) => [course.code, course]))
+      for (const course of allCourses) status[course.code] = course.status
+
+      const groups = new Map<string, string[]>()
+      for (const code of courses) {
+        const course = byCode.get(code)
+        if (!course) continue
+        const group = groupOf(course)
+        if (!group) continue
+        const list = groups.get(group) ?? []
+        list.push(code)
+        groups.set(group, list)
+      }
+
+      const result = solve({
+        courses,
+        sections,
+        blocked,
+        status,
+        exclude,
+        exclusiveGroups: [...groups.values()]
+      })
+      return { ok: true, result }
+    } catch (error) {
+      return { ok: false, message: describeError(error) }
+    }
+  })
+
 }

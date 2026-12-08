@@ -17,7 +17,8 @@ function setApi(login: AppApi['login']): void {
     getSemester: vi.fn(async () => ({ cache: null, stale: false })),
     refreshSemester: vi.fn(async () => ({ ok: true, view: { cache: null, stale: false } })),
     getBlocked: vi.fn(async () => []),
-    saveBlocked: vi.fn(async () => true)
+    saveBlocked: vi.fn(async () => true),
+    runSolver: vi.fn(async () => ({ ok: true, result: { solutions: [], exhausted: true } }))
   }
   ;(window as unknown as { api: AppApi }).api = api
 }

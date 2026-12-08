@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
+import ResultView from '../components/ResultView'
 import type { Block } from '@shared/types'
+import type { SolveResult } from '@services/solver'
 
 export interface PlannerProps {
   selectedCourses?: string[]
@@ -8,6 +10,9 @@ export interface PlannerProps {
 
 export default function Planner({ selectedCourses = [] }: PlannerProps): React.JSX.Element {
   const [blocked, setBlocked] = useState<Block[]>([])
+  const [result, setResult] = useState<SolveResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -40,20 +45,69 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
     persist([])
   }
 
+  async function generate(): Promise<void> {
+    if (selectedCourses.length === 0) {
+      setError('Chưa chọn môn. Hãy chọn môn ở tab “Chọn môn” trước.')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const response = await window.api.runSolver({ courses: selectedCourses, blocked })
+      if (!response.ok || !response.result) {
+        setError(response.message ?? 'Không tạo được thời khóa biểu.')
+        setResult(null)
+        return
+      }
+      setResult(response.result)
+      if (response.result.solutions.length === 0) {
+        setError(response.result.reason ?? 'Không tìm được thời khóa biểu hợp lệ.')
+      }
+    } catch {
+      setError('Không gọi được tiến trình chính để tạo thời khóa biểu.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const solution = result?.solutions[0] ?? null
+
   return (
     <section className="card wide" aria-labelledby="planner-title">
       <div className="section-head">
         <h2 id="planner-title">Lập thời khóa biểu</h2>
         <span className="muted">Đã chọn {selectedCourses.length} môn</span>
-        <button type="button" onClick={clearAll}>
-          Bỏ chọn tất cả
-        </button>
       </div>
       <p className="muted">
         Chạm vào ô (thứ/tiết) để đánh dấu bận/nghỉ. Các ô này sẽ được tôn trọng khi tạo thời khóa
         biểu.
       </p>
-      <TimetableGrid blocked={blocked} onToggle={toggle} />
+
+      <div className="toolbar">
+        <button type="button" onClick={generate} disabled={busy}>
+          {busy ? 'Đang tạo…' : 'Tạo thời khóa biểu'}
+        </button>
+        <button type="button" onClick={clearAll}>
+          Bỏ chọn tất cả
+        </button>
+      </div>
+
+      {error && (
+        <div className="notice error" role="alert">
+          <p>{error}</p>
+          {result?.suggestions && result.suggestions.length > 0 && (
+            <ul>
+              {result.suggestions.map((suggestion) => (
+                <li key={suggestion}>{suggestion}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <TimetableGrid blocked={blocked} placements={solution?.assignments ?? []} onToggle={toggle} />
+
+      {solution ? <ResultView solution={solution} blocked={blocked} showGrid={false} /> : null}
     </section>
   )
 }

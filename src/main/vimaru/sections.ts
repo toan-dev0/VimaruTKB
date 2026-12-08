@@ -250,3 +250,16 @@ export async function loadSections(
   }
   return parseSections(modalHtml, courseCode)
 }
+
+export const CLOSE_MODAL_SCRIPT = `(function(){const b=document.querySelector('.blazored-modal-close, .modal.show .close, [data-dismiss="modal"]');if(b){b.click();return true}return false})()`
+
+/** Đóng modal danh sách lớp (chỉ đóng cửa sổ xem, không thao tác ghi). */
+export async function closeCourseModal(
+  session: Pick<BrowserSession, 'eval'>
+): Promise<void> {
+  try {
+    await session.eval<boolean>(CLOSE_MODAL_SCRIPT)
+  } catch {
+    // Không đóng được cũng không sao; lần mở sau sẽ thay modal hiện tại.
+  }
+}

@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IpcChannels, type AppApi, type LoginCredentials, type LoginResult } from '@shared/ipc'
+import {
+  IpcChannels,
+  type AppApi,
+  type LoginCredentials,
+  type LoginResult,
+  type SolvePayload
+} from '@shared/ipc'
 import type { Block } from '@shared/types'
 
 const api: AppApi = {
@@ -11,7 +17,8 @@ const api: AppApi = {
   getSemester: () => ipcRenderer.invoke(IpcChannels.semesterGet),
   refreshSemester: () => ipcRenderer.invoke(IpcChannels.semesterRefresh),
   getBlocked: () => ipcRenderer.invoke(IpcChannels.blockedGet),
-  saveBlocked: (cells: Block[]) => ipcRenderer.invoke(IpcChannels.blockedSave, cells)
+  saveBlocked: (cells: Block[]) => ipcRenderer.invoke(IpcChannels.blockedSave, cells),
+  runSolver: (payload: SolvePayload) => ipcRenderer.invoke(IpcChannels.solveRun, payload)
 }
 
 contextBridge.exposeInMainWorld('api', api)

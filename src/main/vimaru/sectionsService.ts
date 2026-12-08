@@ -1,0 +1,67 @@
+import { AutomationError } from '../automation/errors'
+import type { BrowserSession } from '../automation/browserSession'
+import type { SessionStore } from '../automation/sessionStore'
+import type { Section } from '@shared/types'
+import type { CurriculumCache } from '../store/cache'
+import { closeCourseModal, loadSections } from './sections'
+
+export type SectionsBrowser = Pick<
+  BrowserSession,
+  'goto' | 'waitFor' | 'restoreState' | 'eval'
+>
+export type SectionsStore = Pick<SessionStore, 'load'>
+
+const SAFE_CODE = /^[A-Za-z0-9._-]{2,20}$/
+
+export class SectionsService {
+  constructor(
+    private readonly cache: CurriculumCache,
+    private readonly session: SectionsBrowser,
+    private readonly sessions: SectionsStore
+  ) {}
+
+  /**
+   * Đọc danh sách lớp cho các môn cần xếp lịch (chỉ đọc), ưu tiên cache.
+   * Môn lỗi modal bị bỏ qua kèm danh sách rỗng thay vì làm hỏng cả lượt.
+   */
+  async loadForCourses(codes: string[]): Promise<Record<string, Section[]>> {
+    const valid = codes.filter((code) => SAFE_CODE.test(code))
+    const current = await this.cache.load()
+    if (!current) {
+      throw new AutomationError(
+        'structure',
+        'Chưa có dữ liệu kỳ học. Hãy tải dữ liệu kỳ trước khi tạo thời khóa biểu.'
+      )
+    }
+
+    const missing = valid.filter((code) => !current.sections[code])
+    if (missing.length > 0) {
+      const state = await this.sessions.load()
+      if (!state) {
+        throw new AutomationError(
+          'session',
+          'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để đọc danh sách lớp.'
+        )
+      }
+      await this.session.restoreState(state)
+      await this.session.goto(current.coursesUrl)
+      await this.session.waitFor('table')
+
+      for (const code of missing) {
+        try {
+          const sections = await loadSections(this.session, code)
+          await this.cache.setSections(current.regId, code, sections)
+        } catch {
+          await this.cache.setSections(current.regId, code, [])
+        } finally {
+          await closeCourseModal(this.session)
+        }
+      }
+    }
+
+    const latest = (await this.cache.load()) ?? current
+    const result: Record<string, Section[]> = {}
+    for (const code of valid) result[code] = latest.sections[code] ?? []
+    return result
+  }
+}

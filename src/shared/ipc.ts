@@ -1,4 +1,5 @@
 import type { Block, SemesterCache } from './types'
+import type { SolveResult } from '../services/solver'
 
 export const IpcChannels = {
   appPing: 'app:ping',
@@ -8,7 +9,8 @@ export const IpcChannels = {
   semesterGet: 'semester:get',
   semesterRefresh: 'semester:refresh',
   blockedGet: 'blocked:get',
-  blockedSave: 'blocked:save'
+  blockedSave: 'blocked:save',
+  solveRun: 'solve:run'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -34,6 +36,18 @@ export interface RefreshResult {
   message?: string
 }
 
+export interface SolvePayload {
+  courses: string[]
+  blocked: Block[]
+  exclude?: string[]
+}
+
+export interface SolveResponse {
+  ok: boolean
+  result?: SolveResult
+  message?: string
+}
+
 export interface AppApi {
   ping: () => Promise<string>
   getVersion: () => Promise<string>
@@ -43,4 +57,5 @@ export interface AppApi {
   refreshSemester: () => Promise<RefreshResult>
   getBlocked: () => Promise<Block[]>
   saveBlocked: (cells: Block[]) => Promise<boolean>
+  runSolver: (payload: SolvePayload) => Promise<SolveResponse>
 }
