@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
 import ResultView from '../components/ResultView'
 import type { Block } from '@shared/types'
-import type { SolveResult } from '@services/solver'
+import type { SolveResult, Solution } from '@services/solver'
 
 export interface PlannerProps {
   selectedCourses?: string[]
@@ -11,6 +11,7 @@ export interface PlannerProps {
 export default function Planner({ selectedCourses = [] }: PlannerProps): React.JSX.Element {
   const [blocked, setBlocked] = useState<Block[]>([])
   const [result, setResult] = useState<SolveResult | null>(null)
+  const [seen, setSeen] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -45,29 +46,43 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
     persist([])
   }
 
+  async function requestPlan(exclude: string[], keepOnEmpty: boolean): Promise<void> {
+    setBusy(true)
+    setError(null)
+    try {
+      const response = await window.api.runSolver({ courses: selectedCourses, blocked, exclude })
+      if (!response.ok || !response.result) {
+        setError(response.message ?? 'Không tạo được thời khóa biểu.')
+        if (!keepOnEmpty) setResult(null)
+        return
+      }
+      const next: Solution | undefined = response.result.solutions[0]
+      if (!next) {
+        setError(response.result.reason ?? 'Không còn phương án thời khóa biểu khác.')
+        if (!keepOnEmpty) setResult(response.result)
+        return
+      }
+      setResult(response.result)
+      setSeen([...exclude, next.signature])
+    } catch {
+      setError('Không gọi được tiến trình chính để tạo thời khóa biểu.')
+      if (!keepOnEmpty) setResult(null)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function generate(): Promise<void> {
     if (selectedCourses.length === 0) {
       setError('Chưa chọn môn. Hãy chọn môn ở tab “Chọn môn” trước.')
       return
     }
-    setBusy(true)
-    setError(null)
-    try {
-      const response = await window.api.runSolver({ courses: selectedCourses, blocked })
-      if (!response.ok || !response.result) {
-        setError(response.message ?? 'Không tạo được thời khóa biểu.')
-        setResult(null)
-        return
-      }
-      setResult(response.result)
-      if (response.result.solutions.length === 0) {
-        setError(response.result.reason ?? 'Không tìm được thời khóa biểu hợp lệ.')
-      }
-    } catch {
-      setError('Không gọi được tiến trình chính để tạo thời khóa biểu.')
-    } finally {
-      setBusy(false)
-    }
+    setSeen([])
+    await requestPlan([], false)
+  }
+
+  async function generateAnother(): Promise<void> {
+    await requestPlan(seen, true)
   }
 
   const solution = result?.solutions[0] ?? null
@@ -87,6 +102,11 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
         <button type="button" onClick={generate} disabled={busy}>
           {busy ? 'Đang tạo…' : 'Tạo thời khóa biểu'}
         </button>
+        {solution && (
+          <button type="button" onClick={generateAnother} disabled={busy}>
+            Tạo cái khác
+          </button>
+        )}
         <button type="button" onClick={clearAll}>
           Bỏ chọn tất cả
         </button>

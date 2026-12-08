@@ -1,0 +1,108 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import Planner from '@renderer/screens/Planner'
+import type { AppApi, SolvePayload } from '@shared/ipc'
+import type { Section } from '@shared/types'
+import type { Solution, SolveResult } from '@services/solver'
+
+function makeSolution(sectionId: string, room: string, signature: string): Solution {
+  const blocks = [{ day: 3, periods: [6, 7], room }]
+  const section: Section = {
+    id: sectionId,
+    courseCode: '17209',
+    name: sectionId,
+    cohorts: [],
+    blocks,
+    components: [{ name: sectionId, blocks, full: false }],
+    teacher: 'Nguyễn Vương Thịnh',
+    capacity: 40,
+    enrolled: 7,
+    full: false
+  }
+  return {
+    assignments: [{ courseCode: '17209', sectionId, section, blocks }],
+    score: 100,
+    signature
+  }
+}
+
+const first = makeSolution('N04', '312-A4', '17209:N04')
+const second = makeSolution('N05', '311-A4', '17209:N05')
+
+function setApi(runSolver: AppApi['runSolver']): void {
+  const api: AppApi = {
+    ping: vi.fn(async () => 'pong'),
+    getVersion: vi.fn(async () => '0.1.0'),
+    login: vi.fn(async () => ({ ok: true })),
+    restoreSession: vi.fn(async () => true),
+    getSemester: vi.fn(async () => ({ cache: null, stale: false })),
+    refreshSemester: vi.fn(async () => ({ ok: true, view: { cache: null, stale: false } })),
+    getBlocked: vi.fn(async () => []),
+    saveBlocked: vi.fn(async () => true),
+    runSolver
+  }
+  ;(window as unknown as { api: AppApi }).api = api
+}
+
+function planFor(payload: SolvePayload): SolveResult {
+  const exclude = payload.exclude ?? []
+  if (exclude.includes(first.signature) && exclude.includes(second.signature)) {
+    return {
+      solutions: [],
+      exhausted: true,
+      reason: 'Đã hết phương án thời khóa biểu khác.'
+    }
+  }
+  if (exclude.includes(first.signature)) {
+    return { solutions: [second], exhausted: true }
+  }
+  return { solutions: [first], exhausted: false }
+}
+
+describe('UC-08 tạo phương án khác', () => {
+  afterEach(() => {
+    delete (window as unknown as { api?: AppApi }).api
+  })
+
+  it('mỗi lần bấm ra phương án chưa từng hiển thị', async () => {
+    const runSolver = vi.fn(async (payload: SolvePayload) => ({
+      ok: true,
+      result: planFor(payload)
+    }))
+    setApi(runSolver)
+    render(<Planner selectedCourses={['17209']} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
+    expect(await screen.findByText('312-A4')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo cái khác' }))
+    await waitFor(() => {
+      expect(runSolver).toHaveBeenLastCalledWith({
+        courses: ['17209'],
+        blocked: [],
+        exclude: [first.signature]
+      })
+    })
+    expect(await screen.findByText('311-A4')).toBeInTheDocument()
+    expect(screen.queryByText('312-A4')).not.toBeInTheDocument()
+  })
+
+  it('hết phương án thì báo rõ và giữ phương án hiện tại', async () => {
+    const runSolver = vi.fn(async (payload: SolvePayload) => ({
+      ok: true,
+      result: planFor(payload)
+    }))
+    setApi(runSolver)
+    render(<Planner selectedCourses={['17209']} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
+    await screen.findByText('312-A4')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo cái khác' }))
+    await screen.findByText('311-A4')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo cái khác' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Đã hết phương án')
+    expect(screen.getByText('311-A4')).toBeInTheDocument()
+  })
+})
