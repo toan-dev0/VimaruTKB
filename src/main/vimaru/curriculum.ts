@@ -28,7 +28,7 @@ export function buildCoursesUrl(regId: string): string {
 }
 
 function stripTags(value: string): string {
-  return decodeEntities(value.replace(/<[^>]*>/g, ' '))
+  return decodeEntities(value.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -54,17 +54,26 @@ interface Cell {
   text: string
 }
 
-function extractRows(html: string): Cell[][] {
-  const rows: Cell[][] = []
-  const rowMatches = html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)
-  for (const row of rowMatches) {
-    const inner = row[1] ?? ''
-    const cells = [...inner.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((cell) => ({
-      text: stripTags(cell[1] ?? '')
-    }))
-    if (cells.length > 0) rows.push(cells)
+interface ParsedTable {
+  index: number
+  rows: Cell[][]
+}
+
+function extractTables(html: string): ParsedTable[] {
+  const tables: ParsedTable[] = []
+  for (const table of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
+    const index = table.index ?? 0
+    const inner = table[1] ?? ''
+    const rows: Cell[][] = []
+    for (const row of inner.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+      const cells = [...(row[1] ?? '').matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(
+        (cell) => ({ text: stripTags(cell[1] ?? '') })
+      )
+      if (cells.length > 0) rows.push(cells)
+    }
+    tables.push({ index, rows })
   }
-  return rows
+  return tables
 }
 
 interface ColumnMap {
@@ -76,18 +85,16 @@ interface ColumnMap {
 
 function detectColumns(rows: Cell[][]): ColumnMap | null {
   for (const row of rows) {
-    const headers = row.map((cell) => cell.text.toLowerCase())
-    const code = headers.findIndex((h) => h.includes('mã') || h.includes('mã'))
-    const name = headers.findIndex((h) => h.includes('tên') || h.includes('tên môn'))
-    const credits = headers.findIndex((h) => h.includes('tín chỉ') || h.includes('tc'))
+    const headers = row.map((cell) => cell.text.toLowerCase().trim())
+    const code = headers.findIndex((h) => h === '#' || h.includes('mã'))
+    const name = headers.findIndex(
+      (h) => h.includes('học phần') || h.includes('tên môn') || h === 'tên'
+    )
+    const credits = headers.findIndex((h) => h.includes('tín chỉ') || h.includes('tcht'))
     const status = headers.findIndex((h) => h.includes('trạng thái') || h.includes('kết quả'))
-    if (code >= 0 && name >= 0) {
-      return {
-        code,
-        name,
-        credits: credits >= 0 ? credits : -1,
-        status: status >= 0 ? status : -1
-      }
+    // Bảng chương trình đào tạo có cột trạng thái; bảng "Kết quả đăng ký" thì không.
+    if (code >= 0 && name >= 0 && status >= 0) {
+      return { code, name, credits, status }
     }
   }
   return null
@@ -98,59 +105,93 @@ function parseCredits(value: string | undefined): number {
   return match ? Number.parseInt(match[0], 10) : 0
 }
 
-function isHeaderLike(cell: Cell): boolean {
-  return /mã|tên|tín chỉ|trạng thái/i.test(cell.text)
+function semesterLabel(raw: string): string | null {
+  const match = raw.match(/học\s*k[ỳy]\s*(\d+)/i)
+  return match?.[1] ? `HỌC KỲ ${match[1]}` : null
 }
 
-function parseCoursesFromChunk(html: string, semester: string): Course[] {
-  const rows = extractRows(html)
-  const columns = detectColumns(rows)
-  if (!columns) return []
-  const courses: Course[] = []
-  for (const row of rows) {
-    if (row.every((cell) => isHeaderLike(cell))) continue
-    const code = (row[columns.code]?.text ?? '').trim()
-    const name = (row[columns.name]?.text ?? '').trim()
-    if (!code || !name) continue
-    if (/^mã/i.test(code)) continue
-    courses.push({
-      code,
-      name,
-      credits: parseCredits(row[columns.credits]?.text),
-      status: toStatus(row[columns.status]?.text ?? ''),
-      semester
-    })
-  }
-  return courses
+function isSemesterRow(row: Cell[]): string | null {
+  const nonEmpty = row.map((cell) => cell.text.trim()).filter(Boolean)
+  if (nonEmpty.length !== 1) return null
+  return semesterLabel(nonEmpty[0] ?? '')
 }
 
 /**
- * Parse chương trình theo từng nhóm HỌC KỲ n và trạng thái.
- * Không phụ thuộc cứng thứ tự cột: nhận diện theo tiêu đề bảng.
+ * Parse chương trình theo từng nhóm Học kỳ n và trạng thái.
+ * Không phụ thuộc cứng thứ tự cột: nhận diện theo tiêu đề bảng thật
+ * ('#', 'Học phần', 'TCHT', 'Trạng thái').
  */
 export function parseCurriculum(html: string): CurriculumResult {
   const registrationOpen = extractRegId(html) !== null || /registration/i.test(html)
-  const semesters: SemesterCourses[] = []
+  const order: string[] = []
+  const bySemester = new Map<string, Course[]>()
 
-  const parts = html.split(/HỌC\s*K[ỲY]\s*(\d+)/gi)
-  const hasHeadings = parts.length > 1
+  for (const table of extractTables(html)) {
+    const columns = detectColumns(table.rows)
+    if (!columns) continue
 
-  if (hasHeadings) {
-    for (let index = 1; index < parts.length; index += 2) {
-      const semesterNumber = parts[index]
-      const chunk = parts[index + 1] ?? ''
-      const courses = parseCoursesFromChunk(chunk, `HỌC KỲ ${semesterNumber}`)
-      if (courses.length > 0) {
-        semesters.push({ name: `HỌC KỲ ${semesterNumber}`, courses })
+    const before = html.slice(0, table.index)
+    const markers = [...before.matchAll(/học\s*k[ỳy]\s*(\d+)/gi)]
+    const lastMarker = markers.at(-1)?.[1]
+    let currentSemester: string | null = lastMarker ? `HỌC KỲ ${lastMarker}` : null
+    for (const row of table.rows) {
+      const group = isSemesterRow(row)
+      if (group) {
+        currentSemester = group
+        continue
+      }
+      const code = (row[columns.code]?.text ?? '').trim()
+      const name = (row[columns.name]?.text ?? '').trim()
+      if (!code || !name) continue
+      if (/^(#|mã( môn)?)$/i.test(code) || /^(tên( môn)?|học phần)$/i.test(name)) continue
+      const semester = currentSemester ?? 'HỌC KỲ hiện tại'
+      if (!bySemester.has(semester)) {
+        bySemester.set(semester, [])
+        order.push(semester)
+      }
+      bySemester.get(semester)?.push({
+        code,
+        name,
+        credits: parseCredits(row[columns.credits]?.text),
+        status: toStatus(row[columns.status]?.text ?? ''),
+        semester
+      })
+    }
+  }
+
+  // Dự phòng cho trang có tiêu đề học kỳ nằm ngoài bảng (mẫu cũ/đơn giản).
+  if (order.length === 0) {
+    const marker = /học\s*k[ỳy]\s*(\d+)[\s\S]*?(<table\b[\s\S]*?<\/table>)/gi
+    for (const match of html.matchAll(marker)) {
+      const semester = `HỌC KỲ ${match[1]}`
+      const tables = extractTables(match[2] ?? '')
+      for (const table of tables) {
+        const columns = detectColumns(table.rows)
+        if (!columns) continue
+        for (const row of table.rows) {
+          const code = (row[columns.code]?.text ?? '').trim()
+          const name = (row[columns.name]?.text ?? '').trim()
+          if (!code || !name || /^#$/i.test(code)) continue
+          if (!bySemester.has(semester)) {
+            bySemester.set(semester, [])
+            order.push(semester)
+          }
+          bySemester.get(semester)?.push({
+            code,
+            name,
+            credits: parseCredits(row[columns.credits]?.text),
+            status: toStatus(row[columns.status]?.text ?? ''),
+            semester
+          })
+        }
       }
     }
   }
 
-  if (semesters.length === 0) {
-    const fallback = parseCoursesFromChunk(html, 'HỌC KỲ hiện tại')
-    if (fallback.length > 0) semesters.push({ name: 'HỌC KỲ hiện tại', courses: fallback })
-  }
-
+  const semesters: SemesterCourses[] = order.map((name) => ({
+    name,
+    courses: bySemester.get(name) ?? []
+  }))
   return { registrationOpen, semesters }
 }
 

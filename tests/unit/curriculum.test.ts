@@ -88,3 +88,24 @@ describe('UC-02 parse chương trình', () => {
     await expect(loadCurriculum(session)).rejects.toMatchObject({ code: 'structure' })
   })
 })
+
+const REAL_HTML = fixture('curriculum-real.html')
+
+describe('UC-02 cấu trúc thật đã làm sạch', () => {
+  it('parse mã môn ở cột # và nhóm Học kỳ nằm trong bảng', () => {
+    const result = parseCurriculum(REAL_HTML)
+    expect(result.semesters.map((s) => s.name)).toEqual(['HỌC KỲ 4', 'HỌC KỲ 8'])
+    expect(result.semesters[0]?.courses.map((c) => c.code)).toEqual(['17209', '25105'])
+    expect(result.semesters[0]?.courses[1]?.status).toBe('passed')
+    expect(result.semesters[1]?.courses[0]?.status).toBe('notEligible')
+  })
+
+  it('bỏ qua bảng Kết quả đăng ký (không có cột trạng thái)', () => {
+    const codes = parseCurriculum(REAL_HTML).semesters.flatMap((s) => s.courses.map((c) => c.code))
+    expect(codes).not.toContain('99999')
+  })
+
+  it('lấy regId dạng hex thật (không chỉ số)', () => {
+    expect(extractRegId(REAL_HTML)).toBe('abc123')
+  })
+})

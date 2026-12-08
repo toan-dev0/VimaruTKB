@@ -1,0 +1,279 @@
+import { AutomationError } from '../automation/errors'
+import type { BrowserSession } from '../automation/browserSession'
+import type { Block, Section, SectionComponent } from '@shared/types'
+
+export const COURSE_MODAL_SELECTOR = '.modal.show, .blazored-modal, [role="dialog"], table'
+export const MODAL_ROOT_SELECTOR = '.modal.show, .blazored-modal, [role="dialog"]'
+export const COURSE_VIEW_BUTTON_SELECTOR =
+  'a.btn.p-0.text-dark-75, a.btn.p-0.text-warning, a.btn.p-0.text-primary, a.btn.p-0, [data-action="view"], .view-sections, button.view'
+
+const SECTION_TOKEN = /\(([A-Z]\d{2,4}(?:\.TH\d+)?)\)/i
+const SECTION_EXACT = /^([A-Z]\d{2,4}(?:\.TH\d+)?)$/i
+const SECTION_PARTS = /^([A-Z]\d{2,4})(?:\.TH(\d+))?$/i
+const SCHEDULE_PATTERN =
+  /Thứ\s*(\d)\s*[-–—:]\s*Tiết\s*([0-9,\s\-–]+?)\s*[-–—]\s*Phòng\s*([^|<]+)/gi
+const ACTION_LABEL = /^(đăng ký|hủy đăng ký|đổi lịch|xem|chi tiết)$/i
+
+function stripTags(value: string): string {
+  return value
+    .replace(/<br\s*\/?>/gi, ' | ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function parsePeriods(raw: string): number[] {
+  const periods = new Set<number>()
+  const tokens = raw.split(/[,\s]+/).filter(Boolean)
+  for (const token of tokens) {
+    const range = token.match(/^(\d+)\s*[-–]\s*(\d+)$/)
+    if (range) {
+      const start = Number(range[1])
+      const end = Number(range[2])
+      for (let p = Math.min(start, end); p <= Math.max(start, end); p += 1) periods.add(p)
+      continue
+    }
+    if (/^\d+$/.test(token)) periods.add(Number(token))
+  }
+  return [...periods].filter((p) => p >= 1 && p <= 10).sort((a, b) => a - b)
+}
+
+export function parseSchedules(text: string): Block[] {
+  const blocks: Block[] = []
+  for (const match of text.matchAll(SCHEDULE_PATTERN)) {
+    const day = Number(match[1])
+    const periods = parsePeriods(match[2] ?? '')
+    const room = (match[3] ?? '').trim()
+    if (!Number.isFinite(day) || periods.length === 0) continue
+    blocks.push({ day, periods, room: room || undefined })
+  }
+  return blocks
+}
+
+function parseRatio(cell: string | undefined): { enrolled?: number; capacity?: number } {
+  const value = (cell ?? '').trim()
+  const ratio = value.match(/^(\d+)\s*\/\s*(\d+)$/)
+  if (ratio) return { enrolled: Number(ratio[1]), capacity: Number(ratio[2]) }
+  const single = value.match(/^(\d+)$/)
+  if (single) return { capacity: Number(single[1]) }
+  return {}
+}
+
+function extractRows(html: string): string[][] {
+  const rows: string[][] = []
+  for (const row of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const cells = [...(row[1] ?? '').matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((cell) =>
+      stripTags(cell[1] ?? '')
+    )
+    if (cells.length > 0) rows.push(cells)
+  }
+  return rows
+}
+
+interface SectionColumns {
+  name: number
+  schedule: number
+  teacher: number
+  capacity: number
+}
+
+function detectColumns(rows: string[][]): SectionColumns | null {
+  for (const row of rows) {
+    const headers = row.map((cell) => cell.toLowerCase().trim())
+    const name = headers.findIndex((h) => h.includes('lớp học phần') || h === 'lớp')
+    const schedule = headers.findIndex((h) => h.includes('thời gian') || h.includes('lịch'))
+    const teacher = headers.findIndex((h) => h.includes('giảng viên'))
+    const capacity = headers.findIndex((h) => h.includes('đã đk') || h.includes('sĩ số'))
+    if (name >= 0 && schedule >= 0) return { name, schedule, teacher, capacity }
+  }
+  return null
+}
+
+function extractToken(text: string): string | null {
+  const paren = text.match(SECTION_TOKEN)
+  if (paren?.[1]) return paren[1].toUpperCase()
+  const exact = text.trim().match(SECTION_EXACT)
+  if (exact?.[1]) return exact[1].toUpperCase()
+  return null
+}
+
+interface RawRow {
+  token: string
+  base: string
+  cohort?: string
+  blocks: Block[]
+  teacher?: string
+  capacity?: number
+  enrolled?: number
+  full: boolean
+}
+
+function toRawRow(cells: string[], columns: SectionColumns | null): RawRow | null {
+  let nameCell: string | undefined
+  if (columns) {
+    nameCell = cells[columns.name]
+  } else {
+    nameCell = cells.find((cell) => extractToken(cell) !== null)
+  }
+  if (!nameCell) return null
+  const token = extractToken(nameCell)
+  if (!token) return null
+  const parts = token.match(SECTION_PARTS)
+  if (!parts?.[1]) return null
+  const base = parts[1]
+  const cohort = parts[2] ? `TH${parts[2]}` : undefined
+
+  const scheduleText = columns ? (cells[columns.schedule] ?? '') : cells.join(' | ')
+  const blocks = parseSchedules(scheduleText)
+  const ratio = columns
+    ? parseRatio(cells[columns.capacity])
+    : parseRatio(
+        cells.find((cell) => /^\d+\s*\/\s*\d+$/.test(cell.trim())) ??
+          cells.find((cell) => /^\d+$/.test(cell.trim()))
+      )
+
+  let teacher: string | undefined
+  if (columns && columns.teacher >= 0) {
+    const value = (cells[columns.teacher] ?? '').trim()
+    if (value && !ACTION_LABEL.test(value)) teacher = value
+  }
+  if (!teacher) {
+    teacher = cells.find(
+      (cell) =>
+        extractToken(cell) === null &&
+        !/Thứ\s*\d/i.test(cell) &&
+        !/^\d+\s*(\/\s*\d+)?$/.test(cell.trim()) &&
+        !ACTION_LABEL.test(cell.trim()) &&
+        /[A-Za-zÀ-ỹ]/.test(cell) &&
+        cell.trim().length <= 80
+    )
+  }
+
+  const joined = cells.join(' | ')
+  const full =
+    /đầy|hết chỗ/i.test(joined) ||
+    (ratio.enrolled !== undefined &&
+      ratio.capacity !== undefined &&
+      ratio.enrolled >= ratio.capacity)
+
+  return {
+    token,
+    base,
+    cohort,
+    blocks,
+    teacher,
+    capacity: ratio.capacity,
+    enrolled: ratio.enrolled,
+    full
+  }
+}
+
+function dedupeBlocks(blocks: Block[]): Block[] {
+  const seen = new Map<string, Block>()
+  for (const block of blocks) {
+    const key = `${block.day}|${block.periods.join(',')}|${block.room ?? ''}`
+    if (!seen.has(key)) seen.set(key, block)
+  }
+  return [...seen.values()]
+}
+
+/**
+ * Parse modal danh sách lớp (chỉ xem). Gộp các dòng cùng Nxx thành bundle,
+ * nhận diện nhóm thay thế TH1/TH2 và lớp có 2 buổi/tuần.
+ */
+export function parseSections(html: string, courseCode = ''): Section[] {
+  const rows = extractRows(html)
+  const columns = detectColumns(rows)
+  const groups = new Map<string, RawRow[]>()
+  for (const cells of rows) {
+    const raw = toRawRow(cells, columns)
+    if (!raw) continue
+    const list = groups.get(raw.base) ?? []
+    list.push(raw)
+    groups.set(raw.base, list)
+  }
+
+  const sections: Section[] = []
+  for (const [base, groupRows] of groups) {
+    const components: SectionComponent[] = groupRows.map((row) => ({
+      name: row.token,
+      cohort: row.cohort,
+      blocks: row.blocks,
+      teacher: row.teacher,
+      capacity: row.capacity,
+      enrolled: row.enrolled,
+      full: row.full
+    }))
+    const main = groupRows.find((row) => !row.cohort) ?? groupRows[0]
+    const cohorts = [
+      ...new Set(groupRows.map((row) => row.cohort).filter((c): c is string => !!c))
+    ]
+    sections.push({
+      id: base,
+      courseCode,
+      name: base,
+      cohorts,
+      blocks: dedupeBlocks(groupRows.flatMap((row) => row.blocks)),
+      components,
+      teacher: main?.teacher,
+      capacity: main?.capacity,
+      enrolled: main?.enrolled,
+      full: main?.full ?? false
+    })
+  }
+  return sections
+}
+
+const SAFE_COURSE_CODE = /^[A-Za-z0-9._-]{2,20}$/
+
+export const MODAL_HTML_SCRIPT = `(function(){const m=document.querySelector(${JSON.stringify(
+  MODAL_ROOT_SELECTOR
+)});return m?m.outerHTML:''})()`
+
+export type SectionsReadSession = Pick<BrowserSession, 'waitFor' | 'eval'>
+
+/** Chỉ mở modal xem lớp của một môn; tuyệt đối không bấm Đăng ký/Đổi lịch/Hủy. */
+export async function openCourseModal(
+  session: SectionsReadSession,
+  courseCode: string
+): Promise<void> {
+  if (!SAFE_COURSE_CODE.test(courseCode)) {
+    throw new AutomationError('structure', 'Mã môn không hợp lệ.')
+  }
+  const script = `(function(){
+    const code=${JSON.stringify(courseCode)};
+    const rows=Array.from(document.querySelectorAll('tr')).filter(function(r){return r.textContent&&r.textContent.indexOf(code)>=0});
+    let clicked=false;
+    for(let i=0;i<rows.length;i+=1){
+      const btn=rows[i].querySelector(${JSON.stringify(COURSE_VIEW_BUTTON_SELECTOR)});
+      if(btn){btn.click();clicked=true;break}
+    }
+    if(!clicked)throw new Error('không thấy nút xem lớp của '+code);
+    return true;
+  })()`
+  try {
+    await session.eval<boolean>(script)
+    await session.waitFor(COURSE_MODAL_SELECTOR)
+  } catch (error) {
+    throw new AutomationError(
+      'structure',
+      `Không mở được danh sách lớp của môn ${courseCode}.`,
+      error
+    )
+  }
+}
+
+/** Mở modal (chỉ xem), parse các dòng lớp trong modal rồi trả Section đã gộp bundle. */
+export async function loadSections(
+  session: SectionsReadSession,
+  courseCode: string
+): Promise<Section[]> {
+  await openCourseModal(session, courseCode)
+  const modalHtml = await session.eval<string>(MODAL_HTML_SCRIPT)
+  if (!modalHtml) {
+    throw new AutomationError('structure', 'Không đọc được nội dung danh sách lớp.')
+  }
+  return parseSections(modalHtml, courseCode)
+}
