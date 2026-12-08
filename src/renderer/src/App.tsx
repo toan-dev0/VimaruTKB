@@ -4,9 +4,10 @@ import Semester from './screens/Semester'
 import SelectCourses from './screens/SelectCourses'
 import Planner from './screens/Planner'
 import Settings from './screens/Settings'
+import GroupPlanner from './screens/GroupPlanner'
 import { defaultSelectedCodes } from './selection'
 
-type Tab = 'semester' | 'select' | 'planner' | 'settings'
+type Tab = 'semester' | 'select' | 'planner' | 'group' | 'settings'
 
 export default function App(): React.JSX.Element {
   const [version, setVersion] = useState('0.1.0')
@@ -81,6 +82,13 @@ export default function App(): React.JSX.Element {
           </button>
           <button
             type="button"
+            className={tab === 'group' ? 'active' : ''}
+            onClick={() => setTab('group')}
+          >
+            Học chung
+          </button>
+          <button
+            type="button"
             className={tab === 'settings' ? 'active' : ''}
             onClick={() => setTab('settings')}
           >
@@ -96,6 +104,8 @@ export default function App(): React.JSX.Element {
             <SelectCourses selected={selectedCourses} onChange={setSelectedCourses} />
           ) : tab === 'planner' ? (
             <Planner selectedCourses={selectedCourses} />
+          ) : tab === 'group' ? (
+            <GroupPlanner />
           ) : (
             <Settings />
           )

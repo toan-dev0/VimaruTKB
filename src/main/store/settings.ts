@@ -90,7 +90,8 @@ export class SettingsService {
 
   /** Xoá cache, phiên, ô bận, cài đặt và mục keyring (không còn plaintext). */
   async clearAll(): Promise<void> {
-    const target = /^(session\.json|settings\.json|credentials\.bin|curriculum.*\.json|blocked-.*\.json)(\.tmp)?$/
+    const target =
+      /^(session\.json|settings\.json|credentials\.bin|profile\.json|curriculum.*\.json|blocked-.*\.json)(\.tmp)?$/
     for (const dir of new Set([this.baseDir, this.dataDir])) {
       try {
         const files = await readdir(dir)
@@ -99,6 +100,7 @@ export class SettingsService {
         // Thư mục chưa tồn tại: coi như đã sạch.
       }
     }
+    await rm(join(this.dataDir, 'accounts'), { recursive: true, force: true }).catch(() => undefined)
   }
 }
 

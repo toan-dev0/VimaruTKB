@@ -7,7 +7,9 @@ import {
   type SolvePayload,
   type ReceiptPayload,
   type IcsPayload,
-  type CaptureRect
+  type CaptureRect,
+  type AccountBlockedPayload,
+  type JointSolvePayload
 } from '@shared/ipc'
 import type { Block } from '@shared/types'
 
@@ -30,7 +32,19 @@ const api: AppApi = {
   setRememberLogin: (enabled: boolean) =>
     ipcRenderer.invoke(IpcChannels.settingsSetRemember, enabled),
   clearData: () => ipcRenderer.invoke(IpcChannels.dataClear),
-  autoLogin: () => ipcRenderer.invoke(IpcChannels.authAuto)
+  autoLogin: () => ipcRenderer.invoke(IpcChannels.authAuto),
+  listAccounts: () => ipcRenderer.invoke(IpcChannels.accountsList),
+  addAccount: (credentials: LoginCredentials) =>
+    ipcRenderer.invoke(IpcChannels.accountsAdd, credentials),
+  removeAccount: (accountId: string) =>
+    ipcRenderer.invoke(IpcChannels.accountsRemove, accountId),
+  ensureAccount: (accountId: string) =>
+    ipcRenderer.invoke(IpcChannels.accountsEnsure, accountId),
+  getAccountBlocked: (accountId: string) =>
+    ipcRenderer.invoke(IpcChannels.accountBlockedGet, accountId),
+  saveAccountBlocked: (payload: AccountBlockedPayload) =>
+    ipcRenderer.invoke(IpcChannels.accountBlockedSave, payload),
+  solveJoint: (payload: JointSolvePayload) => ipcRenderer.invoke(IpcChannels.jointSolve, payload)
 }
 
 contextBridge.exposeInMainWorld('api', api)

@@ -103,13 +103,15 @@ class ElectronPage implements AutomationPage {
 }
 
 export class ElectronDriver implements AutomationDriver {
+  constructor(private readonly partition: string = PARTITION) {}
+
   async open(): Promise<AutomationPage> {
     const win = new BrowserWindow({
       show: false,
       width: 1280,
       height: 900,
       webPreferences: {
-        partition: PARTITION,
+        partition: this.partition,
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true

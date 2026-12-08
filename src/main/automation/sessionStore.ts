@@ -9,7 +9,13 @@ interface SessionFile {
   storageState: StorageState
 }
 
-export class SessionStore {
+export interface SessionStateStore {
+  save(state: StorageState): Promise<void>
+  load(): Promise<StorageState | null>
+  clear(): Promise<void>
+}
+
+export class SessionStore implements SessionStateStore {
   constructor(private readonly baseDir: string) {}
 
   private filePath(): string {
@@ -43,3 +49,21 @@ export class SessionStore {
 }
 
 export const SESSION_SCHEMA_VERSION = SCHEMA_VERSION
+
+
+/** Phiên chỉ trong RAM cho tài khoản thêm vào nhóm (không ghi cookie ra đĩa). */
+export class MemorySessionStore implements SessionStateStore {
+  private state: StorageState | null = null
+
+  async save(state: StorageState): Promise<void> {
+    this.state = { cookies: state.cookies.map((cookie) => ({ ...cookie })), savedAt: state.savedAt }
+  }
+
+  async load(): Promise<StorageState | null> {
+    return this.state
+  }
+
+  async clear(): Promise<void> {
+    this.state = null
+  }
+}

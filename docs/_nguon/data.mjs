@@ -14,12 +14,14 @@ export const modules = {
   C: "C. Lập thời khóa biểu (Planner)",
   D: "D. Xuất & phát hành (Output & Release)",
   E: "E. Cài đặt (Settings)",
+  F: "F. Học chung (Group planner)",
 };
 
 export const phases = {
   1: "1 – Nền tảng & đọc dữ liệu (read-only)",
   2: "2 – Lập thời khóa biểu (solver & UI)",
   3: "3 – Hoàn thiện & phát hành",
+  4: "4 – Học chung nhiều tài khoản (Group planner)",
 };
 
 export const tasks = [
@@ -550,10 +552,49 @@ export const tasks = [
       "Assert không có hành động ghi.",
     ],
   },
+  // ===================== ĐỢT 4 =====================
+  {
+    id: "UC-13", slug: "hoc-chung-nhieu-tai-khoan", phase: 4, module: "F", type: "MỚI",
+    title: "Học chung: xếp thời khóa biểu tối ưu cho nhiều tài khoản",
+    path: "src/main/accounts, src/services/joint, src/renderer/src/screens/GroupPlanner.tsx", actors: "Nhóm sinh viên",
+    artifact: "Tab Học chung: thêm tài khoản, chọn môn/ô bận từng người, xếp lịch chung",
+    data: "Phiên riêng theo tài khoản (RAM), chương trình/lớp theo tài khoản, ô bận riêng",
+    deps: ["UC-07", "UC-09"], usedBy: "—",
+    desc: "Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng người, rồi xếp lịch chung sao cho mọi người có thời khóa biểu hợp lệ và tối đa số môn được học cùng lớp.",
+    pre: ["UC-07, UC-09 xong.", "Mỗi tài khoản đăng nhập read-only và tải được chương trình."],
+    main: [
+      "Đăng nhập tài khoản hiện tại và thêm tài khoản khác bằng mã sinh viên/mật khẩu.",
+      "Hệ thống lấy tên, chương trình học kỳ và danh sách lớp của từng tài khoản (read-only).",
+      "Với mỗi người: chọn môn cần xếp và tích ô bận/không muốn học.",
+      "Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.",
+      "Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung và TKB từng người.",
+    ],
+    alt: [
+      "Một tài khoản không có lịch hợp lệ: báo rõ người/môn và gợi ý nới ô bận hoặc bỏ môn.",
+      "Tài khoản hết phiên: báo lỗi và yêu cầu đăng nhập lại, không ảnh hưởng tài khoản khác.",
+      "Thêm tài khoản trùng: dùng lại tài khoản đã có trong nhóm.",
+    ],
+    accept: [
+      "Thêm được nhiều tài khoản, lấy đúng tên và môn học.",
+      "Chọn môn/ô bận riêng cho từng người.",
+      "Mọi người nhận TKB hợp lệ, không trùng lịch/ô bận.",
+      "Số môn học chung được tối đa hoá và hiển thị rõ.",
+      "Không lưu mật khẩu; không thao tác ghi lên Vimaru.",
+    ],
+    tests: ["Thêm 2 tài khoản.", "Ô bận riêng.", "Tối ưu môn chung.", "Vô nghiệm báo rõ.", "Không lưu mật khẩu."],
+    code: [
+      "AccountManager: phiên riêng theo tài khoản, lấy tên từ DOM, cache theo account.",
+      "Bộ giải joint: sinh nhiều nghiệm mỗi người, tối ưu điểm học chung.",
+      "IPC accounts:* và joint:solve có kiểm tra dữ liệu.",
+      "UI tab Học chung: thêm tài khoản, chọn môn/ô bận, hiển thị kết quả.",
+      "Test unit/UI/E2E và kiểm chứng dữ liệu thật.",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
+  "UC-13",
 ];

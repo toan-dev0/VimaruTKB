@@ -1,0 +1,391 @@
+import { randomUUID } from 'node:crypto'
+import { rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { BrowserSession } from '../automation/browserSession'
+import { AutomationError, toAutomationError } from '../automation/errors'
+import { ElectronDriver } from '../automation/electronDriver'
+import { MemorySessionStore, SessionStore, type SessionStateStore } from '../automation/sessionStore'
+import { LoginService } from '../auth/login'
+import { CurriculumCache } from '../store/cache'
+import { BlockedStore, sanitizeBlocked } from '../store/blocked'
+import { loadCurriculum } from '../vimaru/curriculum'
+import { SectionsService } from '../vimaru/sectionsService'
+import { ProfileStore, readStudentProfile } from './profile'
+import { solveJoint, type JointUserInput } from '@services/joint'
+import type {
+  AccountInfo,
+  AccountsListResult,
+  AddAccountResult,
+  EnsureAccountResult,
+  JointSolvePayload,
+  JointSolveResponse,
+  LoginCredentials
+} from '@shared/ipc'
+import type { Block, CourseStatus, Section, SemesterCourses } from '@shared/types'
+
+const SAFE_CODE = /^[A-Za-z0-9._-]{2,20}$/
+const SAFE_ACCOUNT_ID = /^[A-Za-z0-9_-]{1,48}$/
+
+export interface AccountManagerDeps {
+  dataDir: string
+  currentSession: () => BrowserSession
+  currentSessionStore: () => SessionStore
+  currentCache: () => CurriculumCache
+  currentBlockedStore: () => BlockedStore
+  createSession?: (partition: string) => BrowserSession
+}
+
+interface AccountEntry {
+  id: string
+  studentId: string
+  name: string
+  current: boolean
+  session: BrowserSession
+  sessionStore: SessionStateStore
+  cache: CurriculumCache
+  blockedStore: BlockedStore
+  accountDir: string
+  regId: string
+  coursesUrl: string
+  semesters: SemesterCourses[]
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof AutomationError) return error.message
+  return toAutomationError(error).message
+}
+
+export class AccountManager {
+  private readonly accounts = new Map<string, AccountEntry>()
+
+  constructor(private readonly deps: AccountManagerDeps) {}
+
+  private createSession(partition: string): BrowserSession {
+    return (
+      this.deps.createSession?.(partition) ??
+      new BrowserSession(new ElectronDriver(partition))
+    )
+  }
+
+  private info(entry: AccountEntry): AccountInfo {
+    return {
+      id: entry.id,
+      studentId: entry.studentId,
+      name: entry.name,
+      current: entry.current,
+      regId: entry.regId,
+      semesters: entry.semesters
+    }
+  }
+
+  private entryFor(id: string): AccountEntry {
+    const entry = this.accounts.get(id)
+    if (!entry) throw new AutomationError('session', 'Không tìm thấy tài khoản trong nhóm.')
+    return entry
+  }
+
+  async ensureCurrent(): Promise<AccountEntry | null> {
+    const existing = this.accounts.get('current')
+    if (existing) return existing
+
+    const sessionStore = this.deps.currentSessionStore()
+    const state = await sessionStore.load()
+    if (!state) return null
+
+    const profileStore = new ProfileStore(this.deps.dataDir)
+    const session = this.deps.currentSession()
+    const cache = await this.deps.currentCache().load()
+    let profile = await profileStore.load()
+    if (!profile) {
+      try {
+        await session.restoreState(state)
+        const read = await readStudentProfile(session)
+        if (read) {
+          profile = read
+          await profileStore.save(read)
+        }
+      } catch {
+        // Không lấy được profile: vẫn cho xem tài khoản hiện tại.
+      }
+    }
+
+    const entry: AccountEntry = {
+      id: 'current',
+      studentId: profile?.studentId ?? '',
+      name: profile?.name ?? 'Tài khoản hiện tại',
+      current: true,
+      session,
+      sessionStore,
+      cache: this.deps.currentCache(),
+      blockedStore: this.deps.currentBlockedStore(),
+      accountDir: this.deps.dataDir,
+      regId: cache?.regId ?? '',
+      coursesUrl: cache?.coursesUrl ?? '',
+      semesters: cache?.semesters ?? []
+    }
+    this.accounts.set(entry.id, entry)
+    return entry
+  }
+
+  /** Gọi sau khi đăng nhập tài khoản chính để đưa tài khoản vào nhóm. */
+  async registerCurrent(studentIdHint?: string): Promise<AccountInfo> {
+    const profileStore = new ProfileStore(this.deps.dataDir)
+    const session = this.deps.currentSession()
+    let profile = await profileStore.load()
+    if (!profile) {
+      const read = await readStudentProfile(session).catch(() => null)
+      profile = {
+        studentId: read?.studentId || studentIdHint || '',
+        name: read?.name || studentIdHint || 'Tài khoản hiện tại'
+      }
+      await profileStore.save(profile).catch(() => undefined)
+    } else if (!profile.studentId && studentIdHint) {
+      profile = { ...profile, studentId: studentIdHint }
+      await profileStore.save(profile).catch(() => undefined)
+    }
+
+    const cache = await this.deps.currentCache().load()
+    const entry: AccountEntry = {
+      id: 'current',
+      studentId: profile.studentId,
+      name: profile.name,
+      current: true,
+      session,
+      sessionStore: this.deps.currentSessionStore(),
+      cache: this.deps.currentCache(),
+      blockedStore: this.deps.currentBlockedStore(),
+      accountDir: this.deps.dataDir,
+      regId: cache?.regId ?? '',
+      coursesUrl: cache?.coursesUrl ?? '',
+      semesters: cache?.semesters ?? []
+    }
+    this.accounts.set(entry.id, entry)
+    return this.info(entry)
+  }
+
+  async list(): Promise<AccountsListResult> {
+    await this.ensureCurrent()
+    const accounts = [...this.accounts.values()].sort(
+      (a, b) => Number(b.current) - Number(a.current)
+    )
+    return { accounts: accounts.map((entry) => this.info(entry)) }
+  }
+
+  async addAccount(credentials: LoginCredentials): Promise<AddAccountResult> {
+    const studentId = credentials.studentId?.trim() ?? ''
+    if (!studentId || !credentials.password) {
+      return { ok: false, message: 'Vui lòng nhập mã sinh viên và mật khẩu.' }
+    }
+    await this.ensureCurrent()
+    const existing = [...this.accounts.values()].find((entry) => entry.studentId === studentId)
+    if (existing) return { ok: true, account: this.info(existing), reused: true }
+
+    const id = `acct-${randomUUID().replace(/-/g, '').slice(0, 12)}`
+    const accountDir = join(this.deps.dataDir, 'accounts', id)
+    const session = this.createSession(`persist:vimaru-${id}`)
+    const sessionStore = new MemorySessionStore()
+    const cache = new CurriculumCache(accountDir)
+    const blockedStore = new BlockedStore(accountDir)
+
+    try {
+      await new LoginService(session, sessionStore).login({
+        studentId,
+        password: credentials.password
+      })
+      const profile = await readStudentProfile(session).catch(() => null)
+      const resolvedId = profile?.studentId || studentId
+      const name = profile?.name || studentId
+      const duplicate = [...this.accounts.values()].find((entry) => entry.studentId === resolvedId)
+      if (duplicate) {
+        await session.close()
+        return { ok: true, account: this.info(duplicate), reused: true }
+      }
+
+      const loaded = await loadCurriculum(session)
+      await cache.save({
+        regId: loaded.regId,
+        coursesUrl: loaded.coursesUrl,
+        fetchedAt: new Date().toISOString(),
+        semesters: loaded.curriculum.semesters,
+        sections: {}
+      })
+
+      const entry: AccountEntry = {
+        id,
+        studentId: resolvedId,
+        name,
+        current: false,
+        session,
+        sessionStore,
+        cache,
+        blockedStore,
+        accountDir,
+        regId: loaded.regId,
+        coursesUrl: loaded.coursesUrl,
+        semesters: loaded.curriculum.semesters
+      }
+      this.accounts.set(id, entry)
+      return { ok: true, account: this.info(entry), reused: false }
+    } catch (error) {
+      await session.close().catch(() => undefined)
+      await rm(accountDir, { recursive: true, force: true }).catch(() => undefined)
+      throw error
+    }
+  }
+
+  private async ensureData(entry: AccountEntry): Promise<void> {
+    if (entry.semesters.length > 0) return
+    const state = await entry.sessionStore.load()
+    if (!state) {
+      throw new AutomationError(
+        'session',
+        `${entry.name}: phiên đăng nhập đã hết hạn. Vui lòng thêm lại tài khoản.`
+      )
+    }
+    await entry.session.restoreState(state)
+    const loaded = await loadCurriculum(entry.session)
+    const existing = await entry.cache.load()
+    await entry.cache.save({
+      regId: loaded.regId,
+      coursesUrl: loaded.coursesUrl,
+      fetchedAt: new Date().toISOString(),
+      semesters: loaded.curriculum.semesters,
+      sections: existing?.sections ?? {}
+    })
+    entry.regId = loaded.regId
+    entry.coursesUrl = loaded.coursesUrl
+    entry.semesters = loaded.curriculum.semesters
+  }
+
+  async ensureAccount(id: string): Promise<EnsureAccountResult> {
+    if (!SAFE_ACCOUNT_ID.test(id)) return { ok: false, message: 'Mã tài khoản không hợp lệ.' }
+    const entry = id === 'current' ? await this.ensureCurrent() : this.accounts.get(id)
+    if (!entry) return { ok: false, message: 'Không tìm thấy tài khoản trong nhóm.' }
+    try {
+      await this.ensureData(entry)
+      return { ok: true, account: this.info(entry) }
+    } catch (error) {
+      return { ok: false, message: errorMessage(error) }
+    }
+  }
+
+  async removeAccount(id: string): Promise<boolean> {
+    if (id === 'current' || !SAFE_ACCOUNT_ID.test(id)) return false
+    const entry = this.accounts.get(id)
+    if (!entry) return false
+    this.accounts.delete(id)
+    await entry.session.close().catch(() => undefined)
+    await rm(entry.accountDir, { recursive: true, force: true }).catch(() => undefined)
+    return true
+  }
+
+  async getBlocked(id: string): Promise<Block[]> {
+    const entry = await (id === 'current' ? this.ensureCurrent() : this.entryFor(id))
+    if (!entry) return []
+    if (!entry.regId) await this.ensureData(entry)
+    return sanitizeBlocked(await entry.blockedStore.load(entry.regId))
+  }
+
+  async saveBlocked(id: string, cells: unknown): Promise<boolean> {
+    if (!SAFE_ACCOUNT_ID.test(id)) return false
+    const entry = await (id === 'current' ? this.ensureCurrent() : this.entryFor(id))
+    if (!entry) return false
+    if (!entry.regId) await this.ensureData(entry)
+    await entry.blockedStore.save(entry.regId, sanitizeBlocked(cells))
+    return true
+  }
+
+  async solveJoint(payload: JointSolvePayload): Promise<JointSolveResponse> {
+    if (!payload || !Array.isArray(payload.users) || payload.users.length === 0) {
+      return { ok: false, message: 'Chưa có tài khoản nào cần xếp lịch.' }
+    }
+    if (payload.users.length > 8) {
+      return { ok: false, message: 'Chỉ hỗ trợ tối đa 8 tài khoản mỗi lần xếp lịch.' }
+    }
+    await this.ensureCurrent()
+
+    const seen = new Set<string>()
+    const jointUsers: JointUserInput[] = []
+    const courseNames: Record<string, string> = {}
+
+    for (const request of payload.users) {
+      if (!SAFE_ACCOUNT_ID.test(request.accountId) || seen.has(request.accountId)) {
+        return { ok: false, message: 'Danh sách tài khoản không hợp lệ hoặc bị trùng.' }
+      }
+      seen.add(request.accountId)
+      const entry = request.accountId === 'current'
+        ? await this.ensureCurrent()
+        : this.accounts.get(request.accountId)
+      if (!entry) return { ok: false, message: 'Không tìm thấy tài khoản trong nhóm.' }
+
+      try {
+        await this.ensureData(entry)
+        const known = new Set(entry.semesters.flatMap((semester) => semester.courses.map((c) => c.code)))
+        const courses = [
+          ...new Set(
+            (request.courses ?? []).filter(
+              (code): code is string => typeof code === 'string' && SAFE_CODE.test(code) && known.has(code)
+            )
+          )
+        ]
+        if (courses.length === 0) {
+          return {
+            ok: false,
+            message: `${entry.name} chưa chọn môn hợp lệ để xếp lịch.`,
+            suggestions: ['Chọn môn cho từng người trước khi xếp lịch chung.']
+          }
+        }
+
+        const status: Record<string, CourseStatus> = {}
+        for (const semester of entry.semesters) {
+          for (const course of semester.courses) {
+            status[course.code] = course.status
+            courseNames[course.code] = course.name
+          }
+        }
+
+        const sections: Record<string, Section[]> = await new SectionsService(
+          entry.cache,
+          entry.session,
+          entry.sessionStore
+        ).loadForCourses(courses)
+
+        jointUsers.push({
+          id: entry.id,
+          name: entry.name,
+          courses,
+          sections,
+          blocked: sanitizeBlocked(request.blocked),
+          status
+        })
+      } catch (error) {
+        return {
+          ok: false,
+          message: `${entry.name}: ${errorMessage(error)}`,
+          suggestions: ['Đăng nhập lại tài khoản này', 'Kiểm tra dữ liệu kỳ của tài khoản']
+        }
+      }
+    }
+
+    const result = solveJoint(jointUsers)
+    if (!result.ok || !result.plan) {
+      return {
+        ok: false,
+        message: result.reason ?? 'Không tạo được lịch chung.',
+        suggestions: result.suggestions
+      }
+    }
+
+    result.plan.shared = result.plan.shared.map((course) => ({
+      ...course,
+      courseName: courseNames[course.courseCode]
+    }))
+    return { ok: true, plan: result.plan }
+  }
+
+  async closeAll(): Promise<void> {
+    const sessions = [...this.accounts.values()].map((entry) => entry.session)
+    this.accounts.clear()
+    await Promise.all(sessions.map((session) => session.close().catch(() => undefined)))
+  }
+}

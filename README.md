@@ -13,8 +13,10 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 7. Hiển thị kết quả dạng tuần + danh sách lớp (phòng, GV); xuất phiếu CSV/text, `.ics`, ảnh PNG.
 8. Mở thẳng trang `registration/{regId}/courses` bằng trình duyệt mặc định để người dùng tự đăng ký.
 9. Cài đặt nhớ đăng nhập (OS keyring) và xoá dữ liệu cục bộ.
+10. **Học chung nhiều tài khoản**: thêm tài khoản, chọn môn/ô bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
 
 > App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
+> Tài khoản thêm vào nhóm **chỉ tồn tại trong phiên chạy hiện tại** (không lưu mật khẩu). Đóng app thì thêm lại.
 
 ## Yêu cầu
 

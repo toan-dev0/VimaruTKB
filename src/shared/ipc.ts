@@ -1,5 +1,6 @@
-import type { Block, SemesterCache } from './types'
+import type { Block, SemesterCache, SemesterCourses } from './types'
 import type { SolveResult } from '../services/solver'
+import type { JointPlan } from '../services/joint'
 
 export const IpcChannels = {
   appPing: 'app:ping',
@@ -18,7 +19,14 @@ export const IpcChannels = {
   settingsGet: 'settings:get',
   settingsSetRemember: 'settings:set-remember',
   dataClear: 'data:clear',
-  authAuto: 'auth:auto'
+  authAuto: 'auth:auto',
+  accountsList: 'accounts:list',
+  accountsAdd: 'accounts:add',
+  accountsRemove: 'accounts:remove',
+  accountsEnsure: 'accounts:ensure',
+  accountBlockedGet: 'account:blocked:get',
+  accountBlockedSave: 'account:blocked:save',
+  jointSolve: 'joint:solve'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -87,6 +95,54 @@ export interface CaptureRect {
   height: number
 }
 
+export interface AccountInfo {
+  id: string
+  studentId: string
+  name: string
+  current: boolean
+  regId: string
+  semesters: SemesterCourses[]
+}
+
+export interface AccountsListResult {
+  accounts: AccountInfo[]
+}
+
+export interface AddAccountResult {
+  ok: boolean
+  account?: AccountInfo
+  reused?: boolean
+  message?: string
+}
+
+export interface EnsureAccountResult {
+  ok: boolean
+  account?: AccountInfo
+  message?: string
+}
+
+export interface AccountBlockedPayload {
+  accountId: string
+  cells: Block[]
+}
+
+export interface JointSolveUserPayload {
+  accountId: string
+  courses: string[]
+  blocked: Block[]
+}
+
+export interface JointSolvePayload {
+  users: JointSolveUserPayload[]
+}
+
+export interface JointSolveResponse {
+  ok: boolean
+  plan?: JointPlan
+  message?: string
+  suggestions?: string[]
+}
+
 export interface SettingsView {
   rememberLogin: boolean
   keyringAvailable: boolean
@@ -115,4 +171,11 @@ export interface AppApi {
   setRememberLogin: (enabled: boolean) => Promise<SettingsView>
   clearData: () => Promise<ClearResult>
   autoLogin: () => Promise<LoginResult>
+  listAccounts: () => Promise<AccountsListResult>
+  addAccount: (credentials: LoginCredentials) => Promise<AddAccountResult>
+  removeAccount: (accountId: string) => Promise<boolean>
+  ensureAccount: (accountId: string) => Promise<EnsureAccountResult>
+  getAccountBlocked: (accountId: string) => Promise<Block[]>
+  saveAccountBlocked: (payload: AccountBlockedPayload) => Promise<boolean>
+  solveJoint: (payload: JointSolvePayload) => Promise<JointSolveResponse>
 }

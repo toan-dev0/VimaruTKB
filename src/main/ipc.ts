@@ -12,10 +12,17 @@ import {
   type CaptureRect,
   type ExportResult,
   type SettingsView,
-  type ClearResult
+  type ClearResult,
+  type AccountsListResult,
+  type AddAccountResult,
+  type EnsureAccountResult,
+  type AccountBlockedPayload,
+  type JointSolvePayload,
+  type JointSolveResponse
 } from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
 import {
+  getAccountManager,
   getBlockedStore,
   getCurriculumCache,
   getLoginService,
@@ -89,6 +96,11 @@ export function registerIpc(): void {
           await getSettingsService().rememberCredentials(credentials)
         } catch {
           // Không lưu được keyring thì vẫn giữ phiên đăng nhập.
+        }
+        try {
+          await getAccountManager().registerCurrent(credentials.studentId)
+        } catch {
+          // Không đăng ký được vào nhóm thì vẫn giữ đăng nhập chính.
         }
         return { ok: true }
       } catch (error) {
@@ -341,6 +353,7 @@ export function registerIpc(): void {
   ipcMain.handle(IpcChannels.dataClear, async (): Promise<ClearResult> => {
     try {
       await getSettingsService().clearAll()
+      await getAccountManager().closeAll()
       await electronSession.fromPartition(AUTOMATION_PARTITION).clearStorageData()
       return { ok: true }
     } catch {
@@ -353,10 +366,91 @@ export function registerIpc(): void {
       const remembered = await getSettingsService().getRemembered()
       if (!remembered) return { ok: false }
       await getLoginService().login(remembered)
+      try {
+        await getAccountManager().registerCurrent(remembered.studentId)
+      } catch {
+        // Bỏ qua lỗi đăng ký nhóm.
+      }
       return { ok: true }
     } catch (error) {
       return { ok: false, message: describeError(error) }
     }
   })
+
+
+  ipcMain.handle(IpcChannels.accountsList, async (): Promise<AccountsListResult> => {
+    return getAccountManager().list()
+  })
+
+  ipcMain.handle(
+    IpcChannels.accountsAdd,
+    async (_event, credentials: unknown): Promise<AddAccountResult> => {
+      if (!isLoginCredentials(credentials)) {
+        return { ok: false, message: 'Dữ liệu đăng nhập không hợp lệ.' }
+      }
+      try {
+        return await getAccountManager().addAccount(credentials)
+      } catch (error) {
+        return { ok: false, message: describeError(error) }
+      }
+    }
+  )
+
+  ipcMain.handle(IpcChannels.accountsRemove, async (_event, accountId: unknown): Promise<boolean> => {
+    return typeof accountId === 'string'
+      ? getAccountManager().removeAccount(accountId)
+      : false
+  })
+
+  ipcMain.handle(
+    IpcChannels.accountsEnsure,
+    async (_event, accountId: unknown): Promise<EnsureAccountResult> => {
+      if (typeof accountId !== 'string') {
+        return { ok: false, message: 'Mã tài khoản không hợp lệ.' }
+      }
+      return getAccountManager().ensureAccount(accountId)
+    }
+  )
+
+  ipcMain.handle(IpcChannels.accountBlockedGet, async (_event, accountId: unknown): Promise<Block[]> => {
+    if (typeof accountId !== 'string') return []
+    try {
+      return await getAccountManager().getBlocked(accountId)
+    } catch {
+      return []
+    }
+  })
+
+  ipcMain.handle(
+    IpcChannels.accountBlockedSave,
+    async (_event, payload: unknown): Promise<boolean> => {
+      if (!payload || typeof payload !== 'object') return false
+      const candidate = payload as Partial<AccountBlockedPayload>
+      if (typeof candidate.accountId !== 'string') return false
+      try {
+        return await getAccountManager().saveBlocked(candidate.accountId, candidate.cells)
+      } catch {
+        return false
+      }
+    }
+  )
+
+  ipcMain.handle(
+    IpcChannels.jointSolve,
+    async (_event, payload: unknown): Promise<JointSolveResponse> => {
+      if (!payload || typeof payload !== 'object') {
+        return { ok: false, message: 'Dữ liệu xếp lịch chung không hợp lệ.' }
+      }
+      const candidate = payload as Partial<JointSolvePayload>
+      if (!Array.isArray(candidate.users)) {
+        return { ok: false, message: 'Danh sách tài khoản không hợp lệ.' }
+      }
+      try {
+        return await getAccountManager().solveJoint(candidate as JointSolvePayload)
+      } catch (error) {
+        return { ok: false, message: describeError(error) }
+      }
+    }
+  )
 
 }

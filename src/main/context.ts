@@ -9,8 +9,10 @@ import { BlockedStore } from './store/blocked'
 import { SemesterService } from './vimaru/semester'
 import { SectionsService } from './vimaru/sectionsService'
 import { SettingsService, type Keyring } from './store/settings'
+import { AccountManager } from './accounts/manager'
 
 let browserSession: BrowserSession | null = null
+let accountManager: AccountManager | null = null
 
 export function getBrowserSession(): BrowserSession {
   if (!browserSession) browserSession = new BrowserSession(new ElectronDriver())
@@ -53,4 +55,17 @@ const keyring: Keyring = {
 
 export function getSettingsService(): SettingsService {
   return new SettingsService(getDataDir(), keyring, getDataDir())
+}
+
+export function getAccountManager(): AccountManager {
+  if (!accountManager) {
+    accountManager = new AccountManager({
+      dataDir: getDataDir(),
+      currentSession: getBrowserSession,
+      currentSessionStore: getSessionStore,
+      currentCache: getCurriculumCache,
+      currentBlockedStore: getBlockedStore
+    })
+  }
+  return accountManager
 }

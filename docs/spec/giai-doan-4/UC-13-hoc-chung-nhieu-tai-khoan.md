@@ -1,0 +1,63 @@
+# UC-13: Học chung: xếp thời khóa biểu tối ưu cho nhiều tài khoản
+
+| | |
+| --- | --- |
+| Phân hệ | F. Học chung (Group planner) |
+| Vị trí mã nguồn | `src/main/accounts, src/services/joint, src/renderer/src/screens/GroupPlanner.tsx` |
+| Tác nhân | Nhóm sinh viên |
+| Loại | MỚI |
+| Đợt | 4 – Học chung nhiều tài khoản (Group planner) |
+| Màn hình / IPC | Tab Học chung: thêm tài khoản, chọn môn/ô bận từng người, xếp lịch chung |
+| Dữ liệu | Phiên riêng theo tài khoản (RAM), chương trình/lớp theo tài khoản, ô bận riêng |
+
+## Phụ thuộc
+
+- [UC-07 Tạo thời khóa biểu tự động](../giai-doan-2/UC-07-tao-thoi-khoa-bieu-tu-dong.md)
+- [UC-09 Hiển thị kết quả thời khóa biểu (tuần, phòng, GV)](../giai-doan-2/UC-09-hien-thi-ket-qua-thoi-khoa-bieu.md)
+
+Được dùng bởi: —
+
+## Mô tả
+
+Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng người, rồi xếp lịch chung sao cho mọi người có thời khóa biểu hợp lệ và tối đa số môn được học cùng lớp.
+
+## Điều kiện trước
+
+- UC-07, UC-09 xong.
+- Mỗi tài khoản đăng nhập read-only và tải được chương trình.
+
+## Luồng chính
+
+1. Đăng nhập tài khoản hiện tại và thêm tài khoản khác bằng mã sinh viên/mật khẩu.
+2. Hệ thống lấy tên, chương trình học kỳ và danh sách lớp của từng tài khoản (read-only).
+3. Với mỗi người: chọn môn cần xếp và tích ô bận/không muốn học.
+4. Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.
+5. Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung và TKB từng người.
+
+## Luồng thay thế / ngoại lệ
+
+- Một tài khoản không có lịch hợp lệ: báo rõ người/môn và gợi ý nới ô bận hoặc bỏ môn.
+- Tài khoản hết phiên: báo lỗi và yêu cầu đăng nhập lại, không ảnh hưởng tài khoản khác.
+- Thêm tài khoản trùng: dùng lại tài khoản đã có trong nhóm.
+
+## Tiêu chí nghiệm thu
+
+- [ ] Thêm được nhiều tài khoản, lấy đúng tên và môn học.
+- [ ] Chọn môn/ô bận riêng cho từng người.
+- [ ] Mọi người nhận TKB hợp lệ, không trùng lịch/ô bận.
+- [ ] Số môn học chung được tối đa hoá và hiển thị rõ.
+- [ ] Không lưu mật khẩu; không thao tác ghi lên Vimaru.
+
+## Test tối thiểu
+
+Mỗi dòng dưới đây cần ít nhất một test:
+
+- [ ] Thêm 2 tài khoản.
+- [ ] Ô bận riêng.
+- [ ] Tối ưu môn chung.
+- [ ] Vô nghiệm báo rõ.
+- [ ] Không lưu mật khẩu.
+
+## Định nghĩa hoàn thành
+
+Theo QĐ-14 trong [QUY_TAC_DA_CHOT.md](../../QUY_TAC_DA_CHOT.md).

@@ -23,6 +23,8 @@ export interface SolveInput {
   status?: Record<string, CourseStatus>
   /** Chữ ký nghiệm đã xem (UC-08) để loại trừ. */
   exclude?: string[]
+  /** Ghim lớp cho môn, dạng `sectionId` hoặc `sectionId.COHORT`. */
+  fixed?: Record<string, string>
   maxSolutions?: number
   timeLimitMs?: number
 }
@@ -52,6 +54,10 @@ export const DEFAULT_MAX_SOLUTIONS = 60
 export const DEFAULT_TIME_LIMIT_MS = 900
 
 /** Sinh các biến thể của một lớp: Lý thuyết + đúng một cohort TH (nếu có). */
+export function variantKey(variant: Pick<SectionVariant, 'sectionId' | 'cohort'>): string {
+  return `${variant.sectionId}${variant.cohort ? `.${variant.cohort}` : ''}`
+}
+
 export function sectionVariants(section: Section): SectionVariant[] {
   const ltBlocks = section.components
     .filter((component) => !component.cohort)
@@ -162,8 +168,10 @@ export function solve(input: SolveInput): SolveResult {
   function variantsFor(code: string): Candidate[] {
     const sections = input.sections[code] ?? []
     const candidates: Candidate[] = []
+    const fixedKey = input.fixed?.[code]
     for (const section of sections) {
       for (const variant of sectionVariants(section)) {
+        if (fixedKey && variantKey(variant) !== fixedKey) continue
         if (variant.full) continue
         if (variant.blocks.length > 0 && hasSelfOverlap(variant.blocks)) continue
         if (variant.blocks.length > 0 && variant.blocks.some((block) => overlapsAny(block, blocked))) {

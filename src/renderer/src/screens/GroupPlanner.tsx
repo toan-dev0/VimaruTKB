@@ -1,0 +1,392 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import TimetableGrid from '../components/TimetableGrid'
+import ResultView from '../components/ResultView'
+import {
+  defaultSelectedForSemester,
+  groupOf,
+  isSelectable,
+  SPORTS_GROUP,
+  toggleCourseSelection
+} from '../selection'
+import type { AccountInfo } from '@shared/ipc'
+import type { Block, Course, CourseStatus, SemesterCourses } from '@shared/types'
+import type { JointPlan } from '@services/joint'
+
+const STATUS_LABEL: Record<CourseStatus, string> = {
+  passed: 'Đã đạt',
+  notEligible: 'Không đủ ĐK',
+  open: 'Chưa học'
+}
+
+function upsert(list: AccountInfo[], account: AccountInfo): AccountInfo[] {
+  const index = list.findIndex((item) => item.id === account.id)
+  if (index === -1) return [...list, account]
+  const next = [...list]
+  next[index] = account
+  return next
+}
+
+export default function GroupPlanner(): React.JSX.Element {
+  const [accounts, setAccounts] = useState<AccountInfo[]>([])
+  const [selections, setSelections] = useState<Record<string, string[]>>({})
+  const [semesterNames, setSemesterNames] = useState<Record<string, string>>({})
+  const [blocked, setBlocked] = useState<Record<string, Block[]>>({})
+  const [plan, setPlan] = useState<JointPlan | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [suggestions, setSuggestions] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [ready, setReady] = useState(false)
+
+  const [newStudentId, setNewStudentId] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [addError, setAddError] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    async function load(): Promise<void> {
+      try {
+        const result = await window.api.listAccounts()
+        if (!alive) return
+        const loaded: AccountInfo[] = []
+        for (const account of result.accounts) {
+          let resolved = account
+          if (resolved.semesters.length === 0) {
+            const ensured = await window.api.ensureAccount(resolved.id)
+            if (ensured.ok && ensured.account) {
+              resolved = ensured.account
+            } else if (ensured.message) {
+              setError(`${resolved.name}: ${ensured.message}`)
+            }
+          }
+          if (!alive) return
+          loaded.push(resolved)
+          const cells = await window.api.getAccountBlocked(resolved.id).catch(() => [])
+          if (!alive) return
+          setBlocked((prev) => ({ ...prev, [resolved.id]: cells }))
+          const semester = resolved.semesters[0]
+          if (semester) {
+            setSelections((prev) =>
+              prev[resolved.id] !== undefined
+                ? prev
+                : { ...prev, [resolved.id]: defaultSelectedForSemester(semester) }
+            )
+            setSemesterNames((prev) => ({
+              ...prev,
+              [resolved.id]: prev[resolved.id] ?? semester.name
+            }))
+          }
+        }
+        setAccounts(loaded)
+      } catch {
+        if (alive) setError('Không tải được danh sách tài khoản.')
+      } finally {
+        if (alive) setReady(true)
+      }
+    }
+    void load()
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  function currentSemester(account: AccountInfo): SemesterCourses | undefined {
+    const name = semesterNames[account.id]
+    return account.semesters.find((semester) => semester.name === name) ?? account.semesters[0]
+  }
+
+  function selectedFor(account: AccountInfo): string[] {
+    return selections[account.id] ?? []
+  }
+
+  function changeSemester(account: AccountInfo, name: string): void {
+    const semester = account.semesters.find((item) => item.name === name)
+    setSemesterNames((prev) => ({ ...prev, [account.id]: name }))
+    if (semester) {
+      setSelections((prev) => ({
+        ...prev,
+        [account.id]: defaultSelectedForSemester(semester)
+      }))
+    }
+    setPlan(null)
+  }
+
+  function toggleCourse(account: AccountInfo, course: Course): void {
+    const semester = currentSemester(account)
+    if (!semester) return
+    setSelections((prev) => ({
+      ...prev,
+      [account.id]: toggleCourseSelection(course, prev[account.id] ?? [], semester.courses)
+    }))
+    setPlan(null)
+  }
+
+  function toggleBlocked(account: AccountInfo, day: number, period: number): void {
+    const cells = blocked[account.id] ?? []
+    const exists = cells.some((cell) => cell.day === day && cell.periods.includes(period))
+    const next = exists
+      ? cells.filter((cell) => !(cell.day === day && cell.periods.includes(period)))
+      : [...cells, { day, periods: [period] }]
+    setBlocked((prev) => ({ ...prev, [account.id]: next }))
+    setPlan(null)
+    void window.api
+      .saveAccountBlocked({ accountId: account.id, cells: next })
+      .catch(() => setError('Không lưu được ô bận của tài khoản.'))
+  }
+
+  async function addAccount(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault()
+    setAdding(true)
+    setAddError(null)
+    try {
+      const result = await window.api.addAccount({
+        studentId: newStudentId,
+        password: newPassword
+      })
+      if (!result.ok || !result.account) {
+        setAddError(result.message ?? 'Không thêm được tài khoản.')
+        return
+      }
+      const account = result.account
+      setAccounts((prev) => upsert(prev, account))
+      const semester = account.semesters[0]
+      if (semester) {
+        setSelections((prev) => ({
+          ...prev,
+          [account.id]:
+            prev[account.id] ?? defaultSelectedForSemester(semester)
+        }))
+        setSemesterNames((prev) => ({ ...prev, [account.id]: semester.name }))
+      }
+      const cells = await window.api.getAccountBlocked(account.id).catch(() => [])
+      setBlocked((prev) => ({ ...prev, [account.id]: cells }))
+      setNewStudentId('')
+      setPlan(null)
+    } catch {
+      setAddError('Không gọi được tiến trình chính để thêm tài khoản.')
+    } finally {
+      setNewPassword('')
+      setAdding(false)
+    }
+  }
+
+  async function removeAccount(account: AccountInfo): Promise<void> {
+    if (account.current) return
+    if (!window.confirm(`Xoá tài khoản ${account.name} khỏi nhóm?`)) return
+    const ok = await window.api.removeAccount(account.id).catch(() => false)
+    if (!ok) {
+      setError('Không xoá được tài khoản khỏi nhóm.')
+      return
+    }
+    setAccounts((prev) => prev.filter((item) => item.id !== account.id))
+    setPlan(null)
+  }
+
+  async function solve(): Promise<void> {
+    if (accounts.length === 0) {
+      setError('Chưa có tài khoản nào trong nhóm.')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    setSuggestions([])
+    try {
+      const result = await window.api.solveJoint({
+        users: accounts.map((account) => ({
+          accountId: account.id,
+          courses: selectedFor(account),
+          blocked: blocked[account.id] ?? []
+        }))
+      })
+      if (!result.ok || !result.plan) {
+        setPlan(null)
+        setError(result.message ?? 'Không xếp được lịch chung.')
+        setSuggestions(result.suggestions ?? [])
+        return
+      }
+      setPlan(result.plan)
+      setSuggestions([])
+    } catch {
+      setError('Không gọi được tiến trình chính để xếp lịch chung.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="card wide" aria-labelledby="group-title">
+      <div className="section-head">
+        <h2 id="group-title">Học chung</h2>
+        <button type="button" onClick={() => void solve()} disabled={busy || accounts.length === 0}>
+          {busy ? 'Đang xếp…' : 'Xếp lịch chung'}
+        </button>
+      </div>
+      <p className="muted">
+        Thêm tài khoản của từng người, chọn môn và ô không muốn học. App sẽ xếp lịch hợp lệ cho tất
+        cả và tối đa số môn mọi người được học cùng lớp.
+      </p>
+
+      <form className="add-account-form" onSubmit={addAccount}>
+        <label htmlFor="new-student-id">Mã sinh viên</label>
+        <input
+          id="new-student-id"
+          value={newStudentId}
+          onChange={(event) => setNewStudentId(event.target.value)}
+          autoComplete="off"
+          required
+        />
+        <label htmlFor="new-password">Mật khẩu</label>
+        <input
+          id="new-password"
+          type="password"
+          value={newPassword}
+          onChange={(event) => setNewPassword(event.target.value)}
+          autoComplete="new-password"
+          required
+        />
+        <button type="submit" disabled={adding}>
+          {adding ? 'Đang thêm…' : 'Thêm tài khoản'}
+        </button>
+      </form>
+      <p className="muted small">Mật khẩu chỉ dùng để đăng nhập, không lưu ra đĩa.</p>
+      {addError && (
+        <p className="notice error" role="alert">
+          {addError}
+        </p>
+      )}
+
+      {ready && accounts.length === 0 && (
+        <p className="muted">Chưa có tài khoản. Hãy đăng nhập hoặc thêm tài khoản ở trên.</p>
+      )}
+
+      <div className="group-accounts">
+        {accounts.map((account) => {
+          const semester = currentSemester(account)
+          const courses = semester?.courses ?? []
+          const chosen = new Set(selectedFor(account))
+          const sport = courses.find(
+            (course) => groupOf(course) === SPORTS_GROUP && chosen.has(course.code)
+          )
+          return (
+            <details key={account.id} className="account-card" open={account.current || undefined}>
+              <summary>
+                <strong>{account.name}</strong>
+                {account.studentId && <span className="muted"> · {account.studentId}</span>}
+                <span className="muted">
+                  {' '}
+                  · đã chọn {courses.filter((course) => chosen.has(course.code)).length} môn
+                </span>
+                {!account.current && (
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      void removeAccount(account)
+                    }}
+                  >
+                    Xoá
+                  </button>
+                )}
+              </summary>
+
+              {account.semesters.length > 1 && (
+                <div className="toolbar">
+                  <label htmlFor={`semester-${account.id}`}>Học kỳ</label>
+                  <select
+                    id={`semester-${account.id}`}
+                    value={semester?.name ?? ''}
+                    onChange={(event) => changeSemester(account, event.target.value)}
+                  >
+                    {account.semesters.map((item) => (
+                      <option key={item.name} value={item.name}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                  {sport && <span className="muted">Thể thao: {sport.name}</span>}
+                </div>
+              )}
+
+              <ul className="course-list">
+                {courses.map((course) => (
+                  <li key={course.code} className={isSelectable(course) ? '' : 'locked'}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={chosen.has(course.code)}
+                        disabled={!isSelectable(course)}
+                        onChange={() => toggleCourse(account, course)}
+                        aria-label={`${account.name}: chọn ${course.name}`}
+                      />
+                      <span className="course-code">{course.code}</span>
+                      <span className="course-name">{course.name}</span>
+                      <span className="course-credits">{course.credits} TC</span>
+                      {groupOf(course) === SPORTS_GROUP && (
+                        <span className="badge open">Thể thao (chọn 1)</span>
+                      )}
+                      <span className={`badge ${course.status}`}>{STATUS_LABEL[course.status]}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="muted small">Ô không muốn học của {account.name}</p>
+              <TimetableGrid
+                blocked={blocked[account.id] ?? []}
+                onToggle={(day, period) => toggleBlocked(account, day, period)}
+              />
+            </details>
+          )
+        })}
+      </div>
+
+      {error && (
+        <div className="notice error" role="alert">
+          <p>{error}</p>
+          {suggestions.length > 0 && (
+            <ul>
+              {suggestions.map((suggestion) => (
+                <li key={suggestion}>{suggestion}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {plan && (
+        <section className="joint-result" aria-labelledby="joint-result-title">
+          <h3 id="joint-result-title">Kết quả học chung</h3>
+          <p>
+            <strong>{plan.fullSharedCourses}</strong> môn tất cả người chọn đều học cùng lớp ·{' '}
+            <strong>{plan.coAttendance}</strong> lượt học chung.
+          </p>
+          {plan.shared.length === 0 ? (
+            <p className="muted">Chưa tìm được môn học chung; mỗi người vẫn có lịch hợp lệ.</p>
+          ) : (
+            <ul className="shared-list">
+              {plan.shared.map((course) => (
+                <li key={`${course.courseCode}-${course.sectionId}`}>
+                  <strong>{course.courseName ?? course.courseCode}</strong> – {course.sectionId}
+                  {course.cohort ? `.${course.cohort}` : ''}: {course.userNames.join(', ')}{' '}
+                  {course.all ? (
+                    <span className="badge passed">Tất cả</span>
+                  ) : (
+                    <span className="badge open">Một nhóm</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {plan.users.map((userPlan) => (
+            <details key={userPlan.id} className="account-card">
+              <summary>Thời khóa biểu của {userPlan.name}</summary>
+              <ResultView solution={userPlan.solution} blocked={blocked[userPlan.id] ?? []} />
+            </details>
+          ))}
+        </section>
+      )}
+    </section>
+  )
+}

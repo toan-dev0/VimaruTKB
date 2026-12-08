@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -81,6 +81,9 @@ describe('UC-12 cài đặt nhớ đăng nhập', () => {
     await writeFile(join(dir, 'session.json'), '{}', 'utf8')
     await writeFile(join(dir, 'curriculum.json'), '{}', 'utf8')
     await writeFile(join(dir, 'blocked-abc.json'), '{}', 'utf8')
+    await writeFile(join(dir, 'profile.json'), '{}', 'utf8')
+    await mkdir(join(dir, 'accounts', 'acct-x'), { recursive: true })
+    await writeFile(join(dir, 'accounts', 'acct-x', 'curriculum.json'), '{}', 'utf8')
     await service.setRememberLogin(true)
     await service.rememberCredentials({ studentId: 'SV001', password: 'secret-value' })
 

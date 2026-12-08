@@ -65,3 +65,38 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
 
   await app.close()
 })
+
+test('E2E học chung: hai tài khoản nhận lịch và tối ưu môn chung', async () => {
+  const env: Record<string, string> = {}
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value !== undefined) env[key] = value
+  }
+  env['VIMARU_TKB_E2E'] = '1'
+  env['VIMARU_TKB_FIXTURE_DIR'] = resolve('tests/fixtures')
+  delete env['ELECTRON_RUN_AS_NODE']
+
+  const app = await electron.launch({ args: ['.', '--no-sandbox'], env })
+  const page = await app.firstWindow()
+  const externalRequests: string[] = []
+  page.on('request', (request) => {
+    if (/^https?:/i.test(request.url())) externalRequests.push(request.url())
+  })
+  await page.route('**', (route) => {
+    if (/^https?:/i.test(route.request().url())) return route.abort()
+    return route.continue()
+  })
+
+  await expect(page.getByRole('heading', { name: 'VIMARU TKB' })).toBeVisible()
+  await page.getByRole('button', { name: 'Học chung' }).click()
+  await expect(page.getByText('Sinh viên A', { exact: true })).toBeVisible()
+  await expect(page.getByText('Sinh viên B', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Xếp lịch chung' }).click()
+  await expect(page.getByText('Kết quả học chung')).toBeVisible({ timeout: 30000 })
+  const shared = page.locator('.shared-list')
+  await expect(shared).toContainText('Môn mẫu A')
+  await expect(shared).toContainText('Sinh viên A, Sinh viên B')
+  expect(externalRequests).toEqual([])
+
+  await app.close()
+})

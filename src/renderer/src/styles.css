@@ -336,3 +336,61 @@ button:disabled {
   align-items: center;
   gap: 8px;
 }
+
+.add-account-form {
+  display: grid;
+  grid-template-columns: 120px 1fr 120px 1fr auto;
+  gap: 8px 10px;
+  align-items: center;
+  margin: 14px 0 4px;
+}
+
+.add-account-form input {
+  padding: 7px 10px;
+  border: 1px solid #c3cad6;
+  border-radius: 6px;
+}
+
+.muted.small {
+  font-size: 12px;
+}
+
+.group-accounts {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.account-card {
+  border: 1px solid #d4dae4;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #fbfcfe;
+}
+
+.account-card > summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.link-button {
+  background: transparent;
+  color: #8a1c14;
+  padding: 2px 6px;
+  margin-left: 10px;
+  font-size: 12px;
+}
+
+.joint-result {
+  margin-top: 20px;
+  border-top: 2px solid #e2e7ee;
+  padding-top: 12px;
+}
+
+.shared-list {
+  padding-left: 18px;
+}
+
+.shared-list li {
+  margin: 6px 0;
+}

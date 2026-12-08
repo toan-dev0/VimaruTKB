@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sectionVariants, solve } from '@services/solver'
+import { sectionVariants, solve, variantKey } from '@services/solver'
 import type { Block, Section } from '@shared/types'
 
 const blk = (day: number, periods: number[], room?: string): Block => ({ day, periods, room })
@@ -73,6 +73,29 @@ describe('T-06 solver ràng buộc cứng', () => {
     expect(result.solutions).toHaveLength(0)
     expect(result.reason).toContain('B')
     expect(result.suggestions?.length).toBeGreaterThan(0)
+  })
+
+  it('ghim đúng lớp được chọn', () => {
+    const result = solve({
+      courses: ['A'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1])]), section('N02', 'A', [blk(3, [1])])]
+      },
+      fixed: { A: 'N02' }
+    })
+    expect(result.solutions[0]?.assignments[0]?.sectionId).toBe('N02')
+    expect(variantKey({ sectionId: 'N02' })).toBe('N02')
+    expect(variantKey({ sectionId: 'N04', cohort: 'TH1' })).toBe('N04.TH1')
+  })
+
+  it('ghim lớp không tồn tại thì vô nghiệm', () => {
+    const result = solve({
+      courses: ['A'],
+      sections: { A: [section('N01', 'A', [blk(2, [1])])] },
+      fixed: { A: 'N09' }
+    })
+    expect(result.solutions).toHaveLength(0)
+    expect(result.reason).toContain('A')
   })
 
   it('loại lớp đã đầy', () => {

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BrowserSession } from '../../src/main/automation/browserSession'
 import { AutomationError } from '../../src/main/automation/errors'
-import { SessionStore } from '../../src/main/automation/sessionStore'
+import { MemorySessionStore, SessionStore } from '../../src/main/automation/sessionStore'
 import type { AutomationDriver, AutomationPage, StoredCookie, StorageState } from '../../src/main/automation/types'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -167,5 +167,20 @@ describe('T-03 SessionStore', () => {
     const { writeFile } = await import('node:fs/promises')
     await writeFile(join(dir, 'session.json'), JSON.stringify({ schemaVersion: 999 }), 'utf8')
     expect(await store.load()).toBeNull()
+  })
+})
+
+
+describe('UC-13 phiên trong RAM cho tài khoản nhóm', () => {
+  it('lưu/đọc/xoá không ghi ra đĩa', async () => {
+    const store = new MemorySessionStore()
+    await expect(store.load()).resolves.toBeNull()
+    await store.save({
+      savedAt: '2026-12-09T00:00:00.000Z',
+      cookies: [{ name: 'auth', value: 'x', domain: 'dktt.vimaru.edu.vn', path: '/' }]
+    })
+    await expect(store.load()).resolves.toMatchObject({ cookies: [{ name: 'auth' }] })
+    await store.clear()
+    await expect(store.load()).resolves.toBeNull()
   })
 })

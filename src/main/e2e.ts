@@ -12,6 +12,8 @@ import { parseSections } from './vimaru/sections'
 import { buildReceipt, sanitizeReceiptBlocks, type ReceiptAssignment } from './export/receipt'
 import { buildIcs } from './export/ics'
 import { sanitizeBlocked } from './store/blocked'
+import { solveJoint } from '@services/joint'
+import type { AccountInfo, JointSolvePayload } from '@shared/ipc'
 
 /**
  * Lớp IPC giả lập CHỈ dùng cho kiểm thử E2E (VIMARU_TKB_E2E=1).
@@ -120,4 +122,66 @@ export function registerFixtureIpc(): void {
     })
     return { ok: true, result }
   })
+
+  const fixtureAccounts: AccountInfo[] = [
+    {
+      id: 'current',
+      studentId: 'SV001',
+      name: 'Sinh viên A',
+      current: true,
+      regId: cache.regId,
+      semesters: cache.semesters
+    },
+    {
+      id: 'acct-b',
+      studentId: 'SV002',
+      name: 'Sinh viên B',
+      current: false,
+      regId: cache.regId,
+      semesters: cache.semesters
+    }
+  ]
+  const fixtureBlocked: Record<string, Block[]> = { current: [], 'acct-b': [] }
+
+  ipcMain.handle(IpcChannels.accountsList, async () => ({ accounts: fixtureAccounts }))
+  ipcMain.handle(IpcChannels.accountsAdd, async () => ({ ok: false, message: 'E2E không thêm tài khoản thật.' }))
+  ipcMain.handle(IpcChannels.accountsRemove, async () => false)
+  ipcMain.handle(IpcChannels.accountsEnsure, async (_event, id: string) => {
+    const account = fixtureAccounts.find((item) => item.id === id)
+    return account ? { ok: true, account } : { ok: false, message: 'không thấy' }
+  })
+  ipcMain.handle(IpcChannels.accountBlockedGet, async (_event, id: string) => {
+    return fixtureBlocked[id] ?? []
+  })
+  ipcMain.handle(IpcChannels.accountBlockedSave, async (_event, payload: { accountId: string; cells: unknown }) => {
+    fixtureBlocked[payload.accountId] = sanitizeBlocked(payload.cells)
+    return true
+  })
+  ipcMain.handle(IpcChannels.jointSolve, async (_event, payload: JointSolvePayload) => {
+    const allCourses = cache.semesters.flatMap((semester) => semester.courses)
+    const status: Record<string, CourseStatus> = {}
+    const names: Record<string, string> = {}
+    for (const course of allCourses) {
+      status[course.code] = course.status
+      names[course.code] = course.name
+    }
+    const users = payload.users.map((request) => ({
+      id: request.accountId,
+      name: fixtureAccounts.find((account) => account.id === request.accountId)?.name ?? request.accountId,
+      courses: request.courses,
+      sections: cache.sections,
+      blocked: sanitizeBlocked(request.blocked),
+      status
+    }))
+    const result = solveJoint(users)
+    if (!result.ok || !result.plan) {
+      return { ok: false, message: result.reason ?? 'Không xếp được lịch chung.', suggestions: result.suggestions }
+    }
+    result.plan.shared = result.plan.shared.map((course) => ({
+      ...course,
+      courseName: names[course.courseCode]
+    }))
+    return { ok: true, plan: result.plan }
+  })
+
 }

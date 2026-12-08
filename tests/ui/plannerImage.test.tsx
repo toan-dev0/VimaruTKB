@@ -21,7 +21,14 @@ function setApi(exportImage: AppApi['exportImage']): void {
     getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: true })),
     setRememberLogin: vi.fn(async (enabled: boolean) => ({ rememberLogin: enabled, keyringAvailable: true })),
     clearData: vi.fn(async () => ({ ok: true })),
-    autoLogin: vi.fn(async () => ({ ok: false }))
+    autoLogin: vi.fn(async () => ({ ok: false })),
+    listAccounts: vi.fn(async () => ({ accounts: [] })),
+    addAccount: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    removeAccount: vi.fn(async () => true),
+    ensureAccount: vi.fn(async () => ({ ok: false })),
+    getAccountBlocked: vi.fn(async () => []),
+    saveAccountBlocked: vi.fn(async () => true),
+    solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
   }
   ;(window as unknown as { api: AppApi }).api = api
 }
