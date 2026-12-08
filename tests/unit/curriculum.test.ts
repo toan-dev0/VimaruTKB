@@ -1,0 +1,90 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  buildCoursesUrl,
+  extractRegId,
+  loadCurriculum,
+  parseCurriculum,
+  type CurriculumReadSession
+} from '../../src/main/vimaru/curriculum'
+
+const fixture = (name: string): string =>
+  readFileSync(resolve(__dirname, '../fixtures', name), 'utf8')
+
+const COURSES_HTML = fixture('curriculum.html')
+const CLOSED_HTML = fixture('curriculum-closed.html')
+const HOME_HTML =
+  '<html><body><a href="/registration/987654/courses">Đăng ký học phần</a></body></html>'
+
+describe('UC-02 regId động', () => {
+  it('lấy đúng regId hiện tại từ link đăng ký', () => {
+    expect(extractRegId(COURSES_HTML)).toBe('987654')
+  })
+
+  it('regId đổi theo trang, không dùng hằng số', () => {
+    const other = COURSES_HTML.replace('987654', '456789')
+    expect(extractRegId(other)).toBe('456789')
+
+    const source = readFileSync(resolve(__dirname, '../../src/main/vimaru/curriculum.ts'), 'utf8')
+    expect(source).not.toMatch(/registration\/\d{3,}/)
+  })
+
+  it('dựng URL courses đúng từ regId', () => {
+    expect(buildCoursesUrl('123')).toBe('https://dktt.vimaru.edu.vn/registration/123/courses')
+  })
+})
+
+describe('UC-02 parse chương trình', () => {
+  it('parse đúng danh sách môn theo học kỳ từ mẫu HTML', () => {
+    const result = parseCurriculum(COURSES_HTML)
+    expect(result.registrationOpen).toBe(true)
+    expect(result.semesters).toHaveLength(2)
+    expect(result.semesters[0]?.name).toBe('HỌC KỲ 1')
+    expect(result.semesters[0]?.courses.map((c) => c.code)).toEqual([
+      'MAR101',
+      'PHY102',
+      'ENG103'
+    ])
+    expect(result.semesters[1]?.courses[0]?.code).toBe('SPT201')
+  })
+
+  it('nhận diện trạng thái Đã đạt / Không đủ ĐK / trống', () => {
+    const courses = parseCurriculum(COURSES_HTML).semesters[0]?.courses ?? []
+    expect(courses[0]?.status).toBe('passed')
+    expect(courses[0]?.credits).toBe(3)
+    expect(courses[1]?.status).toBe('notEligible')
+    expect(courses[2]?.status).toBe('open')
+  })
+
+  it('báo chưa mở đợt khi không có link đăng ký', () => {
+    const result = parseCurriculum(CLOSED_HTML)
+    expect(result.registrationOpen).toBe(false)
+    expect(result.semesters).toHaveLength(0)
+  })
+
+  it('loadCurriculum đọc link rồi tải trang courses', async () => {
+    const visited: string[] = []
+    const session: CurriculumReadSession = {
+      async readPage(url: string) {
+        visited.push(url)
+        return url.includes('/registration/') ? COURSES_HTML : HOME_HTML
+      }
+    }
+    const loaded = await loadCurriculum(session)
+    expect(loaded.regId).toBe('987654')
+    expect(loaded.coursesUrl).toBe('https://dktt.vimaru.edu.vn/registration/987654/courses')
+    expect(visited[0]).toBe('https://dktt.vimaru.edu.vn/')
+    expect(visited[1]).toBe(loaded.coursesUrl)
+    expect(loaded.curriculum.semesters).toHaveLength(2)
+  })
+
+  it('loadCurriculum báo lỗi cấu trúc khi chưa mở đợt', async () => {
+    const session: CurriculumReadSession = {
+      async readPage() {
+        return CLOSED_HTML
+      }
+    }
+    await expect(loadCurriculum(session)).rejects.toMatchObject({ code: 'structure' })
+  })
+})
