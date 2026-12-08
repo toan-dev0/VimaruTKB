@@ -42,3 +42,74 @@ body {
 .app-main {
   padding: 24px;
 }
+
+.card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 20px 24px;
+  box-shadow: 0 1px 3px rgba(16, 30, 60, 0.12);
+  max-width: 560px;
+}
+
+.login-card h2,
+.card h2 {
+  margin-top: 0;
+}
+
+.muted {
+  color: #5a6577;
+  font-size: 14px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 10px 12px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.form-grid input {
+  padding: 8px 10px;
+  border: 1px solid #c3cad6;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+button {
+  background: #14306a;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.notice {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.notice.success {
+  background: #e6f4ea;
+  color: #1c5d34;
+}
+
+.notice.error {
+  background: #fdecea;
+  color: #8a1c14;
+}

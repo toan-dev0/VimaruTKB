@@ -30,7 +30,6 @@
     "src/shared/**/*",
     "src/services/**/*",
     "tests/unit/**/*",
-    "tests/e2e/**/*",
-    "tests/setup.ts"
+    "tests/e2e/**/*"
   ]
 }

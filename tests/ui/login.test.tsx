@@ -1,0 +1,58 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Login from '@renderer/screens/Login'
+import type { AppApi } from '@shared/ipc'
+
+function fillForm(): void {
+  fireEvent.change(screen.getByLabelText('Mã sinh viên'), { target: { value: 'SV001' } })
+  fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'secret' } })
+}
+
+function setApi(login: AppApi['login']): void {
+  const api: AppApi = {
+    ping: vi.fn(async () => 'pong'),
+    getVersion: vi.fn(async () => '0.1.0'),
+    login,
+    restoreSession: vi.fn(async () => false)
+  }
+  ;(window as unknown as { api: AppApi }).api = api
+}
+
+describe('UC-01 form đăng nhập', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    delete (window as unknown as { api?: AppApi }).api
+  })
+
+  it('gửi mã sinh viên + mật khẩu, xoá mật khẩu khỏi form sau khi gửi', async () => {
+    const login = vi.fn(async () => ({ ok: true }))
+    setApi(login)
+    const onSuccess = vi.fn()
+    render(<Login onSuccess={onSuccess} />)
+
+    fillForm()
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+
+    await waitFor(() => {
+      expect(login).toHaveBeenCalledWith({ studentId: 'SV001', password: 'secret' })
+    })
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalled()
+    })
+    expect((screen.getByLabelText('Mật khẩu') as HTMLInputElement).value).toBe('')
+  })
+
+  it('hiển thị lỗi khi đăng nhập sai', async () => {
+    const login = vi.fn(async () => ({ ok: false, message: 'Sai mật khẩu' }))
+    setApi(login)
+    render(<Login />)
+
+    fillForm()
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sai mật khẩu')
+  })
+})
