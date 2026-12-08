@@ -4,6 +4,7 @@ import { BrowserSession } from './automation/browserSession'
 import { ElectronDriver } from './automation/electronDriver'
 import { SessionStore } from './automation/sessionStore'
 import { LoginService } from './auth/login'
+import { CurriculumCache } from './store/cache'
 
 let browserSession: BrowserSession | null = null
 
@@ -22,4 +23,8 @@ export function getSessionStore(): SessionStore {
 
 export function getLoginService(): LoginService {
   return new LoginService(getBrowserSession(), getSessionStore())
+}
+
+export function getCurriculumCache(): CurriculumCache {
+  return new CurriculumCache(getDataDir())
 }

@@ -43,3 +43,17 @@ export interface Section {
   enrolled?: number
   full: boolean
 }
+
+/** Dữ liệu một kỳ/đợt đã chuẩn hoá để lưu cache cục bộ. */
+export interface SemesterCache {
+  regId: string
+  coursesUrl: string
+  fetchedAt: string
+  semesters: SemesterCourses[]
+  sections: Record<string, Section[]>
+}
+
+export interface CacheEnvelope {
+  schemaVersion: number
+  data: SemesterCache
+}

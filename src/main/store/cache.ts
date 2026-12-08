@@ -1,0 +1,105 @@
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { CacheEnvelope, Section, SemesterCache } from '@shared/types'
+
+export const CACHE_SCHEMA_VERSION = 1
+export const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000
+
+function isSemesterCache(value: unknown): value is SemesterCache {
+  if (!value || typeof value !== 'object') return false
+  const cache = value as Partial<SemesterCache>
+  return (
+    typeof cache.regId === 'string' &&
+    typeof cache.coursesUrl === 'string' &&
+    typeof cache.fetchedAt === 'string' &&
+    Array.isArray(cache.semesters) &&
+    typeof cache.sections === 'object' &&
+    cache.sections !== null
+  )
+}
+
+function sanitizeRegId(regId: string): string {
+  return regId.replace(/[^A-Za-z0-9._-]/g, '_')
+}
+
+/**
+ * Cache dữ liệu kỳ học trong userData (QĐ-05):
+ * - JSON kèm schemaVersion + thời điểm tải, đọc được offline.
+ * - Version cũ/hỏng: bỏ qua an toàn, UI yêu cầu tải lại.
+ */
+export class CurriculumCache {
+  constructor(private readonly baseDir: string) {}
+
+  private currentPath(): string {
+    return join(this.baseDir, 'curriculum.json')
+  }
+
+  private archivePath(regId: string): string {
+    return join(this.baseDir, `curriculum-${sanitizeRegId(regId)}.json`)
+  }
+
+  private async writeAtomic(path: string, cache: SemesterCache): Promise<void> {
+    await mkdir(this.baseDir, { recursive: true })
+    const envelope: CacheEnvelope = { schemaVersion: CACHE_SCHEMA_VERSION, data: cache }
+    const tmp = `${path}.tmp`
+    await writeFile(tmp, JSON.stringify(envelope), 'utf8')
+    await rename(tmp, path)
+  }
+
+  async save(cache: SemesterCache): Promise<void> {
+    await this.writeAtomic(this.currentPath(), cache)
+    await this.writeAtomic(this.archivePath(cache.regId), cache)
+  }
+
+  private async read(path: string): Promise<SemesterCache | null> {
+    try {
+      const raw = await readFile(path, 'utf8')
+      const parsed = JSON.parse(raw) as Partial<CacheEnvelope>
+      if (parsed.schemaVersion !== CACHE_SCHEMA_VERSION) return null
+      if (!isSemesterCache(parsed.data)) return null
+      return parsed.data
+    } catch {
+      return null
+    }
+  }
+
+  async load(): Promise<SemesterCache | null> {
+    return this.read(this.currentPath())
+  }
+
+  async loadByRegId(regId: string): Promise<SemesterCache | null> {
+    return this.read(this.archivePath(regId))
+  }
+
+  async setSections(regId: string, courseCode: string, sections: Section[]): Promise<void> {
+    const cache =
+      (await this.loadByRegId(regId)) ?? (await this.load())
+    if (!cache || cache.regId !== regId) return
+    cache.sections = { ...cache.sections, [courseCode]: sections }
+    await this.save(cache)
+  }
+
+  async clear(): Promise<void> {
+    await rm(this.currentPath(), { force: true })
+    try {
+      const files = await readdir(this.baseDir)
+      await Promise.all(
+        files
+          .filter((file) => file.startsWith('curriculum-') && file.endsWith('.json'))
+          .map((file) => rm(join(this.baseDir, file), { force: true }))
+      )
+    } catch {
+      // Thư mục chưa tồn tại: coi như đã sạch.
+    }
+  }
+}
+
+export function isStale(
+  cache: SemesterCache,
+  now: number = Date.now(),
+  maxAgeMs: number = CACHE_MAX_AGE_MS
+): boolean {
+  const fetched = Date.parse(cache.fetchedAt)
+  if (Number.isNaN(fetched)) return true
+  return now - fetched > maxAgeMs
+}
