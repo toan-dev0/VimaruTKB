@@ -1,3 +1,5 @@
+export type StoredSameSite = 'unspecified' | 'no_restriction' | 'lax' | 'strict'
+
 export interface StoredCookie {
   name: string
   value: string
@@ -6,6 +8,7 @@ export interface StoredCookie {
   secure?: boolean
   httpOnly?: boolean
   expirationDate?: number
+  sameSite?: StoredSameSite
 }
 
 export interface StorageState {

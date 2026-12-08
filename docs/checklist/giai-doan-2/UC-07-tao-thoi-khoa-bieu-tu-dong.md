@@ -59,3 +59,4 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, phần cố ý để lại cho task khác:
 
 - Solo: bỏ qua PR/GitHub. SectionsService mở modal chỉ xem từng môn, cache theo regId, môn lỗi modal bị bỏ qua; IPC kiểm tra input; solver chạy main; kết quả hiển thị phòng/GV qua ResultView. Đã đăng nhập thật và xác nhận modal lớp đọc đúng N04+TH1. Squash merge cục bộ.
+- (fix sau T-09) Sửa race đọc modal: đóng modal cũ, xác minh modal chứa đúng mã môn trước khi parse; lỗi/không khớp không cache; nâng cache schema lên v2 để bỏ section bị nhiễm chéo. Đã kiểm chứng lại bằng tài khoản thật: cache section mỗi môn khác nhau và **7 môn mặc định tạo được TKB hợp lệ** (N03.TH1, N03, N02, N04.TH1, N01, N08, N07.TH1).

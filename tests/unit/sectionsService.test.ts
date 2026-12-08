@@ -13,6 +13,7 @@ import type { StorageState } from '../../src/main/automation/types'
 import type { Section, SemesterCache } from '@shared/types'
 
 const MODAL_HTML = readFileSync(resolve(__dirname, '../fixtures/sections.html'), 'utf8')
+const MODAL_TWO_HTML = readFileSync(resolve(__dirname, '../fixtures/sections-two.html'), 'utf8')
 const STATE: StorageState = {
   savedAt: '2026-12-09T00:00:00.000Z',
   cookies: [{ name: 'auth', value: 'x', domain: 'dktt.vimaru.edu.vn', path: '/' }]
@@ -33,6 +34,7 @@ class FakeBrowser implements SectionsBrowser {
     if (this.failOpen && expression.includes('querySelectorAll')) {
       throw new Error('không thấy nút xem lớp')
     }
+    if (expression.includes('!!document.querySelector')) return false as unknown as T
     if (expression.includes('outerHTML')) return MODAL_HTML as unknown as T
     return true as unknown as T
   }
@@ -64,6 +66,43 @@ const cachedSection: Section = {
   blocks: [],
   components: [],
   full: false
+}
+
+
+class RaceBrowser extends FakeBrowser {
+  modalCode: string | null = null
+  requested = ''
+  staleChecks = 0
+  override async eval<T>(expression: string): Promise<T> {
+    if (expression.includes('blazored-modal-close')) {
+      this.modalCode = null
+      return true as unknown as T
+    }
+    if (expression.includes('!!document.querySelector')) {
+      return (this.modalCode !== null) as unknown as T
+    }
+    if (expression.includes('outerHTML')) {
+      return (this.modalCode === '17212' ? MODAL_TWO_HTML : MODAL_HTML) as unknown as T
+    }
+    if (expression.includes('const rows=Array.from')) {
+      const match = expression.match(/const code="([^"]+)"/)
+      if (match?.[1]) this.requested = match[1]
+      if (this.modalCode === null) {
+        this.modalCode = this.requested === '17212' ? '17209' : this.requested
+      }
+      return true as unknown as T
+    }
+    if (expression.includes('indexOf(')) {
+      if (this.modalCode === this.requested) return true as unknown as T
+      this.staleChecks += 1
+      if (this.staleChecks >= 2) {
+        this.modalCode = this.requested
+        return true as unknown as T
+      }
+      return false as unknown as T
+    }
+    return true as unknown as T
+  }
 }
 
 describe('UC-07 SectionsService', () => {
@@ -103,6 +142,16 @@ describe('UC-07 SectionsService', () => {
     expect(browser.restoreCalls).toBe(1)
     const reloaded = await cache.load()
     expect(reloaded?.sections['17209']).toHaveLength(1)
+  })
+
+  it('không đọc nhầm modal cũ khi mở môn kế tiếp', async () => {
+    await cache.save(cacheData())
+    const browser = new RaceBrowser()
+    const service = new SectionsService(cache, browser, new FakeStore(STATE))
+    const result = await service.loadForCourses(['17209', '17212'])
+    expect(result['17209']?.[0]?.id).toBe('N04')
+    expect(result['17212']?.[0]?.id).toBe('N09')
+    expect(result['17212']?.[0]?.blocks[0]?.room).toBe('999-Z9')
   })
 
   it('môn lỗi modal bị bỏ qua, không làm hỏng cả lượt', async () => {

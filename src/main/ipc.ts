@@ -21,6 +21,7 @@ import {
   getLoginService,
   getSectionsService,
   getSemesterService,
+  getSessionStore,
   getSettingsService
 } from './context'
 import { AUTOMATION_PARTITION } from './automation/electronDriver'
@@ -139,6 +140,13 @@ export function registerIpc(): void {
       const view = await getSemesterService().refresh()
       return { ok: true, view }
     } catch (error) {
+      if (error instanceof AutomationError && error.code === 'session') {
+        try {
+          await getSessionStore().clear()
+        } catch {
+          // không chặn thông báo lỗi
+        }
+      }
       let view: SemesterView = { cache: null, stale: false }
       try {
         view = await getSemesterService().getCached()

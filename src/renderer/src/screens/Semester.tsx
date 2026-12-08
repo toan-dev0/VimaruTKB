@@ -8,7 +8,11 @@ const STATUS_LABEL: Record<CourseStatus, string> = {
   open: 'Chưa học'
 }
 
-export default function Semester(): React.JSX.Element {
+export interface SemesterProps {
+  onReauth?: () => void
+}
+
+export default function Semester({ onReauth }: SemesterProps): React.JSX.Element {
   const [view, setView] = useState<SemesterView>({ cache: null, stale: false })
   const [selected, setSelected] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -64,9 +68,14 @@ export default function Semester(): React.JSX.Element {
       </div>
 
       {error && (
-        <p className="notice error" role="alert">
-          {error}
-        </p>
+        <div className="notice error" role="alert">
+          <p>{error}</p>
+          {onReauth && /phiên đăng nhập/i.test(error) && (
+            <button type="button" onClick={onReauth}>
+              Đăng nhập lại
+            </button>
+          )}
+        </div>
       )}
 
       {view.stale && view.cache && (

@@ -2,7 +2,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { StorageState } from './types'
 
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
 
 interface SessionFile {
   schemaVersion: number

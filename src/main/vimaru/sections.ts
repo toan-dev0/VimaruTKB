@@ -227,8 +227,11 @@ export async function openCourseModal(
     return true;
   })()`
   try {
+    // Đóng modal cũ (nếu còn) trước khi mở môn mới.
+    await closeCourseModal(session)
     await session.eval<boolean>(script)
     await session.waitFor(COURSE_MODAL_SELECTOR)
+    await waitForModalCourse(session, courseCode)
   } catch (error) {
     throw new AutomationError(
       'structure',
@@ -259,13 +262,65 @@ export async function loadSections(
 
 export const CLOSE_MODAL_SCRIPT = `(function(){const b=document.querySelector('.blazored-modal-close, .modal.show .close, [data-dismiss="modal"]');if(b){b.click();return true}return false})()`
 
-/** Đóng modal danh sách lớp (chỉ đóng cửa sổ xem, không thao tác ghi). */
+export const MODAL_PRESENT_SCRIPT =
+  '(function(){return !!document.querySelector(' +
+  JSON.stringify(MODAL_ROOT_SELECTOR) +
+  ')})()'
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** Chờ modal cũ biến mất hẳn để không đọc nhầm nội dung môn trước. */
+async function waitForModalClosed(
+  session: Pick<BrowserSession, 'eval'>,
+  timeoutMs = 4000
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const present = await session.eval<boolean>(MODAL_PRESENT_SCRIPT).catch(() => false)
+    if (!present) return
+    await sleep(120)
+  }
+}
+
+/** Đóng modal danh sách lớp (chỉ đóng cửa sổ xem, không thao tác ghi) và chờ đóng hẳn. */
 export async function closeCourseModal(
   session: Pick<BrowserSession, 'eval'>
 ): Promise<void> {
   try {
     await session.eval<boolean>(CLOSE_MODAL_SCRIPT)
   } catch {
-    // Không đóng được cũng không sao; lần mở sau sẽ thay modal hiện tại.
+    // Không đóng được cũng không sao; vòng chờ bên dưới sẽ xử lý.
   }
+  await waitForModalClosed(session)
+}
+
+function modalCourseScript(courseCode: string): string {
+  return (
+    '(function(){const m=document.querySelector(' +
+    JSON.stringify(MODAL_ROOT_SELECTOR) +
+    ');if(!m)return false;return ((m.innerText||m.textContent||"").indexOf(' +
+    JSON.stringify(courseCode) +
+    ')>=0)})()'
+  )
+}
+
+/** Chờ modal hiện tại đúng là của môn cần xem (tránh đọc modal cũ). */
+async function waitForModalCourse(
+  session: SectionsReadSession,
+  courseCode: string,
+  timeoutMs = 6000
+): Promise<void> {
+  const script = modalCourseScript(courseCode)
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const matches = await session.eval<boolean>(script).catch(() => false)
+    if (matches) return
+    await sleep(150)
+  }
+  throw new AutomationError(
+    'structure',
+    `Modal danh sách lớp không khớp môn ${courseCode}. Không đọc dữ liệu để tránh nhầm lịch.`
+  )
 }

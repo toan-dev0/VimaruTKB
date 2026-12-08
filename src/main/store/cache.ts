@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { join } from 'node:path'
 import type { CacheEnvelope, Section, SemesterCache } from '@shared/types'
 
-export const CACHE_SCHEMA_VERSION = 1
+export const CACHE_SCHEMA_VERSION = 2
 export const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000
 
 function isSemesterCache(value: unknown): value is SemesterCache {

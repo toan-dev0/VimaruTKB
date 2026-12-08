@@ -72,23 +72,28 @@ class ElectronPage implements AutomationPage {
       path: cookie.path ?? '/',
       secure: cookie.secure,
       httpOnly: cookie.httpOnly,
-      expirationDate: cookie.expirationDate
+      expirationDate: cookie.expirationDate,
+      sameSite: cookie.sameSite
     }))
   }
 
   async setCookies(cookies: StoredCookie[]): Promise<void> {
     for (const cookie of cookies) {
-      const domain = cookie.domain.replace(/^\./, '')
-      await this.win.webContents.session.cookies.set({
-        url: `https://${domain}${cookie.path}`,
+      const host = cookie.domain.replace(/^\./, '')
+      // Cookie host-only (domain không có dấu chấm đầu) phải bỏ `domain`;
+      // cookie domain (bắt đầu bằng '.') mới truyền domain để giữ đúng phạm vi.
+      const details = {
+        url: `https://${host}${cookie.path}`,
         name: cookie.name,
         value: cookie.value,
-        domain: cookie.domain,
         path: cookie.path,
         secure: cookie.secure,
         httpOnly: cookie.httpOnly,
-        expirationDate: cookie.expirationDate
-      })
+        expirationDate: cookie.expirationDate,
+        sameSite: cookie.sameSite
+      } as Parameters<typeof this.win.webContents.session.cookies.set>[0]
+      if (cookie.domain.startsWith('.')) details.domain = cookie.domain
+      await this.win.webContents.session.cookies.set(details)
     }
   }
 

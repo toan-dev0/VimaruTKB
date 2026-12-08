@@ -91,7 +91,7 @@ export default function App(): React.JSX.Element {
       <main className="app-main">
         {loggedIn ? (
           tab === 'semester' ? (
-            <Semester />
+            <Semester onReauth={() => setLoggedIn(false)} />
           ) : tab === 'select' ? (
             <SelectCourses selected={selectedCourses} onChange={setSelectedCourses} />
           ) : tab === 'planner' ? (

@@ -12,6 +12,7 @@ export interface BrowserSessionOptions {
 const defaultSleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms))
 
+
 /**
  * Lớp automation READ-ONLY (QĐ-06):
  * - Chỉ mở trang ẩn, chờ theo selector (không dùng networkidle vì Blazor giữ WebSocket).
