@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
 import Login from './screens/Login'
 import Semester from './screens/Semester'
+import SelectCourses from './screens/SelectCourses'
 import Planner from './screens/Planner'
+import { defaultSelectedCodes } from './selection'
 
-type Tab = 'semester' | 'planner'
+type Tab = 'semester' | 'select' | 'planner'
 
 export default function App(): React.JSX.Element {
   const [version, setVersion] = useState('0.1.0')
   const [loggedIn, setLoggedIn] = useState(false)
   const [tab, setTab] = useState<Tab>('semester')
+  const [selectedCourses, setSelectedCourses] = useState<string[]>([])
 
   useEffect(() => {
     window.api
@@ -22,6 +25,23 @@ export default function App(): React.JSX.Element {
       })
       .catch(() => undefined)
   }, [])
+
+  useEffect(() => {
+    if (!loggedIn) return
+    let alive = true
+    window.api
+      ?.getSemester()
+      .then((view) => {
+        if (!alive || !view.cache) return
+        setSelectedCourses((prev) =>
+          prev.length > 0 ? prev : defaultSelectedCodes(view.cache?.semesters ?? [])
+        )
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [loggedIn])
 
   return (
     <div className="app-shell">
@@ -40,6 +60,13 @@ export default function App(): React.JSX.Element {
           </button>
           <button
             type="button"
+            className={tab === 'select' ? 'active' : ''}
+            onClick={() => setTab('select')}
+          >
+            Chọn môn
+          </button>
+          <button
+            type="button"
             className={tab === 'planner' ? 'active' : ''}
             onClick={() => setTab('planner')}
           >
@@ -48,7 +75,17 @@ export default function App(): React.JSX.Element {
         </nav>
       )}
       <main className="app-main">
-        {loggedIn ? tab === 'semester' ? <Semester /> : <Planner /> : <Login onSuccess={() => setLoggedIn(true)} />}
+        {loggedIn ? (
+          tab === 'semester' ? (
+            <Semester />
+          ) : tab === 'select' ? (
+            <SelectCourses selected={selectedCourses} onChange={setSelectedCourses} />
+          ) : (
+            <Planner selectedCourses={selectedCourses} />
+          )
+        ) : (
+          <Login onSuccess={() => setLoggedIn(true)} />
+        )}
       </main>
     </div>
   )

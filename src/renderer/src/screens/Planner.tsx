@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
 import type { Block } from '@shared/types'
 
-export default function Planner(): React.JSX.Element {
+export interface PlannerProps {
+  selectedCourses?: string[]
+}
+
+export default function Planner({ selectedCourses = [] }: PlannerProps): React.JSX.Element {
   const [blocked, setBlocked] = useState<Block[]>([])
 
   useEffect(() => {
@@ -40,6 +44,7 @@ export default function Planner(): React.JSX.Element {
     <section className="card wide" aria-labelledby="planner-title">
       <div className="section-head">
         <h2 id="planner-title">Lập thời khóa biểu</h2>
+        <span className="muted">Đã chọn {selectedCourses.length} môn</span>
         <button type="button" onClick={clearAll}>
           Bỏ chọn tất cả
         </button>
