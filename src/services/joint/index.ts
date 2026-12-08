@@ -55,11 +55,11 @@ export interface JointResult {
 }
 
 const DEFAULTS = {
-  maxCandidatesPerUser: 80,
+  maxCandidatesPerUser: 100,
   restarts: 12,
   sweeps: 6,
   seed: 20261209,
-  solverMaxSolutions: 24,
+  solverMaxSolutions: 36,
   solverTimeMs: 260,
   generationBudgetMs: 9000,
   totalBudgetMs: 15000
@@ -139,7 +139,7 @@ function generateCandidates(
       const forced = solve({
         ...baseInput,
         fixed: { [course]: key },
-        maxSolutions: 3,
+        maxSolutions: 4,
         timeLimitMs: Math.min(220, options.solverTimeMs)
       })
       for (const solution of forced.solutions) {
