@@ -1,0 +1,81 @@
+# VIMARU TKB
+
+App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ liệu từ `dktt.vimaru.edu.vn` để **dựng và gợi ý thời khóa biểu** đăng ký học phần. Người dùng tự đăng ký thủ công trên web. **Không backend, không cloud, dữ liệu không gửi đi đâu.**
+
+## Tính năng
+
+1. Đăng nhập Vimaru (read-only), lưu phiên bằng cookie; mật khẩu chỉ trong RAM.
+2. Tải chương trình đào tạo theo học kỳ (mã môn, tên, tín chỉ, trạng thái Đã đạt / Không đủ ĐK / trống).
+3. Tải chi tiết lớp học phần (Nxx, Nxx.THn, lịch, phòng, giảng viên, sĩ số); nhận diện bundle Lý thuyết + TH và lớp 2 buổi/tuần.
+4. Lưới thời khóa biểu Thứ 2–7 × tiết 1–10, tích ô bận/nghỉ (lưu cục bộ).
+5. Chọn môn cần đăng ký (mặc định môn bắt buộc; thể thao chọn đúng 1).
+6. Tự tạo thời khóa biểu hợp lệ bằng bộ giải CSP thuần TypeScript; nút **Tạo cái khác**.
+7. Hiển thị kết quả dạng tuần + danh sách lớp (phòng, GV); xuất phiếu CSV/text, `.ics`, ảnh PNG.
+8. Mở thẳng trang `registration/{regId}/courses` bằng trình duyệt mặc định để người dùng tự đăng ký.
+9. Cài đặt nhớ đăng nhập (OS keyring) và xoá dữ liệu cục bộ.
+
+> App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
+
+## Yêu cầu
+
+- **Người dùng bản đóng gói:** Windows 10+ hoặc Linux (AppImage/deb). Không cần cài Node.js/Electron.
+- **Phát triển:** Node.js **20+** (đã kiểm tra với Node 24) và npm.
+- Kết nối tới `dktt.vimaru.edu.vn` khi đăng nhập/tải dữ liệu.
+
+## Phát triển
+
+```bash
+npm install
+npm run dev            # chạy app (electron-vite, hot reload)
+npm run typecheck      # tsc --noEmit cho main/preload/renderer
+npm run lint           # eslint
+npm test               # unit + component (vitest)
+npm run test:e2e       # E2E read-only với fixture (playwright)
+npm run build          # build production vào out/
+```
+
+## Đóng gói & phát hành
+
+```bash
+npm run dist:linux     # AppImage + deb  -> dist/
+npm run dist:win       # NSIS + portable (chạy trên Windows)
+```
+
+- **Build mỗi nền tảng trên đúng OS.** Build Windows trên Linux cần Wine; khuyến nghị chạy `dist:win` trên Windows.
+- Gói chỉ chứa `out/**` và `package.json` (không kèm devDependencies, docs, tests).
+- Cấu hình tại [`electron-builder.yml`](electron-builder.yml); icon tại `build/icon.png`.
+- Kết quả: `dist/VIMARU TKB-<version>-x86_64.AppImage`, `dist/VIMARU TKB-<version>-amd64.deb`, và trên Windows `setup.exe` / `portable.exe`.
+
+### Smoke test trên máy sạch
+
+1. Cài/chạy gói vừa build (không cài Node/Electron).
+2. Mở app → đăng nhập → tab **Dữ liệu kỳ** → **Tải dữ liệu**.
+3. Tab **Chọn môn** → chọn môn; tab **Lập thời khóa biểu** → tích ô bận → **Tạo thời khóa biểu**.
+4. Xuất phiếu CSV, `.ics`, ảnh; bấm **Mở trang đăng ký**.
+
+## Dữ liệu & bảo mật
+
+- Dữ liệu lưu trong `app.getPath('userData')/data` dạng JSON có `schemaVersion` + thời điểm tải; đọc được offline và đánh dấu `stale` sau 6 giờ.
+- Mật khẩu **không** ghi ra đĩa/log. Chỉ khi bật **Nhớ đăng nhập** và OS keyring khả dụng, mật khẩu mới được mã hoá qua Electron `safeStorage` (Windows Credential Manager / Linux Secret Service). Keyring không khả dụng: chỉ lưu phiên cookie.
+- Traffic chỉ tới `dktt.vimaru.edu.vn`; không telemetry.
+- **Xoá dữ liệu cục bộ** trong tab Cài đặt xoá cache, phiên, ô bận, cài đặt và mật khẩu đã lưu.
+
+## Kiến trúc
+
+```
+src/main        tiến trình chính: automation read-only, auth, store, export, IPC
+src/preload     cầu IPC tối thiểu (contextIsolation=true, nodeIntegration=false)
+src/renderer    React UI (screens/components)
+src/shared      kiểu dữ liệu, tiện ích thời gian, nhóm môn
+src/services    bộ giải CSP thuần TypeScript
+tests/unit      parser, cache, solver, service
+tests/ui        component/luồng màn hình (vitest + testing-library)
+tests/e2e       E2E với fixture, chặn mạng thật
+docs/           đặc tả, quy tắc đã chốt, workflow, checklist
+```
+
+## Tài liệu
+
+- [`docs/QUY_TAC_DA_CHOT.md`](docs/QUY_TAC_DA_CHOT.md) — quyết định đã chốt (ưu tiên cao nhất).
+- [`docs/WORKFLOW.md`](docs/WORKFLOW.md) — quy trình làm việc.
+- [`docs/spec/README.md`](docs/spec/README.md) — bảng 21 task.
