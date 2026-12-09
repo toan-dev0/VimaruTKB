@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
-import { ResultActions, ResultDetails } from '../components/ResultView'
+import { AlternativesPanel, ResultActions, ResultDetails } from '../components/ResultView'
 import PlanGallery from '../components/PlanGallery'
-import { solutionLayoutKey } from '@services/solver'
 import type { Block, TeacherPreferences } from '@shared/types'
 import { getTeacherPreference, toggleTeacherState } from '@shared/teacherPrefs'
-import type { SolveResult } from '@services/solver'
-
-const MAX_GALLERY_PLANS = 48
+import type { SectionChoice, SolveResult } from '@services/solver'
 
 export interface PlannerProps {
   selectedCourses?: string[]
@@ -31,6 +28,9 @@ export default function Planner({
   const [teacherBusy, setTeacherBusy] = useState(false)
   const [teacherLoaded, setTeacherLoaded] = useState(false)
   const [teacherError, setTeacherError] = useState<string | null>(null)
+  const [alternatives, setAlternatives] = useState<Record<string, SectionChoice[]>>({})
+  const [alternativesBusy, setAlternativesBusy] = useState(false)
+  const [alternativesError, setAlternativesError] = useState<string | null>(null)
   const [imageNotice, setImageNotice] = useState<string | null>(null)
   const gridRef = useRef<HTMLDivElement | null>(null)
 
@@ -148,38 +148,32 @@ export default function Planner({
     }
   }
 
-  async function requestPlan(excludeLayouts: string[], keepOnEmpty: boolean): Promise<boolean> {
+  async function requestPlan(): Promise<boolean> {
     setBusy(true)
     setError(null)
     try {
       const response = await window.api.runSolver({
         courses: selectedCourses,
         blocked,
-        exclude: [],
-        excludeLayoutKeys: excludeLayouts,
         distinctLayouts: true,
         teacherPreferences: teacherPrefs
       })
       const nextResult = response.result
       if (!response.ok || !nextResult) {
         setError(response.message ?? 'Không tạo được thời khóa biểu.')
-        if (!keepOnEmpty) setResult(null)
+        setResult(null)
         return false
       }
       if (nextResult.solutions.length === 0) {
-        setError(nextResult.reason ?? 'Không còn phương án thời khóa biểu khác.')
-        if (!keepOnEmpty) setResult(nextResult)
+        setError(nextResult.reason ?? 'Không tìm được thời khóa biểu hợp lệ.')
+        setResult(nextResult)
         return false
       }
-      setResult((previous) =>
-        keepOnEmpty && previous
-          ? { ...nextResult, solutions: [...previous.solutions, ...nextResult.solutions] }
-          : nextResult
-      )
+      setResult(nextResult)
       return true
     } catch {
       setError('Không kết nối được với ứng dụng để tạo thời khóa biểu.')
-      if (!keepOnEmpty) setResult(null)
+      setResult(null)
       return false
     } finally {
       setBusy(false)
@@ -192,7 +186,7 @@ export default function Planner({
       return
     }
     setSelectedIndex(0)
-    const created = await requestPlan([], false)
+    const created = await requestPlan()
     if (!created) return
     try {
       const donate = await window.api.recordDonationGeneration()
@@ -202,18 +196,77 @@ export default function Planner({
     }
   }
 
-  async function generateAnother(): Promise<void> {
-    if (result && result.solutions.length >= MAX_GALLERY_PLANS) {
-      setError('Đã hiển thị tối đa 48 khung giờ khác nhau. Hãy chọn một phương án phù hợp.')
+  const solution = result?.solutions[selectedIndex] ?? result?.solutions[0] ?? null
+  const blockedSignature = JSON.stringify(blocked)
+  const teacherSignature = JSON.stringify(teacherPrefs)
+  const selectedCoursesRef = useRef(selectedCourses)
+  const blockedRef = useRef(blocked)
+  const teacherPrefsRef = useRef(teacherPrefs)
+  selectedCoursesRef.current = selectedCourses
+  blockedRef.current = blocked
+  teacherPrefsRef.current = teacherPrefs
+
+  useEffect(() => {
+    if (!solution) {
+      setAlternatives({})
+      setAlternativesError(null)
       return
     }
-    const shown = result?.solutions.map((item) => solutionLayoutKey(item)) ?? []
-    const previousLength = result?.solutions.length ?? 0
-    const created = await requestPlan(shown, true)
-    if (created) setSelectedIndex(previousLength)
-  }
+    let alive = true
+    setAlternativesBusy(true)
+    setAlternativesError(null)
+    window.api
+      .getSectionAlternatives({
+        courses: selectedCoursesRef.current,
+        blocked: blockedRef.current,
+        teacherPreferences: teacherPrefsRef.current,
+        assignments: solution.assignments.map((assignment) => ({
+          courseCode: assignment.courseCode,
+          sectionId: assignment.sectionId,
+          cohort: assignment.cohort
+        }))
+      })
+      .then((response) => {
+        if (!alive) return
+        if (!response.ok) {
+          setAlternatives({})
+          setAlternativesError(response.message ?? 'Không tải được các lớp thay thế.')
+          return
+        }
+        setAlternatives(response.options)
+      })
+      .catch(() => {
+        if (alive) setAlternativesError('Không tải được các lớp thay thế.')
+      })
+      .finally(() => {
+        if (alive) setAlternativesBusy(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [solution, selectedKey, blockedSignature, teacherSignature])
 
-  const solution = result?.solutions[selectedIndex] ?? result?.solutions[0] ?? null
+  function chooseAlternative(courseCode: string, choice: SectionChoice): void {
+    setResult((previous) => {
+      if (!previous) return previous
+      const current = previous.solutions[selectedIndex]
+      if (!current) return previous
+      const assignments = current.assignments.map((assignment) =>
+        assignment.courseCode === courseCode
+          ? {
+              ...assignment,
+              sectionId: choice.sectionId,
+              cohort: choice.cohort,
+              section: choice.section,
+              blocks: choice.blocks
+            }
+          : assignment
+      )
+      const solutions = [...previous.solutions]
+      solutions[selectedIndex] = { ...current, assignments }
+      return { ...previous, solutions }
+    })
+  }
 
   return (
     <section className="card wide" aria-labelledby="planner-title">
@@ -232,7 +285,10 @@ export default function Planner({
         <ol>
           <li>Nhấn vào ô (thứ/tiết) để đánh dấu thời gian bận hoặc không muốn học.</li>
           <li>Chọn giảng viên mong muốn/không mong muốn nếu có yêu cầu.</li>
-          <li>Nhấn “Tạo thời khóa biểu”. Có thể bấm “Tạo phương án khác” nếu chưa hài lòng.</li>
+          <li>
+            Nhấn “Tạo thời khóa biểu”. Ứng dụng sinh tất cả khung giờ; chọn khung giờ khác bên dưới
+            nếu chưa hài lòng.
+          </li>
         </ol>
       </div>
       <p className="muted small">
@@ -309,11 +365,6 @@ export default function Planner({
         <button type="button" onClick={generate} disabled={busy}>
           {busy ? 'Đang tạo…' : 'Tạo thời khóa biểu'}
         </button>
-        {solution && (
-          <button type="button" onClick={generateAnother} disabled={busy}>
-            Tạo phương án khác
-          </button>
-        )}
         <button
           type="button"
           onClick={() => void exportImage()}
@@ -374,6 +425,17 @@ export default function Planner({
           />
         )}
       </div>
+
+      {solution && (
+        <AlternativesPanel
+          solution={solution}
+          courseNames={courseNames}
+          alternatives={alternatives}
+          busy={alternativesBusy}
+          error={alternativesError}
+          onChoose={chooseAlternative}
+        />
+      )}
 
       {solution && <ResultActions solution={solution} allowRegistration={Boolean(regId)} />}
     </section>

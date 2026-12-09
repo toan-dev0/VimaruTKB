@@ -15,6 +15,8 @@ import {
   type SemesterView,
   type SolvePayload,
   type SolveResponse,
+  type AlternativesPayload,
+  type AlternativesResponse,
   type ReceiptPayload,
   type IcsPayload,
   type CaptureRect,
@@ -53,7 +55,7 @@ import { sanitizeTeacherPreferences } from '@shared/teacherPrefs'
 import { checkForUpdates, getUpdateStatus, installUpdate } from './updater'
 import type { Block, CourseStatus } from '@shared/types'
 import { groupOf, SPORTS_GROUP } from '@shared/courseGroups'
-import { solve } from '@services/solver'
+import { sectionAlternatives, sectionVariants, solve } from '@services/solver'
 import { buildReceipt, sanitizeReceiptBlocks, type ReceiptAssignment } from './export/receipt'
 import { buildIcs } from './export/ics'
 import { buildCoursesUrl } from './vimaru/curriculum'
@@ -237,7 +239,8 @@ export function registerIpc(): void {
         exclude,
         excludeLayoutKeys,
         distinctLayouts: candidate.distinctLayouts === true,
-        maxSolutions: candidate.distinctLayouts === true ? 12 : undefined,
+        maxSolutions: candidate.distinctLayouts === true ? 5000 : undefined,
+        timeLimitMs: candidate.distinctLayouts === true ? 2500 : undefined,
         teacherPreferences: sanitizeTeacherPreferences(
           candidate.teacherPreferences,
           new Set(courses)
@@ -608,5 +611,85 @@ export function registerIpc(): void {
   ipcMain.handle(IpcChannels.updateInstall, async (): Promise<void> => {
     installUpdate()
   })
+
+
+  ipcMain.handle(
+    IpcChannels.solveAlternatives,
+    async (_event, payload: unknown): Promise<AlternativesResponse> => {
+      if (!payload || typeof payload !== 'object') {
+        return { ok: false, options: {}, message: 'Dữ liệu không hợp lệ.' }
+      }
+      const candidate = payload as Partial<AlternativesPayload>
+      if (
+        !Array.isArray(candidate.courses) ||
+        !Array.isArray(candidate.assignments) ||
+        candidate.courses.some((code) => typeof code !== 'string')
+      ) {
+        return { ok: false, options: {}, message: 'Dữ liệu lớp không hợp lệ.' }
+      }
+
+      try {
+        const courses = [...new Set(candidate.courses)].filter((code) => /^[A-Za-z0-9._-]{2,20}$/.test(code))
+        const cache = await getCurriculumCache().load()
+        if (!cache) return { ok: false, options: {}, message: 'Chưa có dữ liệu học kỳ.' }
+        const allCourses = cache.semesters.flatMap((semester) => semester.courses)
+        const status: Record<string, CourseStatus> = {}
+        const sportCourses: string[] = []
+        for (const course of allCourses) {
+          status[course.code] = course.status
+          if (groupOf(course) === SPORTS_GROUP) sportCourses.push(course.code)
+        }
+        const sections = await getAccountManager().loadSectionsForCurrent(courses)
+        const chosen = candidate.assignments.map((ref) => {
+          if (
+            !ref ||
+            typeof ref.courseCode !== 'string' ||
+            typeof ref.sectionId !== 'string' ||
+            !/^[A-Z]\d{2,4}$/i.test(ref.sectionId)
+          ) {
+            throw new AutomationError('structure', 'Lớp đã chọn không hợp lệ.')
+          }
+          const section = (sections[ref.courseCode] ?? []).find(
+            (item) => item.id === ref.sectionId
+          )
+          if (!section) {
+            throw new AutomationError('structure', 'Không tìm thấy lớp đã chọn.')
+          }
+          const cohort = typeof ref.cohort === 'string' ? ref.cohort : undefined
+          const variant = sectionVariants(section).find(
+            (item) => item.sectionId === ref.sectionId && item.cohort === cohort
+          )
+          if (!variant) {
+            throw new AutomationError('structure', 'Không tìm thấy biến thể lớp đã chọn.')
+          }
+          return {
+            courseCode: ref.courseCode,
+            sectionId: ref.sectionId,
+            cohort,
+            section,
+            blocks: variant.blocks
+          }
+        })
+
+        const options = sectionAlternatives(
+          {
+            courses,
+            sections,
+            blocked: sanitizeBlocked(candidate.blocked),
+            status,
+            sportCourses: [...new Set(sportCourses)],
+            teacherPreferences: sanitizeTeacherPreferences(
+              candidate.teacherPreferences,
+              new Set(courses)
+            )
+          },
+          chosen
+        )
+        return { ok: true, options }
+      } catch (error) {
+        return { ok: false, options: {}, message: describeError(error) }
+      }
+    }
+  )
 
 }

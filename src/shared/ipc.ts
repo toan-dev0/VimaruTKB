@@ -1,5 +1,5 @@
 import type { Block, SemesterCache, SemesterCourses, TeacherPreferences } from './types'
-import type { SolveResult } from '../services/solver'
+import type { SectionChoice, SolveResult } from '../services/solver'
 import type { JointPlan } from '../services/joint'
 
 export const IpcChannels = {
@@ -12,6 +12,7 @@ export const IpcChannels = {
   blockedGet: 'blocked:get',
   blockedSave: 'blocked:save',
   solveRun: 'solve:run',
+  solveAlternatives: 'solve:alternatives',
   registrationOpen: 'registration:open',
   receiptExport: 'receipt:export',
   icsExport: 'ics:export',
@@ -76,6 +77,25 @@ export interface SolvePayload {
 export interface SolveResponse {
   ok: boolean
   result?: SolveResult
+  message?: string
+}
+
+export interface AssignmentRef {
+  courseCode: string
+  sectionId: string
+  cohort?: string
+}
+
+export interface AlternativesPayload {
+  courses: string[]
+  blocked: Block[]
+  teacherPreferences?: TeacherPreferences
+  assignments: AssignmentRef[]
+}
+
+export interface AlternativesResponse {
+  ok: boolean
+  options: Record<string, SectionChoice[]>
   message?: string
 }
 
@@ -224,6 +244,7 @@ export interface AppApi {
   getBlocked: () => Promise<Block[]>
   saveBlocked: (cells: Block[]) => Promise<boolean>
   runSolver: (payload: SolvePayload) => Promise<SolveResponse>
+  getSectionAlternatives: (payload: AlternativesPayload) => Promise<AlternativesResponse>
   openRegistration: () => Promise<{ ok: boolean; message?: string }>
   exportReceipt: (payload: ReceiptPayload) => Promise<ExportResult>
   exportIcs: (payload: IcsPayload) => Promise<ExportResult>

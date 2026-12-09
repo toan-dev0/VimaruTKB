@@ -36,6 +36,7 @@ function setApi(runSolver: AppApi['runSolver']): void {
     getBlocked: vi.fn(async () => []),
     saveBlocked: vi.fn(async () => true),
     runSolver,
+    getSectionAlternatives: vi.fn(async () => ({ ok: true, options: {} })),
     openRegistration: vi.fn(async () => ({ ok: true })),
     exportReceipt: vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' })),
     exportIcs: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.ics' })),
@@ -200,10 +201,6 @@ describe('UC-07 tạo thời khóa biểu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
     await waitFor(() => expect(recordDonationGeneration).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(onDonationPrompt).toHaveBeenCalledTimes(1))
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo phương án khác' }))
-    await waitFor(() => expect(runSolver).toHaveBeenCalledTimes(2))
-    expect(recordDonationGeneration).toHaveBeenCalledTimes(1)
   })
 
   it('không đếm khi vô nghiệm', async () => {
@@ -228,6 +225,50 @@ describe('UC-07 tạo thời khóa biểu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
     await screen.findByRole('alert')
     expect(recordDonationGeneration).not.toHaveBeenCalled()
+  })
+
+  it('hiển thị lớp khác cùng khung giờ và cho đổi lớp', async () => {
+    const runSolver = vi.fn(async () => ({
+      ok: true,
+      result: { solutions: [solution], exhausted: true }
+    }))
+    setApi(runSolver)
+    const alternativeSection: Section = {
+      ...section,
+      id: 'N05',
+      name: 'N05',
+      teacher: 'Giảng viên B'
+    }
+    ;(window as unknown as { api: AppApi }).api.getSectionAlternatives = vi.fn(async () => ({
+      ok: true,
+      options: {
+        '17209': [
+          {
+            courseCode: '17209',
+            sectionId: 'N04',
+            cohort: 'TH1',
+            section,
+            blocks,
+            teacher: 'Nguyễn Vương Thịnh'
+          },
+          {
+            courseCode: '17209',
+            sectionId: 'N05',
+            cohort: 'TH1',
+            section: alternativeSection,
+            blocks,
+            teacher: 'Giảng viên B'
+          }
+        ]
+      }
+    }))
+    render(<Planner selectedCourses={['17209']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
+    expect(await screen.findByText('Đổi lớp cùng khung giờ')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /N05/ }))
+    await waitFor(() =>
+      expect(document.querySelector('table.result-table')?.textContent).toContain('N05.TH1')
+    )
   })
 
   it('nhắc chọn môn khi chưa chọn môn nào', async () => {

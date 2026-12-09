@@ -5,6 +5,7 @@ import {
   type LoginCredentials,
   type LoginResult,
   type SolvePayload,
+  type AlternativesPayload,
   type ReceiptPayload,
   type IcsPayload,
   type CaptureRect,
@@ -24,6 +25,8 @@ const api: AppApi = {
   getBlocked: () => ipcRenderer.invoke(IpcChannels.blockedGet),
   saveBlocked: (cells: Block[]) => ipcRenderer.invoke(IpcChannels.blockedSave, cells),
   runSolver: (payload: SolvePayload) => ipcRenderer.invoke(IpcChannels.solveRun, payload),
+  getSectionAlternatives: (payload: AlternativesPayload) =>
+    ipcRenderer.invoke(IpcChannels.solveAlternatives, payload),
   openRegistration: () => ipcRenderer.invoke(IpcChannels.registrationOpen),
   exportReceipt: (payload: ReceiptPayload) =>
     ipcRenderer.invoke(IpcChannels.receiptExport, payload),

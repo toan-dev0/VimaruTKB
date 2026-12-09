@@ -16,6 +16,7 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     getBlocked: vi.fn(async () => []),
     saveBlocked: vi.fn(async () => true),
     runSolver: vi.fn(async () => ({ ok: true, result: { solutions: [], exhausted: true } })),
+    getSectionAlternatives: vi.fn(async () => ({ ok: true, options: {} })),
     openRegistration: vi.fn(async () => ({ ok: true })),
     exportReceipt: vi.fn(async () => ({ ok: true })),
     exportIcs: vi.fn(async () => ({ ok: true })),

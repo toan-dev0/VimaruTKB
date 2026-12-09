@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildingOfRoom,
+  sectionAlternatives,
   sectionVariants,
   solutionLayoutKey,
   solve,
@@ -352,6 +353,45 @@ describe('T-06 solver ràng buộc cứng', () => {
     expect(result.solutions[0]?.assignments.find((a) => a.courseCode === 'S')?.sectionId).toBe(
       'N02'
     )
+  })
+
+  it('liệt kê các lớp khác cùng khung giờ để đổi lớp', () => {
+    const sections = {
+      A: [
+        section('N01', 'A', [blk(2, [1], '312-A4')], { teacher: 'GV A' }),
+        section('N02', 'A', [blk(2, [1], '312-A4')], { teacher: 'GV B' }),
+        section('N03', 'A', [blk(3, [1], '312-A4')], { teacher: 'GV C' })
+      ]
+    }
+    const chosen = {
+      courseCode: 'A',
+      sectionId: 'N01',
+      section: sections.A[0]!,
+      blocks: [blk(2, [1], '312-A4')]
+    }
+    const options = sectionAlternatives({ courses: ['A'], sections }, [chosen])
+    expect(options.A?.map((item) => item.sectionId)).toEqual(['N01', 'N02'])
+    expect(options.A?.some((item) => item.sectionId === 'N03')).toBe(false)
+  })
+
+  it('không gợi ý lớp khác giờ hoặc bị ô bận chặn', () => {
+    const sections = {
+      A: [
+        section('N01', 'A', [blk(2, [1], '312-A4')]),
+        section('N02', 'A', [blk(2, [1], '312-A4')]),
+        section('N03', 'A', [blk(2, [2], '312-A4')])
+      ]
+    }
+    const chosen = {
+      courseCode: 'A',
+      sectionId: 'N01',
+      section: sections.A[0]!,
+      blocks: [blk(2, [1], '312-A4')]
+    }
+    const options = sectionAlternatives({ courses: ['A'], sections, blocked: [blk(2, [1])] }, [
+      chosen
+    ])
+    expect(options.A).toEqual([])
   })
 
   it('chỉ cho tối đa một buổi thể chất trong cùng buổi', () => {

@@ -846,3 +846,62 @@ button:disabled {
   font-size: 11px;
   opacity: 0.8;
 }
+
+.plan-gallery-pager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.alternatives-panel {
+  border-top: 1px solid #e2e7ee;
+  margin-top: 14px;
+  padding-top: 10px;
+}
+
+.alternatives-panel h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.alternative-course {
+  margin-top: 10px;
+}
+
+.alternative-title {
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.alternative-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.alternative-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: #fff;
+  color: #1c2330;
+  border: 1px solid #d4dae4;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  text-align: left;
+}
+
+.alternative-option span {
+  color: #5a6577;
+  font-size: 11px;
+}
+
+.alternative-option.selected {
+  border-color: #14306a;
+  box-shadow: 0 0 0 2px rgba(20, 48, 106, 0.2);
+  background: #eef4ff;
+}

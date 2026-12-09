@@ -126,7 +126,8 @@ export function registerFixtureIpc(): void {
       exclude: payload.exclude ?? [],
       excludeLayoutKeys: payload.excludeLayoutKeys ?? [],
       distinctLayouts: payload.distinctLayouts === true,
-      maxSolutions: payload.distinctLayouts === true ? 12 : undefined,
+      maxSolutions: payload.distinctLayouts === true ? 5000 : undefined,
+      timeLimitMs: payload.distinctLayouts === true ? 2500 : undefined,
       teacherPreferences: sanitizeTeacherPreferences(
         payload.teacherPreferences,
         new Set(payload.courses)
@@ -283,6 +284,7 @@ export function registerFixtureIpc(): void {
     return donateView()
   })
 
+  ipcMain.handle(IpcChannels.solveAlternatives, async () => ({ ok: true, options: {} }))
   ipcMain.handle(IpcChannels.updateGet, async () => ({ state: 'latest' }))
   ipcMain.handle(IpcChannels.updateCheck, async () => ({ state: 'latest' }))
   ipcMain.handle(IpcChannels.updateInstall, async () => undefined)

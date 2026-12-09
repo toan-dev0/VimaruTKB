@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { overlaps, overlapsAny } from '@shared/time'
 import type { Block } from '@shared/types'
-import type { Solution } from '@services/solver'
+import type { SectionChoice, Solution } from '@services/solver'
 import TimetableGrid from './TimetableGrid'
 
 export interface ResultDetailsProps {
@@ -207,6 +207,81 @@ export function ResultActions({
         </p>
       )}
     </div>
+  )
+}
+
+
+export interface AlternativesPanelProps {
+  solution: Solution
+  courseNames?: Record<string, string>
+  alternatives: Record<string, SectionChoice[]>
+  busy?: boolean
+  error?: string | null
+  onChoose: (courseCode: string, choice: SectionChoice) => void
+}
+
+export function AlternativesPanel({
+  solution,
+  courseNames = {},
+  alternatives,
+  busy = false,
+  error = null,
+  onChoose
+}: AlternativesPanelProps): React.JSX.Element | null {
+  const rows = solution.assignments.filter(
+    (assignment) => (alternatives[assignment.courseCode]?.length ?? 0) > 1
+  )
+  if (rows.length === 0 && !busy && !error) return null
+
+  return (
+    <section className="alternatives-panel" aria-labelledby="alternatives-title">
+      <h3 id="alternatives-title">Đổi lớp cùng khung giờ</h3>
+      <p className="muted small">
+        Các lớp dưới đây giữ nguyên thời gian học; chọn một lớp khác nếu muốn đổi giảng viên hoặc
+        phòng.
+      </p>
+      {busy && <p className="muted small">Đang tải các lớp thay thế…</p>}
+      {error && (
+        <p className="notice error" role="alert">
+          {error}
+        </p>
+      )}
+      {rows.map((assignment) => {
+        const options = alternatives[assignment.courseCode] ?? []
+        const current = `${assignment.sectionId}#${assignment.cohort ?? ''}`
+        return (
+          <div key={assignment.courseCode} className="alternative-course">
+            <div className="alternative-title">
+              {courseNames[assignment.courseCode] ?? assignment.courseCode}
+            </div>
+            <div className="alternative-options">
+              {options.map((choice) => {
+                const key = `${choice.sectionId}#${choice.cohort ?? ''}`
+                const rooms = [
+                  ...new Set(choice.blocks.map((block) => block.room).filter(Boolean))
+                ].join(', ')
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`alternative-option ${key === current ? 'selected' : ''}`}
+                    aria-pressed={key === current}
+                    onClick={() => onChoose(assignment.courseCode, choice)}
+                  >
+                    <strong>
+                      {choice.sectionId}
+                      {choice.cohort ? `.${choice.cohort}` : ''}
+                    </strong>
+                    <span>{choice.teacher ?? 'Chưa rõ giảng viên'}</span>
+                    {rooms && <span>{rooms}</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })}
+    </section>
   )
 }
 

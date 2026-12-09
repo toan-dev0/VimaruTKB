@@ -63,10 +63,6 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
   await page.getByRole('button', { name: 'Xuất phiếu Excel (CSV)' }).click()
   await expect(page.getByRole('status')).toContainText('vimaru-e2e-phieu.csv')
 
-  // Tạo phương án khác: hết nghiệm báo rõ, giữ phương án
-  await page.getByRole('button', { name: 'Tạo phương án khác' }).click()
-  await expect(page.getByRole('alert')).toContainText('Đã hết phương án')
-
   // Đủ 3 lần tạo TKB thành công -> hiện thông báo ủng hộ
   for (let index = 0; index < 2; index += 1) {
     await page.getByRole('button', { name: 'Tạo thời khóa biểu' }).click()

@@ -47,6 +47,15 @@ export interface PlacedSection {
   blocks: Block[]
 }
 
+export interface SectionChoice {
+  courseCode: string
+  sectionId: string
+  cohort?: string
+  section: Section
+  blocks: Block[]
+  teacher?: string
+}
+
 export interface Solution {
   assignments: PlacedSection[]
   score: number
@@ -170,6 +179,77 @@ function sportGapPenalty(assignments: PlacedSection[], sportCourses: string[]): 
     }
   }
   return penalty
+}
+
+/** Các lớp khác cùng khung giờ, đã kiểm tra ràng buộc tòa/ô bận/giảng viên. */
+export function sectionAlternatives(
+  input: SolveInput,
+  chosen: PlacedSection[]
+): Record<string, SectionChoice[]> {
+  const blocked = input.blocked ?? []
+  const sportSet = new Set(input.sportCourses ?? [])
+  const result: Record<string, SectionChoice[]> = {}
+
+  for (const assignment of chosen) {
+    const code = assignment.courseCode
+    const targetLayout = layoutKeyOf([assignment])
+    const avoid = new Set(input.teacherPreferences?.[code]?.avoid ?? [])
+    const preferred = new Set(input.teacherPreferences?.[code]?.prefer ?? [])
+    const seen = new Set<string>()
+    const options: SectionChoice[] = []
+
+    for (const section of input.sections[code] ?? []) {
+      for (const variant of sectionVariants(section)) {
+        if (variant.full) continue
+        if (variant.blocks.length > 0 && hasSelfOverlap(variant.blocks)) continue
+        if (variant.blocks.some((block) => overlapsAny(block, blocked))) continue
+        const teachers = variantTeachers(variant)
+        if (teachers.some((teacher) => avoid.has(teacher))) continue
+        const trial: PlacedSection = {
+          ...assignment,
+          sectionId: variant.sectionId,
+          cohort: variant.cohort,
+          section: variant.section,
+          blocks: variant.blocks
+        }
+        if (layoutKeyOf([trial]) !== targetLayout) continue
+        const trialAssignments = chosen.map((item) => (item.courseCode === code ? trial : item))
+        if (violatesBuildingRule(trialAssignments, sportSet)) continue
+        const key = `${variant.sectionId}#${variant.cohort ?? ''}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        options.push({
+          courseCode: code,
+          sectionId: variant.sectionId,
+          cohort: variant.cohort,
+          section: variant.section,
+          blocks: variant.blocks,
+          teacher: teachers.join(', ') || undefined
+        })
+      }
+    }
+
+    options.sort((a, b) => {
+      const aPreferred = a.teacher
+        ? teachersText(a.teacher).some((teacher) => preferred.has(teacher))
+        : false
+      const bPreferred = b.teacher
+        ? teachersText(b.teacher).some((teacher) => preferred.has(teacher))
+        : false
+      if (aPreferred !== bPreferred) return aPreferred ? -1 : 1
+      return `${a.sectionId}${a.cohort ?? ''}`.localeCompare(`${b.sectionId}${b.cohort ?? ''}`)
+    })
+    result[code] = options
+  }
+
+  return result
+}
+
+function teachersText(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
 }
 
 /** Bố cục thời gian: chỉ các ô thứ/tiết, bỏ qua mã lớp/giảng viên/phòng. */

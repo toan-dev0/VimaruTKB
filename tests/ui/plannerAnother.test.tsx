@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Planner from '@renderer/screens/Planner'
-import type { AppApi, SolvePayload } from '@shared/ipc'
+import type { AppApi } from '@shared/ipc'
 import type { Section } from '@shared/types'
-import type { Solution, SolveResult } from '@services/solver'
+import type { Solution } from '@services/solver'
 
 function makeSolution(sectionId: string, room: string, signature: string, day: number): Solution {
   const blocks = [{ day, periods: [6, 7], room }]
@@ -41,6 +41,7 @@ function setApi(runSolver: AppApi['runSolver']): void {
     getBlocked: vi.fn(async () => []),
     saveBlocked: vi.fn(async () => true),
     runSolver,
+    getSectionAlternatives: vi.fn(async () => ({ ok: true, options: {} })),
     openRegistration: vi.fn(async () => ({ ok: true })),
     exportReceipt: vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' })),
     exportIcs: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.ics' })),
@@ -96,53 +97,12 @@ function setApi(runSolver: AppApi['runSolver']): void {
   ;(window as unknown as { api: AppApi }).api = api
 }
 
-function planFor(payload: SolvePayload): SolveResult {
-  const exclude = payload.excludeLayoutKeys ?? []
-  if (exclude.includes(first.layoutKey!) && exclude.includes(second.layoutKey!)) {
-    return {
-      solutions: [],
-      exhausted: true,
-      reason: 'Đã hết phương án thời khóa biểu khác.'
-    }
-  }
-  if (exclude.includes(first.layoutKey!)) {
-    return { solutions: [second], exhausted: true }
-  }
-  return { solutions: [first], exhausted: false }
-}
-
-describe('UC-08 tạo phương án khác', () => {
+describe('UC-19 thư viện khung giờ', () => {
   afterEach(() => {
     delete (window as unknown as { api?: AppApi }).api
   })
 
-  it('mỗi lần bấm ra phương án chưa từng hiển thị', async () => {
-    const runSolver = vi.fn(async (payload: SolvePayload) => ({
-      ok: true,
-      result: planFor(payload)
-    }))
-    setApi(runSolver)
-    render(<Planner selectedCourses={['17209']} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
-    expect(await screen.findByText('312-A4')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo phương án khác' }))
-    await waitFor(() => {
-      expect(runSolver).toHaveBeenLastCalledWith({
-        courses: ['17209'],
-        blocked: [],
-        exclude: [],
-        excludeLayoutKeys: [first.layoutKey],
-        distinctLayouts: true,
-        teacherPreferences: {}
-      })
-    })
-    expect(await screen.findByText('311-A4')).toBeInTheDocument()
-    expect(screen.queryByText('312-A4')).not.toBeInTheDocument()
-  })
-
-  it('hiện nhiều khung giờ để chọn ngay, không phải bấm tạo nhiều lần', async () => {
+  it('sinh tất cả khung giờ và cho chọn ngay, không còn nút tạo thêm', async () => {
     const runSolver = vi.fn(async () => ({
       ok: true,
       result: { solutions: [first, second], exhausted: true }
@@ -151,30 +111,28 @@ describe('UC-08 tạo phương án khác', () => {
     render(<Planner selectedCourses={['17209']} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
-    expect(await screen.findByText('Các khung giờ có thể chọn')).toBeInTheDocument()
+    expect(await screen.findByText('Các khung giờ có thể chọn (2)')).toBeInTheDocument()
     expect(await screen.findByText('312-A4')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tạo phương án khác' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Phương án 2/ }))
     expect(await screen.findByText('311-A4')).toBeInTheDocument()
     expect(screen.queryByText('312-A4')).not.toBeInTheDocument()
   })
 
-  it('hết phương án thì báo rõ và giữ phương án hiện tại', async () => {
-    const runSolver = vi.fn(async (payload: SolvePayload) => ({
-      ok: true,
-      result: planFor(payload)
-    }))
-    setApi(runSolver)
+  it('vẫn chọn được khung giờ khác khi danh sách có phân trang', async () => {
+    const many = Array.from({ length: 30 }, (_, index) =>
+      makeSolution(`N${20 + index}`, `P${20 + index}`, `17209:N${20 + index}`, 2 + (index % 6))
+    )
+    setApi(
+      vi.fn(async () => ({
+        ok: true,
+        result: { solutions: many, exhausted: true }
+      }))
+    )
     render(<Planner selectedCourses={['17209']} />)
-
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
-    await screen.findByText('312-A4')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo phương án khác' }))
-    await screen.findByText('311-A4')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo phương án khác' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Đã hết phương án')
-    expect(screen.getByText('311-A4')).toBeInTheDocument()
+    expect(await screen.findByText('Các khung giờ có thể chọn (30)')).toBeInTheDocument()
+    expect(screen.getByText('Trang 1/2')).toBeInTheDocument()
   })
 })
