@@ -147,6 +147,12 @@ export function registerFixtureIpc(): void {
     }
   ]
   const fixtureBlocked: Record<string, Block[]> = { current: [], 'acct-b': [] }
+  const fixtureDonate = {
+    generationCount: 0,
+    lastNoticeAt: null as string | null,
+    dismissedForever: false
+  }
+  const donateView = () => ({ ...fixtureDonate, threshold: 3, cooldownMs: 600000 })
 
   ipcMain.handle(IpcChannels.dataBootstrap, async () => ({
     ok: true,
@@ -158,7 +164,10 @@ export function registerFixtureIpc(): void {
   }))
 
   ipcMain.handle(IpcChannels.accountsList, async () => ({ accounts: fixtureAccounts }))
-  ipcMain.handle(IpcChannels.accountsAdd, async () => ({ ok: false, message: 'E2E không thêm tài khoản thật.' }))
+  ipcMain.handle(IpcChannels.accountsAdd, async () => ({
+    ok: false,
+    message: 'E2E không thêm tài khoản thật.'
+  }))
   ipcMain.handle(IpcChannels.accountsRemove, async () => false)
   ipcMain.handle(IpcChannels.accountsEnsure, async (_event, id: string) => {
     const account = fixtureAccounts.find((item) => item.id === id)
@@ -167,10 +176,13 @@ export function registerFixtureIpc(): void {
   ipcMain.handle(IpcChannels.accountBlockedGet, async (_event, id: string) => {
     return fixtureBlocked[id] ?? []
   })
-  ipcMain.handle(IpcChannels.accountBlockedSave, async (_event, payload: { accountId: string; cells: unknown }) => {
-    fixtureBlocked[payload.accountId] = sanitizeBlocked(payload.cells)
-    return true
-  })
+  ipcMain.handle(
+    IpcChannels.accountBlockedSave,
+    async (_event, payload: { accountId: string; cells: unknown }) => {
+      fixtureBlocked[payload.accountId] = sanitizeBlocked(payload.cells)
+      return true
+    }
+  )
   ipcMain.handle(IpcChannels.jointSolve, async (_event, payload: JointSolvePayload) => {
     const allCourses = cache.semesters.flatMap((semester) => semester.courses)
     const status: Record<string, CourseStatus> = {}
@@ -181,7 +193,9 @@ export function registerFixtureIpc(): void {
     }
     const users = payload.users.map((request) => ({
       id: request.accountId,
-      name: fixtureAccounts.find((account) => account.id === request.accountId)?.name ?? request.accountId,
+      name:
+        fixtureAccounts.find((account) => account.id === request.accountId)?.name ??
+        request.accountId,
       courses: request.courses,
       sections: cache.sections,
       blocked: sanitizeBlocked(request.blocked),
@@ -193,7 +207,11 @@ export function registerFixtureIpc(): void {
     }))
     const result = solveJoint(users)
     if (!result.ok || !result.plan) {
-      return { ok: false, message: result.reason ?? 'Không xếp được lịch chung.', suggestions: result.suggestions }
+      return {
+        ok: false,
+        message: result.reason ?? 'Không xếp được lịch chung.',
+        suggestions: result.suggestions
+      }
     }
     result.plan.shared = result.plan.shared.map((course) => ({
       ...course,
@@ -201,7 +219,6 @@ export function registerFixtureIpc(): void {
     }))
     return { ok: true, plan: result.plan }
   })
-
 
   function teacherOptionsFor(courses: string[]): Record<string, string[]> {
     const options: Record<string, string[]> = {}
@@ -219,11 +236,40 @@ export function registerFixtureIpc(): void {
   }
   ipcMain.handle(IpcChannels.teacherOptionsGet, async (_event, courses: unknown) => {
     if (!Array.isArray(courses)) return { ok: false, options: {}, message: 'invalid' }
-    return { ok: true, options: teacherOptionsFor(courses.filter((c): c is string => typeof c === 'string')) }
+    return {
+      ok: true,
+      options: teacherOptionsFor(courses.filter((c): c is string => typeof c === 'string'))
+    }
   })
-  ipcMain.handle(IpcChannels.accountTeacherOptionsGet, async (_event, payload: { accountId?: unknown; courses?: unknown }) => {
-    if (!payload || !Array.isArray(payload.courses)) return { ok: false, options: {}, message: 'invalid' }
-    return { ok: true, options: teacherOptionsFor(payload.courses.filter((c): c is string => typeof c === 'string')) }
-  })
+  ipcMain.handle(
+    IpcChannels.accountTeacherOptionsGet,
+    async (_event, payload: { accountId?: unknown; courses?: unknown }) => {
+      if (!payload || !Array.isArray(payload.courses))
+        return { ok: false, options: {}, message: 'invalid' }
+      return {
+        ok: true,
+        options: teacherOptionsFor(
+          payload.courses.filter((c): c is string => typeof c === 'string')
+        )
+      }
+    }
+  )
 
+  ipcMain.handle(IpcChannels.donateGet, async () => donateView())
+  ipcMain.handle(IpcChannels.donateRecord, async () => {
+    if (!fixtureDonate.dismissedForever) {
+      fixtureDonate.generationCount += 1
+      if (fixtureDonate.generationCount >= 3) {
+        fixtureDonate.generationCount = 0
+        fixtureDonate.lastNoticeAt = new Date().toISOString()
+        return { shouldNotify: true, state: donateView() }
+      }
+    }
+    return { shouldNotify: false, state: donateView() }
+  })
+  ipcMain.handle(IpcChannels.donateDismiss, async () => {
+    fixtureDonate.dismissedForever = true
+    fixtureDonate.generationCount = 0
+    return donateView()
+  })
 }

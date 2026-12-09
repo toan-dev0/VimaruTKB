@@ -14,11 +14,41 @@ const cache: SemesterCache = {
     {
       name: 'HỌC KỲ 4',
       courses: [
-        { code: '17209', name: 'Lý thuyết đồ thị', credits: 3, status: 'open', semester: 'HỌC KỲ 4' },
-        { code: '25105', name: 'Anh văn cơ bản 3', credits: 4, status: 'passed', semester: 'HỌC KỲ 4' },
-        { code: '17901', name: 'Thực tập tốt nghiệp', credits: 4, status: 'notEligible', semester: 'HỌC KỲ 4' },
-        { code: '27101', name: 'Kỹ thuật bơi lội', credits: 1, status: 'open', semester: 'HỌC KỲ 4' },
-        { code: '27102', name: 'Kỹ thuật điền kinh', credits: 1, status: 'open', semester: 'HỌC KỲ 4' }
+        {
+          code: '17209',
+          name: 'Lý thuyết đồ thị',
+          credits: 3,
+          status: 'open',
+          semester: 'HỌC KỲ 4'
+        },
+        {
+          code: '25105',
+          name: 'Anh văn cơ bản 3',
+          credits: 4,
+          status: 'passed',
+          semester: 'HỌC KỲ 4'
+        },
+        {
+          code: '17901',
+          name: 'Thực tập tốt nghiệp',
+          credits: 4,
+          status: 'notEligible',
+          semester: 'HỌC KỲ 4'
+        },
+        {
+          code: '27101',
+          name: 'Kỹ thuật bơi lội',
+          credits: 1,
+          status: 'open',
+          semester: 'HỌC KỲ 4'
+        },
+        {
+          code: '27102',
+          name: 'Kỹ thuật điền kinh',
+          credits: 1,
+          status: 'open',
+          semester: 'HỌC KỲ 4'
+        }
       ]
     }
   ],
@@ -37,24 +67,51 @@ function setApi(): void {
     saveBlocked: vi.fn(async () => true),
     runSolver: vi.fn(async () => ({ ok: true, result: { solutions: [], exhausted: true } })),
     openRegistration: vi.fn(async () => ({ ok: true })),
-    exportReceipt: vi.fn(async () => ({ ok: true, path: "/tmp/phieu.csv" })),
-    exportIcs: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.ics" })),
-    exportImage: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.png" })),
+    exportReceipt: vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' })),
+    exportIcs: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.ics' })),
+    exportImage: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.png' })),
     getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: true })),
-    setRememberLogin: vi.fn(async (enabled: boolean) => ({ rememberLogin: enabled, keyringAvailable: true })),
+    setRememberLogin: vi.fn(async (enabled: boolean) => ({
+      rememberLogin: enabled,
+      keyringAvailable: true
+    })),
     clearData: vi.fn(async () => ({ ok: true })),
     autoLogin: vi.fn(async () => ({ ok: false })),
     listAccounts: vi.fn(async () => ({ accounts: [] })),
-    addAccount: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    addAccount: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     removeAccount: vi.fn(async () => true),
     ensureAccount: vi.fn(async () => ({ ok: false })),
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
-    solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    solveJoint: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
     onAuthExpired: vi.fn(() => () => undefined),
+    getDonateState: vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: false,
+      threshold: 3,
+      cooldownMs: 600000
+    })),
+    recordDonationGeneration: vi.fn(async () => ({
+      shouldNotify: false,
+      state: {
+        generationCount: 0,
+        lastNoticeAt: null,
+        dismissedForever: false,
+        threshold: 3,
+        cooldownMs: 600000
+      }
+    })),
+    dismissDonationNotices: vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: false,
+      threshold: 3,
+      cooldownMs: 600000
+    }))
   }
   ;(window as unknown as { api: AppApi }).api = api
 }

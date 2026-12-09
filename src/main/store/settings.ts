@@ -91,7 +91,7 @@ export class SettingsService {
   /** Xoá dữ liệu tạm, phiên, thời gian bận, cài đặt và mục bảo mật (không lưu mật khẩu dạng văn bản thuần). */
   async clearAll(): Promise<void> {
     const target =
-      /^(session\.json|settings\.json|credentials\.bin|profile\.json|curriculum.*\.json|blocked-.*\.json)(\.tmp)?$/
+      /^(session\.json|settings\.json|credentials\.bin|profile\.json|donate\.json|curriculum.*\.json|blocked-.*\.json)(\.tmp)?$/
     for (const dir of new Set([this.baseDir, this.dataDir])) {
       try {
         const files = await readdir(dir)

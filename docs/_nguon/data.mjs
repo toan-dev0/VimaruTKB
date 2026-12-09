@@ -15,6 +15,7 @@ export const modules = {
   D: "D. Xuất & phát hành (Output & Release)",
   E: "E. Cài đặt (Settings)",
   F: "F. Học chung (Group planner)",
+  G: "G. Ủng hộ phát triển",
 };
 
 export const phases = {
@@ -664,11 +665,48 @@ export const tasks = [
       "Cache schema mới để bỏ sections cũ thiếu dữ liệu.",
     ],
   },
+  {
+    id: "UC-16", slug: "thanh-ung-ho-va-nhac-donate", phase: 4, module: "G", type: "MỚI",
+    title: "Thanh ủng hộ và nhắc ủng hộ không gây khó chịu",
+    path: "src/renderer/src/components/Donate.tsx, src/main/store/donate.ts, App.tsx, Planner.tsx", actors: "Người dùng",
+    artifact: "Nút Ủng hộ cố định ở header; modal QR; toast sau 3 lần tạo TKB, cooldown 10 phút",
+    data: "donate.json cục bộ: generationCount, lastNoticeAt, dismissedForever",
+    deps: ["UC-07", "UC-15"], usedBy: "—",
+    desc: "Hiển thị lối vào ủng hộ luôn hiện nhưng nhẹ nhàng; chỉ nhắc sau các lần tạo thời khóa biểu thành công với tần suất giới hạn, có thể tắt vĩnh viễn.",
+    pre: ["UC-07/UC-15 xong.", "Có ảnh QR ủng hộ cục bộ."],
+    main: [
+      "Header luôn có nút Ủng hộ; bấm mở modal QR.",
+      "QR đóng gói trong app, không gọi mạng, không tracking.",
+      "Đếm số lần tạo TKB thành công (không đếm Tạo phương án khác/lỗi).",
+      "Đủ 3 lần và qua cooldown 10 phút thì hiện toast nhỏ.",
+      "Không nhắc lại lưu vĩnh viễn; thanh ủng hộ vẫn hiện.",
+    ],
+    alt: [
+      "Tạo thất bại/vô nghiệm: không tăng bộ đếm.",
+      "Trong cooldown: không hiện toast, giữ bộ đếm cho lần sau.",
+      "Người dùng tắt nhắc: không bao giờ tự hiện lại.",
+    ],
+    accept: [
+      "Nút ủng hộ luôn hiện ở header, kể cả màn hình đăng nhập.",
+      "Modal QR mở/đóng được bằng bàn phím; ảnh QR hiển thị rõ.",
+      "Chỉ nhắc sau 3 lần tạo TKB thành công.",
+      "Cooldown 10 phút và reset bộ đếm sau mỗi lần nhắc.",
+      "Có nút Không nhắc lại; không ảnh hưởng tính năng xếp lịch.",
+    ],
+    tests: ["Đếm đủ 3 lần.", "Cooldown 10 phút.", "Không đếm lần khác/lỗi.", "Tắt nhắc vĩnh viễn.", "E2E mở QR."],
+    code: [
+      "DonateStore lưu trạng thái cục bộ, có test fake thời gian.",
+      "IPC donate:get/record/dismiss.",
+      "DonateButton/DonateDialog/DonateToast; QR asset cục bộ.",
+      "Planner chỉ gọi record sau khi có nghiệm đầu tiên.",
+      "Cập nhật clear-data và tài liệu.",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
-  "UC-13", "UC-14", "UC-15",
+  "UC-13", "UC-14", "UC-15", "UC-16",
 ];

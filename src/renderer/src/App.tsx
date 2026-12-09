@@ -5,6 +5,7 @@ import SelectCourses from './screens/SelectCourses'
 import Planner from './screens/Planner'
 import Settings from './screens/Settings'
 import GroupPlanner from './screens/GroupPlanner'
+import { DonateButton, DonateDialog, DonateToast } from './components/Donate'
 import { defaultSelectedCodes } from './selection'
 
 type Tab = 'semester' | 'select' | 'planner' | 'group' | 'settings'
@@ -19,6 +20,8 @@ export default function App(): React.JSX.Element {
   const [bootstrapNonce, setBootstrapNonce] = useState(0)
   const [dataReady, setDataReady] = useState(false)
   const [authNotice, setAuthNotice] = useState<string | null>(null)
+  const [donateOpen, setDonateOpen] = useState(false)
+  const [donateToast, setDonateToast] = useState(false)
   const forceRefresh = useRef(false)
 
   useEffect(() => {
@@ -137,8 +140,13 @@ export default function App(): React.JSX.Element {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <h1>VIMARU TKB</h1>
-        <span className="app-version">v{version}</span>
+        <div className="app-header-main">
+          <h1>VIMARU TKB</h1>
+          <span className="app-version">v{version}</span>
+        </div>
+        <div className="app-header-right">
+          <DonateButton onOpen={() => setDonateOpen(true)} />
+        </div>
       </header>
       {loggedIn && dataReady && (
         <nav className="app-tabs">
@@ -241,7 +249,10 @@ export default function App(): React.JSX.Element {
             ) : tab === 'select' ? (
               <SelectCourses selected={selectedCourses} onChange={setSelectedCourses} />
             ) : tab === 'planner' ? (
-              <Planner selectedCourses={selectedCourses} />
+              <Planner
+                selectedCourses={selectedCourses}
+                onDonationPrompt={() => setDonateToast(true)}
+              />
             ) : tab === 'group' ? (
               <GroupPlanner />
             ) : (
@@ -250,6 +261,28 @@ export default function App(): React.JSX.Element {
           </>
         )}
       </main>
+
+      <DonateDialog
+        open={donateOpen}
+        onClose={() => setDonateOpen(false)}
+        onDismissForever={() => {
+          void window.api.dismissDonationNotices()
+          setDonateOpen(false)
+          setDonateToast(false)
+        }}
+      />
+      <DonateToast
+        open={donateToast}
+        onOpenDialog={() => {
+          setDonateToast(false)
+          setDonateOpen(true)
+        }}
+        onDismiss={() => setDonateToast(false)}
+        onDismissForever={() => {
+          void window.api.dismissDonationNotices()
+          setDonateToast(false)
+        }}
+      />
     </div>
   )
 }

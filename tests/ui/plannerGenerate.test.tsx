@@ -57,7 +57,31 @@ function setApi(runSolver: AppApi['runSolver']): void {
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
-    onAuthExpired: vi.fn(() => () => undefined)
+    onAuthExpired: vi.fn(() => () => undefined),
+    getDonateState: vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: false,
+      threshold: 3,
+      cooldownMs: 600000
+    })),
+    recordDonationGeneration: vi.fn(async () => ({
+      shouldNotify: false,
+      state: {
+        generationCount: 0,
+        lastNoticeAt: null,
+        dismissedForever: false,
+        threshold: 3,
+        cooldownMs: 600000
+      }
+    })),
+    dismissDonationNotices: vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: false,
+      threshold: 3,
+      cooldownMs: 600000
+    }))
   }
   ;(window as unknown as { api: AppApi }).api = api
 }
@@ -146,6 +170,59 @@ describe('UC-07 tạo thời khóa biểu', () => {
         })
       )
     )
+  })
+
+  it('chỉ đếm lần tạo đầu tiên và báo ủng hộ khi đủ điều kiện', async () => {
+    const runSolver = vi.fn(async () => ({
+      ok: true,
+      result: { solutions: [solution], exhausted: true }
+    }))
+    setApi(runSolver)
+    const recordDonationGeneration = vi.fn(async () => ({
+      shouldNotify: true,
+      state: {
+        generationCount: 0,
+        lastNoticeAt: '2026-12-09T10:00:00.000Z',
+        dismissedForever: false,
+        threshold: 3,
+        cooldownMs: 600000
+      }
+    }))
+    ;(window as unknown as { api: AppApi }).api.recordDonationGeneration = recordDonationGeneration
+    const onDonationPrompt = vi.fn()
+    render(<Planner selectedCourses={['17209']} onDonationPrompt={onDonationPrompt} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
+    await waitFor(() => expect(recordDonationGeneration).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(onDonationPrompt).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo phương án khác' }))
+    await waitFor(() => expect(runSolver).toHaveBeenCalledTimes(2))
+    expect(recordDonationGeneration).toHaveBeenCalledTimes(1)
+  })
+
+  it('không đếm khi vô nghiệm', async () => {
+    const recordDonationGeneration = vi.fn(async () => ({
+      shouldNotify: false,
+      state: {
+        generationCount: 0,
+        lastNoticeAt: null,
+        dismissedForever: false,
+        threshold: 3,
+        cooldownMs: 600000
+      }
+    }))
+    setApi(
+      vi.fn(async () => ({
+        ok: true,
+        result: { solutions: [], exhausted: true, reason: 'Không tìm được.' }
+      }))
+    )
+    ;(window as unknown as { api: AppApi }).api.recordDonationGeneration = recordDonationGeneration
+    render(<Planner selectedCourses={['17209']} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
+    await screen.findByRole('alert')
+    expect(recordDonationGeneration).not.toHaveBeenCalled()
   })
 
   it('nhắc chọn môn khi chưa chọn môn nào', async () => {

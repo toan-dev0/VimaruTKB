@@ -7,9 +7,13 @@ import type { SolveResult, Solution } from '@services/solver'
 
 export interface PlannerProps {
   selectedCourses?: string[]
+  onDonationPrompt?: () => void
 }
 
-export default function Planner({ selectedCourses = [] }: PlannerProps): React.JSX.Element {
+export default function Planner({
+  selectedCourses = [],
+  onDonationPrompt
+}: PlannerProps): React.JSX.Element {
   const [blocked, setBlocked] = useState<Block[]>([])
   const [result, setResult] = useState<SolveResult | null>(null)
   const [seen, setSeen] = useState<string[]>([])
@@ -131,7 +135,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
     }
   }
 
-  async function requestPlan(exclude: string[], keepOnEmpty: boolean): Promise<void> {
+  async function requestPlan(exclude: string[], keepOnEmpty: boolean): Promise<boolean> {
     setBusy(true)
     setError(null)
     try {
@@ -144,19 +148,21 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
       if (!response.ok || !response.result) {
         setError(response.message ?? 'Không tạo được thời khóa biểu.')
         if (!keepOnEmpty) setResult(null)
-        return
+        return false
       }
       const next: Solution | undefined = response.result.solutions[0]
       if (!next) {
         setError(response.result.reason ?? 'Không còn phương án thời khóa biểu khác.')
         if (!keepOnEmpty) setResult(response.result)
-        return
+        return false
       }
       setResult(response.result)
       setSeen([...exclude, next.signature])
+      return true
     } catch {
       setError('Không kết nối được với ứng dụng để tạo thời khóa biểu.')
       if (!keepOnEmpty) setResult(null)
+      return false
     } finally {
       setBusy(false)
     }
@@ -168,7 +174,14 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
       return
     }
     setSeen([])
-    await requestPlan([], false)
+    const created = await requestPlan([], false)
+    if (!created) return
+    try {
+      const donate = await window.api.recordDonationGeneration()
+      if (donate.shouldNotify) onDonationPrompt?.()
+    } catch {
+      // Không ảnh hưởng đến việc tạo thời khóa biểu.
+    }
   }
 
   async function generateAnother(): Promise<void> {

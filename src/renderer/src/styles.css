@@ -446,3 +446,146 @@ button:disabled {
   color: #7a1c12;
   border-color: #e2a39d;
 }
+
+.app-header-main {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-header {
+  justify-content: space-between;
+}
+
+.app-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.donate-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.donate-button:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.donate-button span[aria-hidden='true'] {
+  color: #ffb0b0;
+}
+
+.donate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 18, 34, 0.55);
+}
+
+.donate-dialog {
+  width: min(460px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #fff;
+  color: #1c2330;
+  border-radius: 14px;
+  padding: 18px 22px 20px;
+  box-shadow: 0 18px 50px rgba(8, 16, 34, 0.35);
+}
+
+.donate-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.donate-dialog-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.donate-close {
+  background: transparent;
+  color: #5a6577;
+  font-size: 24px;
+  line-height: 1;
+  padding: 2px 8px;
+}
+
+.donate-qr {
+  display: block;
+  width: auto;
+  max-width: 300px;
+  max-height: 460px;
+  margin: 12px auto;
+  object-fit: contain;
+  border: 1px solid #e2e7ee;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.donate-actions,
+.donate-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.donate-dialog .secondary,
+.donate-toast .secondary {
+  background: #eef1f6;
+  color: #243f7a;
+}
+
+.donate-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 900;
+  width: min(380px, calc(100vw - 40px));
+  background: #fff;
+  color: #1c2330;
+  border: 1px solid #d4dae4;
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 12px 34px rgba(8, 16, 34, 0.25);
+  font-size: 14px;
+}
+
+.donate-toast-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.donate-toast p {
+  margin: 0;
+  color: #5a6577;
+}
+
+.donate-toast .link-button {
+  margin-left: 0;
+}
+
+@media (max-width: 640px) {
+  .donate-button-label {
+    display: none;
+  }
+}

@@ -61,7 +61,31 @@ function setApi(runSolver: AppApi['runSolver']): void {
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
-    onAuthExpired: vi.fn(() => () => undefined)
+    onAuthExpired: vi.fn(() => () => undefined),
+    getDonateState: vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: false,
+      threshold: 3,
+      cooldownMs: 600000
+    })),
+    recordDonationGeneration: vi.fn(async () => ({
+      shouldNotify: false,
+      state: {
+        generationCount: 0,
+        lastNoticeAt: null,
+        dismissedForever: false,
+        threshold: 3,
+        cooldownMs: 600000
+      }
+    })),
+    dismissDonationNotices: vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: false,
+      threshold: 3,
+      cooldownMs: 600000
+    }))
   }
   ;(window as unknown as { api: AppApi }).api = api
 }

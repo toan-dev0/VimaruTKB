@@ -30,7 +30,10 @@ export const IpcChannels = {
   teacherOptionsGet: 'teachers:options',
   accountTeacherOptionsGet: 'account:teachers:options',
   dataBootstrap: 'data:bootstrap',
-  authExpired: 'auth:expired'
+  authExpired: 'auth:expired',
+  donateGet: 'donate:get',
+  donateRecord: 'donate:record-generation',
+  donateDismiss: 'donate:dismiss'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -171,6 +174,19 @@ export interface TeacherOptionsResult {
   sessionExpired?: boolean
 }
 
+export interface DonateStateView {
+  generationCount: number
+  lastNoticeAt: string | null
+  dismissedForever: boolean
+  threshold: number
+  cooldownMs: number
+}
+
+export interface DonateRecordResult {
+  shouldNotify: boolean
+  state: DonateStateView
+}
+
 export interface SettingsView {
   rememberLogin: boolean
   keyringAvailable: boolean
@@ -207,10 +223,10 @@ export interface AppApi {
   saveAccountBlocked: (payload: AccountBlockedPayload) => Promise<boolean>
   solveJoint: (payload: JointSolvePayload) => Promise<JointSolveResponse>
   getTeacherOptions: (courses: string[]) => Promise<TeacherOptionsResult>
-  getAccountTeacherOptions: (
-    accountId: string,
-    courses: string[]
-  ) => Promise<TeacherOptionsResult>
+  getAccountTeacherOptions: (accountId: string, courses: string[]) => Promise<TeacherOptionsResult>
   bootstrapData: (options?: { refresh?: boolean }) => Promise<BootstrapResult>
   onAuthExpired: (callback: () => void) => () => void
+  getDonateState: () => Promise<DonateStateView>
+  recordDonationGeneration: () => Promise<DonateRecordResult>
+  dismissDonationNotices: () => Promise<DonateStateView>
 }

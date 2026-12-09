@@ -89,6 +89,30 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
     onAuthExpired: vi.fn(() => () => undefined),
+    getDonateState: vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: false,
+      threshold: 3,
+      cooldownMs: 600000
+    })),
+    recordDonationGeneration: vi.fn(async () => ({
+      shouldNotify: false,
+      state: {
+        generationCount: 0,
+        lastNoticeAt: null,
+        dismissedForever: false,
+        threshold: 3,
+        cooldownMs: 600000
+      }
+    })),
+    dismissDonationNotices: vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: false,
+      threshold: 3,
+      cooldownMs: 600000
+    })),
     ...overrides
   }
   ;(window as unknown as { api: AppApi }).api = api

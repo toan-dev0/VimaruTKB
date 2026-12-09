@@ -82,6 +82,7 @@ describe('UC-12 cài đặt nhớ đăng nhập', () => {
     await writeFile(join(dir, 'curriculum.json'), '{}', 'utf8')
     await writeFile(join(dir, 'blocked-abc.json'), '{}', 'utf8')
     await writeFile(join(dir, 'profile.json'), '{}', 'utf8')
+    await writeFile(join(dir, 'donate.json'), '{}', 'utf8')
     await mkdir(join(dir, 'accounts', 'acct-x'), { recursive: true })
     await writeFile(join(dir, 'accounts', 'acct-x', 'curriculum.json'), '{}', 'utf8')
     await service.setRememberLogin(true)

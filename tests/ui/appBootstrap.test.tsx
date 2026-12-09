@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '@renderer/App'
 import type { AppApi, BootstrapResult } from '@shared/ipc'
@@ -36,6 +36,30 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
     onAuthExpired: vi.fn(() => () => undefined),
+    getDonateState: vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: false,
+      threshold: 3,
+      cooldownMs: 600000
+    })),
+    recordDonationGeneration: vi.fn(async () => ({
+      shouldNotify: false,
+      state: {
+        generationCount: 0,
+        lastNoticeAt: null,
+        dismissedForever: false,
+        threshold: 3,
+        cooldownMs: 600000
+      }
+    })),
+    dismissDonationNotices: vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: false,
+      threshold: 3,
+      cooldownMs: 600000
+    })),
     ...overrides
   }
   ;(window as unknown as { api: AppApi }).api = api
@@ -60,6 +84,29 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
 
     finish({ ok: true, total: 15, loaded: 15, warnings: [] })
     expect(await screen.findByRole('button', { name: 'Dữ liệu học kỳ' })).toBeInTheDocument()
+  })
+
+  it('thanh ủng hộ luôn hiện và mở được hộp thoại QR', async () => {
+    const dismissDonationNotices = vi.fn(async () => ({
+      generationCount: 0,
+      lastNoticeAt: null,
+      dismissedForever: true,
+      threshold: 3,
+      cooldownMs: 600000
+    }))
+    setApi({
+      restoreSession: vi.fn(async () => false),
+      autoLogin: vi.fn(async () => ({ ok: false })),
+      dismissDonationNotices
+    })
+    render(<App />)
+
+    const donateButton = await screen.findByRole('button', { name: 'Ủng hộ VIMARU TKB' })
+    fireEvent.click(donateButton)
+    expect(screen.getByRole('dialog', { name: 'Ủng hộ VIMARU TKB' })).toBeInTheDocument()
+    expect(screen.getByAltText('Mã QR ủng hộ VIMARU TKB')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Không nhắc lại' }))
+    await waitFor(() => expect(dismissDonationNotices).toHaveBeenCalled())
   })
 
   it('nêu tên môn chưa mở lớp thay vì cảnh báo chung', async () => {

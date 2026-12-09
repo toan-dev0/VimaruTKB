@@ -28,7 +28,9 @@ import {
   type JointSolvePayload,
   type JointSolveResponse,
   type TeacherOptionsResult,
-  type BootstrapResult
+  type BootstrapResult,
+  type DonateStateView,
+  type DonateRecordResult
 } from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
 import {
@@ -39,7 +41,10 @@ import {
   getSectionsService,
   getSemesterService,
   getSessionStore,
-  getSettingsService
+  getSettingsService,
+  getDonateStore,
+  getDonateView,
+  toDonateView
 } from './context'
 import { AUTOMATION_PARTITION } from './automation/electronDriver'
 import { registerFixtureIpc } from './e2e'
@@ -559,4 +564,17 @@ export function registerIpc(): void {
       }
     }
   )
+
+  ipcMain.handle(IpcChannels.donateGet, async (): Promise<DonateStateView> => {
+    return getDonateView()
+  })
+
+  ipcMain.handle(IpcChannels.donateRecord, async (): Promise<DonateRecordResult> => {
+    const result = await getDonateStore().recordGeneration()
+    return { shouldNotify: result.shouldNotify, state: toDonateView(result.state) }
+  })
+
+  ipcMain.handle(IpcChannels.donateDismiss, async (): Promise<DonateStateView> => {
+    return toDonateView(await getDonateStore().dismiss())
+  })
 }

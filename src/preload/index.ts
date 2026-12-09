@@ -25,7 +25,8 @@ const api: AppApi = {
   saveBlocked: (cells: Block[]) => ipcRenderer.invoke(IpcChannels.blockedSave, cells),
   runSolver: (payload: SolvePayload) => ipcRenderer.invoke(IpcChannels.solveRun, payload),
   openRegistration: () => ipcRenderer.invoke(IpcChannels.registrationOpen),
-  exportReceipt: (payload: ReceiptPayload) => ipcRenderer.invoke(IpcChannels.receiptExport, payload),
+  exportReceipt: (payload: ReceiptPayload) =>
+    ipcRenderer.invoke(IpcChannels.receiptExport, payload),
   exportIcs: (payload: IcsPayload) => ipcRenderer.invoke(IpcChannels.icsExport, payload),
   exportImage: (rect: CaptureRect) => ipcRenderer.invoke(IpcChannels.imageExport, rect),
   getSettings: () => ipcRenderer.invoke(IpcChannels.settingsGet),
@@ -36,10 +37,8 @@ const api: AppApi = {
   listAccounts: () => ipcRenderer.invoke(IpcChannels.accountsList),
   addAccount: (credentials: LoginCredentials) =>
     ipcRenderer.invoke(IpcChannels.accountsAdd, credentials),
-  removeAccount: (accountId: string) =>
-    ipcRenderer.invoke(IpcChannels.accountsRemove, accountId),
-  ensureAccount: (accountId: string) =>
-    ipcRenderer.invoke(IpcChannels.accountsEnsure, accountId),
+  removeAccount: (accountId: string) => ipcRenderer.invoke(IpcChannels.accountsRemove, accountId),
+  ensureAccount: (accountId: string) => ipcRenderer.invoke(IpcChannels.accountsEnsure, accountId),
   getAccountBlocked: (accountId: string) =>
     ipcRenderer.invoke(IpcChannels.accountBlockedGet, accountId),
   saveAccountBlocked: (payload: AccountBlockedPayload) =>
@@ -57,7 +56,10 @@ const api: AppApi = {
     return () => {
       ipcRenderer.removeListener(IpcChannels.authExpired, listener)
     }
-  }
+  },
+  getDonateState: () => ipcRenderer.invoke(IpcChannels.donateGet),
+  recordDonationGeneration: () => ipcRenderer.invoke(IpcChannels.donateRecord),
+  dismissDonationNotices: () => ipcRenderer.invoke(IpcChannels.donateDismiss)
 }
 
 contextBridge.exposeInMainWorld('api', api)

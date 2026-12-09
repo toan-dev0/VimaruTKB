@@ -29,6 +29,16 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
 
   await expect(page.getByRole('heading', { name: 'VIMARU TKB' })).toBeVisible()
 
+  // Thanh ủng hộ luôn hiện, mở hộp thoại QR
+  await page.getByRole('button', { name: 'Ủng hộ VIMARU TKB' }).click()
+  await expect(page.getByRole('dialog', { name: 'Ủng hộ VIMARU TKB' })).toBeVisible()
+  const qrImage = page.getByAltText('Mã QR ủng hộ VIMARU TKB')
+  await expect(qrImage).toBeVisible()
+  expect(
+    await qrImage.evaluate((img) => (img as unknown as { naturalWidth?: number }).naturalWidth ?? 0)
+  ).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click()
+
   // Dữ liệu học kỳ (scrape fixture)
   await page.getByRole('button', { name: 'Dữ liệu học kỳ' }).click()
   await expect(page.getByText('Môn mẫu A', { exact: true })).toBeVisible()
@@ -56,6 +66,13 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
   // Tạo phương án khác: hết nghiệm báo rõ, giữ phương án
   await page.getByRole('button', { name: 'Tạo phương án khác' }).click()
   await expect(page.getByRole('alert')).toContainText('Đã hết phương án')
+
+  // Đủ 3 lần tạo TKB thành công -> hiện thông báo ủng hộ
+  for (let index = 0; index < 2; index += 1) {
+    await page.getByRole('button', { name: 'Tạo thời khóa biểu' }).click()
+    await page.waitForTimeout(400)
+  }
+  await expect(page.getByText('Ủng hộ VIMARU TKB?')).toBeVisible()
 
   // Read-only: không có nút ghi lên tài khoản
   await expect(page.getByRole('button', { name: 'Đăng ký', exact: true })).toHaveCount(0)

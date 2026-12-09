@@ -9,6 +9,7 @@ import { BlockedStore } from './store/blocked'
 import { SemesterService } from './vimaru/semester'
 import { SectionsService } from './vimaru/sectionsService'
 import { SettingsService, type Keyring } from './store/settings'
+import { DonateStore, DONATE_COOLDOWN_MS, DONATE_GENERATION_THRESHOLD } from './store/donate'
 import { AccountManager } from './accounts/manager'
 
 let browserSession: BrowserSession | null = null
@@ -55,6 +56,26 @@ const keyring: Keyring = {
 
 export function getSettingsService(): SettingsService {
   return new SettingsService(getDataDir(), keyring, getDataDir())
+}
+
+export function getDonateStore(): DonateStore {
+  return new DonateStore(getDataDir())
+}
+
+export function toDonateView(state: {
+  generationCount: number
+  lastNoticeAt: string | null
+  dismissedForever: boolean
+}) {
+  return {
+    ...state,
+    threshold: DONATE_GENERATION_THRESHOLD,
+    cooldownMs: DONATE_COOLDOWN_MS
+  }
+}
+
+export function getDonateView(): Promise<ReturnType<typeof toDonateView>> {
+  return getDonateStore().get().then(toDonateView)
 }
 
 export function getAccountManager(): AccountManager {
