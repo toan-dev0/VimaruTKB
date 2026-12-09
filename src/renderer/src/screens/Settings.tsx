@@ -134,9 +134,9 @@ export default function Settings({ onSwitchAccount }: SettingsProps): React.JSX.
       case 'latest':
         return 'Bạn đang dùng phiên bản mới nhất.'
       case 'error':
-        return 'Không kiểm tra được cập nhật. Vui lòng thử lại sau.'
+        return updateStatus.message ?? 'Không kiểm tra được cập nhật. Vui lòng thử lại sau.'
       case 'disabled':
-        return 'Bản phát triển không tự kiểm tra cập nhật.'
+        return updateStatus.message ?? 'Bản phát triển không tự kiểm tra cập nhật.'
       default:
         return 'Chưa kiểm tra cập nhật.'
     }

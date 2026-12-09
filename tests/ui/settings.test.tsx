@@ -123,4 +123,16 @@ describe('UC-12 màn hình cài đặt', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Xoá dữ liệu trên máy này' }))
     expect(clearData).not.toHaveBeenCalled()
   })
+
+  it('hiển thị lỗi cài cập nhật chi tiết', async () => {
+    setApi({
+      getUpdateStatus: vi.fn(async () => ({
+        state: 'error' as const,
+        message: 'Không cài được bản cập nhật: không có quyền ghi.'
+      }))
+    })
+    render(<Settings />)
+
+    expect(await screen.findByText(/Không cài được bản cập nhật/)).toBeInTheDocument()
+  })
 })
