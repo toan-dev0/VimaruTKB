@@ -24,6 +24,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 18. **Quy tắc tòa**: mã tòa cụ thể (A1, A6, B1, B2, C1, C2…). Hai lớp liền kề phải cùng tòa; đổi tòa cần ít nhất một tiết nghỉ. Thể chất tối đa một buổi, không liền kề B, ưu tiên tiết nghỉ khi gần A/C.
 19. **Đổi tài khoản**: Cài đặt có nút **Đăng nhập bằng tài khoản khác**, xoá phiên/mật khẩu đã nhớ của tài khoản cũ và quay về màn hình đăng nhập.
 20. **Sinh tất cả khung giờ**: bấm Tạo một lần sinh toàn bộ bố cục, phân trang thư viện; chọn lớp khác cùng giờ để đổi giảng viên/phòng.
+21. **Chi tiết Lý thuyết/Thực hành**: bảng tách dòng LT/TH với thời gian, phòng, giảng viên riêng; lưới ghi (TH1) ở ô thực hành.
 
 > App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
 > Tài khoản thêm vào nhóm **chỉ tồn tại trong phiên chạy hiện tại** (không lưu mật khẩu). Đóng app thì thêm lại.

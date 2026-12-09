@@ -28,6 +28,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 14. **Quy tắc tòa**: mã tòa cụ thể A1/A6/B1/B2/C1/C2; hai lớp liền kề phải cùng tòa, đổi tòa cần ít nhất một tiết nghỉ; thể chất tối đa một buổi, không liền kề B, ưu tiên tiết nghỉ gần A/C.
 15. **Đổi tài khoản**: Cài đặt có nút đăng nhập bằng tài khoản khác, xoá phiên cũ và quay về đăng nhập.
 16. **Sinh tất cả khung giờ**: một lần tạo ra toàn bộ bố cục, phân trang thư viện; chọn lớp khác cùng giờ để đổi giảng viên/phòng.
+17. **Chi tiết Lý thuyết/Thực hành**: bảng tách dòng LT/TH với giờ/phòng/GV riêng; lưới ghi (TH1) ở ô thực hành.
 
 **Không làm:** tự động đăng ký/hủy, gửi dữ liệu ra ngoài, backend/cloud.
 
@@ -55,7 +56,7 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | --- | --- |
 | [`QUY_TAC_DA_CHOT.md`](QUY_TAC_DA_CHOT.md) | Các quyết định đã chốt (QĐ-01 → QĐ-14). **Ưu tiên cao nhất** |
 | [`WORKFLOW.md`](WORKFLOW.md) | Quy trình hằng ngày B1 → B6, nhánh git, lệnh build/test |
-| [`spec/README.md`](spec/README.md) | Bảng 31 task theo thứ tự phụ thuộc + 4 đợt |
+| [`spec/README.md`](spec/README.md) | Bảng 32 task theo thứ tự phụ thuộc + 4 đợt |
 | [`spec/giai-doan-1..4/`](spec/) | Đặc tả từng task (mô tả, luồng, tiêu chí nghiệm thu, test tối thiểu) |
 | [`checklist/README.md`](checklist/README.md) | Checklist làm việc theo task |
 | [`checklist/giai-doan-1..4/`](checklist/) | Checklist B1 → B6 cho từng task |

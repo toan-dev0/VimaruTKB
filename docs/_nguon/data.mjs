@@ -928,11 +928,46 @@ export const tasks = [
       "Bỏ generateAnother/MAX_GALLERY.",
     ],
   },
+  {
+    id: "UC-23", slug: "hien-thi-day-du-ly-thuyet-thuc-hanh", phase: 2, module: "C", type: "MỚI",
+    title: "Hiển thị đầy đủ Lý thuyết/Thực hành và nhãn TH trên lưới",
+    path: "src/renderer/src/components/ResultView.tsx, TimetableGrid.tsx", actors: "Người dùng",
+    artifact: "Bảng chi tiết tách dòng LT/TH; ô thực hành ghi (TH1)",
+    data: "Section.components (LT + cohort TH) và blocks riêng",
+    deps: ["UC-03", "UC-09", "UC-22"], usedBy: "—",
+    desc: "Mọi học phần hiển thị đầy đủ thời gian Lý thuyết và Thực hành (có thể khác nhau); trên lưới, ô thực hành ghi rõ nhóm TH.",
+    pre: ["Có Section.components.", "Có lưới và bảng chi tiết."],
+    main: [
+      "Bảng chi tiết mỗi thành phần LT/TH một dòng.",
+      "Cột Loại lớp: Lý thuyết / Thực hành / Học phần.",
+      "Thời gian, phòng, giảng viên lấy theo từng thành phần.",
+      "Lưới giữ tên môn cho LT, thêm (TH1) cho ô thực hành.",
+      "Áp dụng cả kết quả cá nhân và dữ liệu thật.",
+    ],
+    alt: [
+      "Học phần không có TH: một dòng Học phần.",
+      "Thành phần thiếu blocks: dùng blocks của assignment.",
+      "Nhiều cohort: chỉ hiển thị cohort được chọn.",
+    ],
+    accept: [
+      "Bảng có đủ dòng LT và TH với thời gian riêng.",
+      "Lưới phân biệt ô TH bằng (TH1).",
+      "Không thay đổi logic xếp lịch.",
+      "Có test UI và kiểm chứng dữ liệu thật.",
+    ],
+    tests: ["Tách dòng LT/TH.", "Giờ/phòng/GV từng thành phần.", "Nhãn (TH1).", "Real 10 dòng."],
+    code: [
+      "detailRows từ Section.components.",
+      "TimetableGrid map block theo component.",
+      "Cột Loại lớp.",
+      "Test UI/real.",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
-  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18", "UC-19", "UC-20", "UC-21", "UC-22",
+  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18", "UC-19", "UC-20", "UC-21", "UC-22", "UC-23",
 ];
