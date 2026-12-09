@@ -46,16 +46,17 @@ export class SectionsService {
       await this.session.goto(current.coursesUrl)
       await this.session.waitFor('table')
 
+      const loaded: Record<string, Section[]> = {}
       for (const code of missing) {
         try {
-          const sections = await loadSections(this.session, code)
-          await this.cache.setSections(current.regId, code, sections)
+          loaded[code] = await loadSections(this.session, code)
         } catch {
           // Không cache kết quả lỗi để lần sau còn thử lại.
         } finally {
           await closeCourseModal(this.session)
         }
       }
+      await this.cache.setSectionsMany(current.regId, loaded)
     }
 
     const latest = (await this.cache.load()) ?? current

@@ -283,6 +283,43 @@ export class AccountManager {
   }
 
   /**
+   * Mở/khôi phục phiên cho tác vụ đọc lớp. Tài khoản phụ đóng cửa sổ ẩn ngay sau đó
+   * để không giữ nhiều Chromium window trong bộ nhớ.
+   */
+  private async withSession<T>(entry: AccountEntry, task: () => Promise<T>): Promise<T> {
+    const state = await entry.sessionStore.load()
+    if (!state) {
+      throw new AutomationError(
+        'session',
+        `${entry.name}: phiên đăng nhập đã hết hạn. Vui lòng thêm lại tài khoản.`
+      )
+    }
+    await entry.session.restoreState(state)
+    try {
+      return await task()
+    } finally {
+      if (!entry.current) await entry.session.close().catch(() => undefined)
+    }
+  }
+
+  /** Dùng chung cho solver hiện tại và teacher options để tránh tải section song song. */
+  async loadSectionsForCurrent(coursesInput: unknown): Promise<Record<string, Section[]>> {
+    const entry = await this.ensureCurrent()
+    if (!entry) throw new AutomationError('session', 'Chưa đăng nhập. Vui lòng đăng nhập lại.')
+    await this.ensureData(entry)
+    const known = new Set(
+      entry.semesters.flatMap((semester) => semester.courses.map((course) => course.code))
+    )
+    const courses = this.normalizeCourses(coursesInput, known)
+    if (courses.length === 0) return {}
+    return this.withSectionLock(entry.id, () =>
+      this.withSession(entry, () =>
+        new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(courses)
+      )
+    )
+  }
+
+  /**
    * Tải toàn bộ lớp của tất cả học kỳ (hoặc một học kỳ cụ thể) cho các môn còn mở.
    * Cache các sections để danh sách giảng viên đầy đủ ngay sau đăng nhập.
    */
@@ -312,11 +349,9 @@ export class AccountManager {
       if (codes.length === 0) {
         return { total: 0, loaded: 0, noClasses: [], failed: [], warnings: [] }
       }
-      const sections = await new SectionsService(
-        entry.cache,
-        entry.session,
-        entry.sessionStore
-      ).loadForCourses(codes)
+      const sections = await this.withSession(entry, () =>
+        new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(codes)
+      )
       const latest = await entry.cache.load()
       const nameOf = new Map((semester?.courses ?? []).map((course) => [course.code, course.name]))
       const noClasses: string[] = []
@@ -493,8 +528,10 @@ export class AccountManager {
         }
 
         const sections: Record<string, Section[]> = await this.withSectionLock(entry.id, () =>
-          new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(
-            courses
+          this.withSession(entry, () =>
+            new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(
+              courses
+            )
           )
         )
 
@@ -561,7 +598,9 @@ export class AccountManager {
       const courses = this.normalizeCourses(coursesInput, known)
       if (courses.length === 0) return { ok: true, options: {} }
       const sections = await this.withSectionLock(entry.id, () =>
-        new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(courses)
+        this.withSession(entry, () =>
+          new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(courses)
+        )
       )
       const options: Record<string, string[]> = {}
       for (const code of courses) {

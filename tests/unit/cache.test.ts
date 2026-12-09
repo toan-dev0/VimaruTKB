@@ -14,7 +14,13 @@ function sampleCache(overrides: Partial<SemesterCache> = {}): SemesterCache {
       {
         name: 'HỌC KỲ 4',
         courses: [
-          { code: '17209', name: 'Lý thuyết đồ thị', credits: 3, status: 'open', semester: 'HỌC KỲ 4' }
+          {
+            code: '17209',
+            name: 'Lý thuyết đồ thị',
+            credits: 3,
+            status: 'open',
+            semester: 'HỌC KỲ 4'
+          }
         ]
       }
     ],
@@ -29,9 +35,7 @@ const sampleSection: Section = {
   name: 'N04',
   cohorts: ['TH1'],
   blocks: [{ day: 3, periods: [6, 7], room: '312-A4' }],
-  components: [
-    { name: 'N04', blocks: [{ day: 3, periods: [6, 7], room: '312-A4' }], full: false }
-  ],
+  components: [{ name: 'N04', blocks: [{ day: 3, periods: [6, 7], room: '312-A4' }], full: false }],
   teacher: 'Nguyễn Vương Thịnh',
   capacity: 40,
   enrolled: 7,
@@ -98,12 +102,41 @@ describe('T-04 cache cục bộ', () => {
 
   it('phát hiện dữ liệu cũ để gợi ý làm mới', () => {
     const now = Date.parse('2026-12-09T12:00:00.000Z')
-    expect(isStale(sampleCache({ fetchedAt: '2026-12-09T05:00:00.000Z' }), now, 60 * 60 * 1000)).toBe(
-      true
-    )
-    expect(isStale(sampleCache({ fetchedAt: '2026-12-09T11:30:00.000Z' }), now, 60 * 60 * 1000)).toBe(
-      false
-    )
+    expect(
+      isStale(sampleCache({ fetchedAt: '2026-12-09T05:00:00.000Z' }), now, 60 * 60 * 1000)
+    ).toBe(true)
+    expect(
+      isStale(sampleCache({ fetchedAt: '2026-12-09T11:30:00.000Z' }), now, 60 * 60 * 1000)
+    ).toBe(false)
     expect(isStale(sampleCache({ fetchedAt: 'không phải ngày' }), now)).toBe(true)
+  })
+})
+
+describe('T-04 cache ghi nhiều section một lần', () => {
+  it('setSectionsMany lưu nhiều môn và giữ dữ liệu cũ', async () => {
+    const { mkdtemp, rm } = await import('node:fs/promises')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const dir = await mkdtemp(join(tmpdir(), 'vimaru-cache-batch-'))
+    try {
+      const cache = new CurriculumCache(dir)
+      await cache.save(sampleCache())
+      const sectionA: Section = {
+        ...sampleSection,
+        id: 'N01',
+        courseCode: '17209'
+      }
+      const sectionB: Section = {
+        ...sampleSection,
+        id: 'N02',
+        courseCode: '17212'
+      }
+      await cache.setSectionsMany('abc123', { '17209': [sectionA], '17212': [sectionB] })
+      const loaded = await cache.load()
+      expect(loaded?.sections['17209']).toEqual([sectionA])
+      expect(loaded?.sections['17212']).toEqual([sectionB])
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })

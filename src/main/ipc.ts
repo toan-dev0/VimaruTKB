@@ -39,7 +39,6 @@ import {
   getBlockedStore,
   getCurriculumCache,
   getLoginService,
-  getSectionsService,
   getSemesterService,
   getSessionStore,
   getSettingsService,
@@ -209,7 +208,7 @@ export function registerIpc(): void {
     try {
       const cache = await getCurriculumCache().load()
       if (!cache) return { ok: false, message: 'Chưa có dữ liệu học kỳ.' }
-      const sections = await getSectionsService().loadForCourses(courses)
+      const sections = await getAccountManager().loadSectionsForCurrent(courses)
       const allCourses = cache.semesters.flatMap((semester) => semester.courses)
       const status: Record<string, CourseStatus> = {}
       const byCode = new Map(allCourses.map((course) => [course.code, course]))

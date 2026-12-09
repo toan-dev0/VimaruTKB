@@ -72,9 +72,15 @@ export class CurriculumCache {
   }
 
   async setSections(regId: string, courseCode: string, sections: Section[]): Promise<void> {
+    await this.setSectionsMany(regId, { [courseCode]: sections })
+  }
+
+  /** Ghi nhiều môn trong một lần để tránh đọc/ghi lại toàn bộ cache mỗi môn. */
+  async setSectionsMany(regId: string, sections: Record<string, Section[]>): Promise<void> {
+    if (Object.keys(sections).length === 0) return
     const cache = (await this.loadByRegId(regId)) ?? (await this.load())
     if (!cache || cache.regId !== regId) return
-    cache.sections = { ...cache.sections, [courseCode]: sections }
+    cache.sections = { ...cache.sections, ...sections }
     await this.save(cache)
   }
 

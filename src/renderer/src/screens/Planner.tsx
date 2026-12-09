@@ -7,6 +7,8 @@ import type { Block, TeacherPreferences } from '@shared/types'
 import { getTeacherPreference, toggleTeacherState } from '@shared/teacherPrefs'
 import type { SolveResult } from '@services/solver'
 
+const MAX_GALLERY_PLANS = 48
+
 export interface PlannerProps {
   selectedCourses?: string[]
   onDonationPrompt?: () => void
@@ -201,6 +203,10 @@ export default function Planner({
   }
 
   async function generateAnother(): Promise<void> {
+    if (result && result.solutions.length >= MAX_GALLERY_PLANS) {
+      setError('Đã hiển thị tối đa 48 khung giờ khác nhau. Hãy chọn một phương án phù hợp.')
+      return
+    }
     const shown = result?.solutions.map((item) => solutionLayoutKey(item)) ?? []
     const previousLength = result?.solutions.length ?? 0
     const created = await requestPlan(shown, true)

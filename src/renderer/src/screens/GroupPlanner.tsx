@@ -44,6 +44,7 @@ export default function GroupPlanner(): React.JSX.Element {
   const [teacherErrors, setTeacherErrors] = useState<Record<string, string | null>>({})
   const [teacherLoaded, setTeacherLoaded] = useState<Record<string, string>>({})
   const loadTeachersRef = useRef<(account: AccountInfo, courses: string[]) => void>(() => undefined)
+  const mountedRef = useRef(false)
   const [plan, setPlan] = useState<JointPlan | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<string[]>([])
@@ -56,6 +57,7 @@ export default function GroupPlanner(): React.JSX.Element {
   const [adding, setAdding] = useState(false)
 
   useEffect(() => {
+    mountedRef.current = true
     let alive = true
     async function load(): Promise<void> {
       try {
@@ -100,6 +102,7 @@ export default function GroupPlanner(): React.JSX.Element {
     void load()
     return () => {
       alive = false
+      mountedRef.current = false
     }
   }, [])
 
@@ -121,11 +124,9 @@ export default function GroupPlanner(): React.JSX.Element {
     const semester = currentSemester(account)
     if (!semester) return
     const allCourses = account.semesters.flatMap((item) => item.courses)
-    setSelections((prev) => {
-      const next = toggleCourseSelection(course, prev[account.id] ?? [], allCourses)
-      if (next.length > 0) void loadAccountTeachers(account, next)
-      return { ...prev, [account.id]: next }
-    })
+    const next = toggleCourseSelection(course, selections[account.id] ?? [], allCourses)
+    setSelections((prev) => ({ ...prev, [account.id]: next }))
+    if (next.length > 0) void loadAccountTeachers(account, next)
     setPlan(null)
   }
 
@@ -157,6 +158,7 @@ export default function GroupPlanner(): React.JSX.Element {
     setTeacherErrors((prev) => ({ ...prev, [account.id]: null }))
     try {
       const result = await window.api.getAccountTeacherOptions(account.id, courses)
+      if (!mountedRef.current) return
       if (!result.ok) {
         setTeacherErrors((prev) => ({
           ...prev,
@@ -167,12 +169,14 @@ export default function GroupPlanner(): React.JSX.Element {
       setTeacherOptions((prev) => ({ ...prev, [account.id]: result.options }))
       setTeacherLoaded((prev) => ({ ...prev, [account.id]: signature }))
     } catch {
-      setTeacherErrors((prev) => ({
-        ...prev,
-        [account.id]: 'Không kết nối được với ứng dụng để tải danh sách giảng viên.'
-      }))
+      if (mountedRef.current) {
+        setTeacherErrors((prev) => ({
+          ...prev,
+          [account.id]: 'Không kết nối được với ứng dụng để tải danh sách giảng viên.'
+        }))
+      }
     } finally {
-      setTeacherBusy((prev) => ({ ...prev, [account.id]: false }))
+      if (mountedRef.current) setTeacherBusy((prev) => ({ ...prev, [account.id]: false }))
     }
   }
 

@@ -7,7 +7,6 @@ import { LoginService } from './auth/login'
 import { CurriculumCache } from './store/cache'
 import { BlockedStore } from './store/blocked'
 import { SemesterService } from './vimaru/semester'
-import { SectionsService } from './vimaru/sectionsService'
 import { SettingsService, type Keyring } from './store/settings'
 import { DonateStore, DONATE_COOLDOWN_MS, DONATE_GENERATION_THRESHOLD } from './store/donate'
 import { AccountManager } from './accounts/manager'
@@ -42,10 +41,6 @@ export function getSemesterService(): SemesterService {
 
 export function getBlockedStore(): BlockedStore {
   return new BlockedStore(getDataDir())
-}
-
-export function getSectionsService(): SectionsService {
-  return new SectionsService(getCurriculumCache(), getBrowserSession(), getSessionStore())
 }
 
 const keyring: Keyring = {
