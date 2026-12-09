@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { registerIpc } from './ipc'
 import { buildWebPreferences } from './windowOptions'
+import { initAutoUpdater } from './updater'
 
 const isDev = !app.isPackaged
 
@@ -36,10 +37,14 @@ function createMainWindow(): BrowserWindow {
 
 app.whenReady().then(() => {
   registerIpc()
-  createMainWindow()
+  const win = createMainWindow()
+  initAutoUpdater(win)
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
+    if (BrowserWindow.getAllWindows().length === 0) {
+      const next = createMainWindow()
+      initAutoUpdater(next)
+    }
   })
 })
 

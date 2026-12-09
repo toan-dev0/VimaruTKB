@@ -589,3 +589,53 @@ button:disabled {
     display: none;
   }
 }
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 24px;
+  background: #e8eef9;
+  color: #243f7a;
+  border-bottom: 1px solid #c9d6ee;
+  font-size: 14px;
+}
+
+.update-banner-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.update-banner .secondary {
+  background: #dbe5f7;
+  color: #243f7a;
+}
+
+.update-card .update-status {
+  margin: 8px 0;
+}
+
+.update-progress {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e7ee;
+  margin: 8px 0;
+}
+
+.update-progress > span {
+  display: block;
+  height: 100%;
+  background: #14306a;
+  transition: width 0.2s ease;
+}
+
+@media (max-width: 640px) {
+  .update-banner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+}

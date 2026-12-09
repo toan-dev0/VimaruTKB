@@ -30,7 +30,8 @@ import {
   type TeacherOptionsResult,
   type BootstrapResult,
   type DonateStateView,
-  type DonateRecordResult
+  type DonateRecordResult,
+  type UpdateStatus
 } from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
 import {
@@ -50,6 +51,7 @@ import { AUTOMATION_PARTITION } from './automation/electronDriver'
 import { registerFixtureIpc } from './e2e'
 import { sanitizeBlocked } from './store/blocked'
 import { sanitizeTeacherPreferences } from '@shared/teacherPrefs'
+import { checkForUpdates, getUpdateStatus, installUpdate } from './updater'
 import type { Block, CourseStatus } from '@shared/types'
 import { groupOf } from '@shared/courseGroups'
 import { solve } from '@services/solver'
@@ -577,4 +579,11 @@ export function registerIpc(): void {
   ipcMain.handle(IpcChannels.donateDismiss, async (): Promise<DonateStateView> => {
     return toDonateView(await getDonateStore().dismiss())
   })
+
+  ipcMain.handle(IpcChannels.updateGet, async (): Promise<UpdateStatus> => getUpdateStatus())
+  ipcMain.handle(IpcChannels.updateCheck, async (): Promise<UpdateStatus> => checkForUpdates())
+  ipcMain.handle(IpcChannels.updateInstall, async (): Promise<void> => {
+    installUpdate()
+  })
+
 }

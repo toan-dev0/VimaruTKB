@@ -6,6 +6,8 @@ import Planner from './screens/Planner'
 import Settings from './screens/Settings'
 import GroupPlanner from './screens/GroupPlanner'
 import { DonateButton, DonateDialog, DonateToast } from './components/Donate'
+import UpdateBanner from './components/UpdateBanner'
+import type { UpdateStatus } from '@shared/ipc'
 import { defaultSelectedCodes } from './selection'
 
 type Tab = 'semester' | 'select' | 'planner' | 'group' | 'settings'
@@ -22,7 +24,26 @@ export default function App(): React.JSX.Element {
   const [authNotice, setAuthNotice] = useState<string | null>(null)
   const [donateOpen, setDonateOpen] = useState(false)
   const [donateToast, setDonateToast] = useState(false)
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({ state: 'idle' })
+  const [dismissedUpdateVersion, setDismissedUpdateVersion] = useState<string | null>(null)
   const forceRefresh = useRef(false)
+
+  useEffect(() => {
+    let alive = true
+    const unsubscribe = window.api?.onUpdateStatus?.((status) => {
+      if (alive) setUpdateStatus(status)
+    })
+    window.api
+      ?.getUpdateStatus?.()
+      .then((status) => {
+        if (alive) setUpdateStatus(status)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+      unsubscribe?.()
+    }
+  }, [])
 
   useEffect(() => {
     const unsubscribe = window.api?.onAuthExpired?.(() => {
@@ -148,6 +169,15 @@ export default function App(): React.JSX.Element {
           <DonateButton onOpen={() => setDonateOpen(true)} />
         </div>
       </header>
+      {updateStatus.state === 'downloaded' && updateStatus.version !== dismissedUpdateVersion && (
+        <UpdateBanner
+          status={updateStatus}
+          onInstall={() => {
+            void window.api.installUpdate()
+          }}
+          onDismiss={() => setDismissedUpdateVersion(updateStatus.version ?? '')}
+        />
+      )}
       {loggedIn && dataReady && (
         <nav className="app-tabs">
           <button

@@ -38,6 +38,10 @@ function setApi(overrides: Partial<AppApi> = {}): void {
         cooldownMs: 600000
       }
     })),
+    onUpdateStatus: vi.fn(() => () => undefined),
+    getUpdateStatus: vi.fn(async () => ({ state: 'idle' as const })),
+    checkForUpdates: vi.fn(async () => ({ state: 'idle' as const })),
+    installUpdate: vi.fn(async () => undefined),
     dismissDonationNotices: vi.fn(async () => ({
       generationCount: 0,
       lastNoticeAt: null,

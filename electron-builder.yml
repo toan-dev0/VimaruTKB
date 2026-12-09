@@ -30,11 +30,11 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
-  artifactName: ${productName}-${version}-setup.${ext}
+  artifactName: VIMARU-TKB-${version}-setup.${ext}
   shortcutName: ${productName}
 
 portable:
-  artifactName: ${productName}-${version}-portable.${ext}
+  artifactName: VIMARU-TKB-${version}-portable.${ext}
 
 linux:
   icon: build/icon.png
@@ -44,4 +44,10 @@ linux:
     - AppImage
     - deb
   maintainer: VIMARU TKB <dev@vimaru-tkb.local>
-  artifactName: ${productName}-${version}-${arch}.${ext}
+  artifactName: VIMARU-TKB-${version}-${arch}.${ext}
+
+publish:
+  provider: github
+  owner: toan-dev0
+  repo: VimaruTKB
+  releaseType: release

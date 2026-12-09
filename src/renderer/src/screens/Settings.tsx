@@ -1,11 +1,37 @@
 import { useEffect, useState } from 'react'
-import type { SettingsView } from '@shared/ipc'
+import type { SettingsView, UpdateStatus } from '@shared/ipc'
 
 export default function Settings(): React.JSX.Element {
   const [view, setView] = useState<SettingsView | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [isError, setIsError] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [version, setVersion] = useState('')
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({ state: 'idle' })
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    window.api
+      ?.getVersion()
+      .then((value) => {
+        if (alive) setVersion(value)
+      })
+      .catch(() => undefined)
+    window.api
+      ?.getUpdateStatus()
+      .then((status) => {
+        if (alive) setUpdateStatus(status)
+      })
+      .catch(() => undefined)
+    const unsubscribe = window.api?.onUpdateStatus?.((status) => {
+      if (alive) setUpdateStatus(status)
+    })
+    return () => {
+      alive = false
+      unsubscribe?.()
+    }
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -59,44 +85,120 @@ export default function Settings(): React.JSX.Element {
     }
   }
 
+  async function checkUpdates(): Promise<void> {
+    setCheckingUpdate(true)
+    try {
+      setUpdateStatus(await window.api.checkForUpdates())
+    } catch {
+      setUpdateStatus({
+        state: 'error',
+        message: 'Không kiểm tra được cập nhật. Vui lòng thử lại sau.'
+      })
+    } finally {
+      setCheckingUpdate(false)
+    }
+  }
+
+  function updateDescription(): string {
+    switch (updateStatus.state) {
+      case 'checking':
+        return 'Đang kiểm tra cập nhật…'
+      case 'downloading':
+        return `Đang tải bản cập nhật${updateStatus.version ? ` v${updateStatus.version}` : ''}${
+          updateStatus.percent !== undefined ? ` (${updateStatus.percent}%)` : ''
+        }…`
+      case 'downloaded':
+        return `Đã tải bản cập nhật${
+          updateStatus.version ? ` v${updateStatus.version}` : ''
+        }. Khởi động lại để áp dụng.`
+      case 'latest':
+        return 'Bạn đang dùng phiên bản mới nhất.'
+      case 'error':
+        return 'Không kiểm tra được cập nhật. Vui lòng thử lại sau.'
+      case 'disabled':
+        return 'Bản phát triển không tự kiểm tra cập nhật.'
+      default:
+        return 'Chưa kiểm tra cập nhật.'
+    }
+  }
+
   return (
-    <section className="card wide" aria-labelledby="settings-title">
-      <h2 id="settings-title">Cài đặt</h2>
+    <>
+      <section className="card wide" aria-labelledby="settings-title">
+        <h2 id="settings-title">Cài đặt</h2>
 
-      <div className="setting-row">
-        <label htmlFor="remember-login">
-          <input
-            id="remember-login"
-            type="checkbox"
-            checked={view?.rememberLogin ?? false}
-            disabled={busy || !view}
-            onChange={(event) => void toggleRemember(event.target.checked)}
-          />
-          Nhớ đăng nhập (lưu mật khẩu bằng kho bảo mật của hệ điều hành)
-        </label>
-      </div>
+        <div className="setting-row">
+          <label htmlFor="remember-login">
+            <input
+              id="remember-login"
+              type="checkbox"
+              checked={view?.rememberLogin ?? false}
+              disabled={busy || !view}
+              onChange={(event) => void toggleRemember(event.target.checked)}
+            />
+            Nhớ đăng nhập (lưu mật khẩu bằng kho bảo mật của hệ điều hành)
+          </label>
+        </div>
 
-      {view && !view.keyringAvailable && (
-        <p className="notice warn">
-          Kho bảo mật của hệ điều hành không khả dụng trên máy này. Ứng dụng chỉ lưu phiên đăng nhập
-          và không lưu mật khẩu.
+        {view && !view.keyringAvailable && (
+          <p className="notice warn">
+            Kho bảo mật của hệ điều hành không khả dụng trên máy này. Ứng dụng chỉ lưu phiên đăng
+            nhập và không lưu mật khẩu.
+          </p>
+        )}
+
+        <div className="setting-row">
+          <button type="button" onClick={() => void clearData()} disabled={busy}>
+            Xoá dữ liệu cục bộ
+          </button>
+          <span className="muted">
+            Xoá dữ liệu tạm, phiên đăng nhập, thời gian bận và mật khẩu đã lưu.
+          </span>
+        </div>
+
+        {message && (
+          <p className={isError ? 'notice error' : 'notice success'} role="status">
+            {message}
+          </p>
+        )}
+      </section>
+
+      <section className="card wide update-card" aria-labelledby="update-title">
+        <div className="section-head">
+          <h2 id="update-title">Cập nhật ứng dụng</h2>
+          <span className="muted">Phiên bản hiện tại: v{version}</span>
+        </div>
+        <p className="muted update-status">{updateDescription()}</p>
+        {updateStatus.state === 'downloading' && updateStatus.percent !== undefined && (
+          <div
+            className="update-progress"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={updateStatus.percent}
+          >
+            <span style={{ width: `${updateStatus.percent}%` }} />
+          </div>
+        )}
+        <div className="toolbar">
+          {updateStatus.state === 'downloaded' ? (
+            <button type="button" onClick={() => void window.api.installUpdate()}>
+              Khởi động lại để cập nhật
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void checkUpdates()}
+              disabled={checkingUpdate || updateStatus.state === 'checking'}
+            >
+              {checkingUpdate ? 'Đang kiểm tra…' : 'Kiểm tra cập nhật'}
+            </button>
+          )}
+        </div>
+        <p className="muted small">
+          Ứng dụng tự kiểm tra bản mới mỗi khi khởi động. Chỉ tải bản phát hành chính thức trên GitHub của dự án.
         </p>
-      )}
-
-      <div className="setting-row">
-        <button type="button" onClick={() => void clearData()} disabled={busy}>
-          Xoá dữ liệu cục bộ
-        </button>
-        <span className="muted">
-          Xoá dữ liệu tạm, phiên đăng nhập, thời gian bận và mật khẩu đã lưu.
-        </span>
-      </div>
-
-      {message && (
-        <p className={isError ? 'notice error' : 'notice success'} role="status">
-          {message}
-        </p>
-      )}
-    </section>
+      </section>
+    </>
   )
 }

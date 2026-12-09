@@ -59,7 +59,18 @@ const api: AppApi = {
   },
   getDonateState: () => ipcRenderer.invoke(IpcChannels.donateGet),
   recordDonationGeneration: () => ipcRenderer.invoke(IpcChannels.donateRecord),
-  dismissDonationNotices: () => ipcRenderer.invoke(IpcChannels.donateDismiss)
+  dismissDonationNotices: () => ipcRenderer.invoke(IpcChannels.donateDismiss),
+  onUpdateStatus: (callback) => {
+    const listener = (_event: unknown, status: Parameters<typeof callback>[0]): void =>
+      callback(status)
+    ipcRenderer.on(IpcChannels.updateStatus, listener)
+    return () => {
+      ipcRenderer.removeListener(IpcChannels.updateStatus, listener)
+    }
+  },
+  getUpdateStatus: () => ipcRenderer.invoke(IpcChannels.updateGet),
+  checkForUpdates: () => ipcRenderer.invoke(IpcChannels.updateCheck),
+  installUpdate: () => ipcRenderer.invoke(IpcChannels.updateInstall)
 }
 
 contextBridge.exposeInMainWorld('api', api)

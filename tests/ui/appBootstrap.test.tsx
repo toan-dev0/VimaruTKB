@@ -53,6 +53,10 @@ function setApi(overrides: Partial<AppApi> = {}): void {
         cooldownMs: 600000
       }
     })),
+    onUpdateStatus: vi.fn(() => () => undefined),
+    getUpdateStatus: vi.fn(async () => ({ state: 'idle' as const })),
+    checkForUpdates: vi.fn(async () => ({ state: 'idle' as const })),
+    installUpdate: vi.fn(async () => undefined),
     dismissDonationNotices: vi.fn(async () => ({
       generationCount: 0,
       lastNoticeAt: null,
@@ -84,6 +88,20 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
 
     finish({ ok: true, total: 15, loaded: 15, warnings: [] })
     expect(await screen.findByRole('button', { name: 'Dữ liệu học kỳ' })).toBeInTheDocument()
+  })
+
+  it('hiện banner và cho khởi động lại khi đã tải bản cập nhật', async () => {
+    const installUpdate = vi.fn(async () => undefined)
+    setApi({
+      restoreSession: vi.fn(async () => false),
+      autoLogin: vi.fn(async () => ({ ok: false })),
+      getUpdateStatus: vi.fn(async () => ({ state: 'downloaded' as const, version: '0.2.0' })),
+      installUpdate
+    })
+    render(<App />)
+    expect(await screen.findByText(/Đã tải bản cập nhật v0.2.0/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Khởi động lại' }))
+    await waitFor(() => expect(installUpdate).toHaveBeenCalled())
   })
 
   it('thanh ủng hộ luôn hiện và mở được hộp thoại QR', async () => {

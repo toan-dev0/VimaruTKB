@@ -33,7 +33,11 @@ export const IpcChannels = {
   authExpired: 'auth:expired',
   donateGet: 'donate:get',
   donateRecord: 'donate:record-generation',
-  donateDismiss: 'donate:dismiss'
+  donateDismiss: 'donate:dismiss',
+  updateStatus: 'update:status',
+  updateGet: 'update:get',
+  updateCheck: 'update:check',
+  updateInstall: 'update:install'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -187,6 +191,16 @@ export interface DonateRecordResult {
   state: DonateStateView
 }
 
+export type UpdateState =
+  'idle' | 'latest' | 'checking' | 'downloading' | 'downloaded' | 'error' | 'disabled'
+
+export interface UpdateStatus {
+  state: UpdateState
+  version?: string
+  percent?: number
+  message?: string
+}
+
 export interface SettingsView {
   rememberLogin: boolean
   keyringAvailable: boolean
@@ -229,4 +243,8 @@ export interface AppApi {
   getDonateState: () => Promise<DonateStateView>
   recordDonationGeneration: () => Promise<DonateRecordResult>
   dismissDonationNotices: () => Promise<DonateStateView>
+  onUpdateStatus: (callback: (status: UpdateStatus) => void) => () => void
+  getUpdateStatus: () => Promise<UpdateStatus>
+  checkForUpdates: () => Promise<UpdateStatus>
+  installUpdate: () => Promise<void>
 }

@@ -272,4 +272,9 @@ export function registerFixtureIpc(): void {
     fixtureDonate.generationCount = 0
     return donateView()
   })
+
+  ipcMain.handle(IpcChannels.updateGet, async () => ({ state: 'latest' }))
+  ipcMain.handle(IpcChannels.updateCheck, async () => ({ state: 'latest' }))
+  ipcMain.handle(IpcChannels.updateInstall, async () => undefined)
+
 }
