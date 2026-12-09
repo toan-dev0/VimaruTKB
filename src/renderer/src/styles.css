@@ -302,14 +302,6 @@ button:disabled {
   padding: 6px;
 }
 
-.timetable td.merged-top {
-  border-top-color: transparent;
-}
-
-.timetable td.merged-bottom {
-  border-bottom-color: transparent;
-}
-
 .timetable .cell {
   width: 100%;
   height: 38px;

@@ -95,8 +95,8 @@ describe('UC-05 lưới thời khóa biểu', () => {
     expect(cell).toHaveTextContent('Lý thuyết đồ thị')
     expect(cell).not.toHaveTextContent('17209')
     expect(cell).toHaveAttribute('title', 'Lý thuyết đồ thị · N04')
-    const continued = screen.getByRole('button', { name: 'Thứ 2 tiết 2' })
-    expect(continued).toBeEmptyDOMElement()
-    expect(continued.closest('td')).toHaveClass('merged-top')
+    expect(screen.getByRole('button', { name: 'Thứ 2 tiết 2' })).toHaveTextContent(
+      'Lý thuyết đồ thị'
+    )
   })
 })
