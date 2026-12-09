@@ -5,10 +5,7 @@ import type { Section } from '@shared/types'
 import type { CurriculumCache } from '../store/cache'
 import { closeCourseModal, loadSections } from './sections'
 
-export type SectionsBrowser = Pick<
-  BrowserSession,
-  'goto' | 'waitFor' | 'restoreState' | 'eval'
->
+export type SectionsBrowser = Pick<BrowserSession, 'goto' | 'waitFor' | 'restoreState' | 'eval'>
 export type SectionsStore = Pick<SessionStore, 'load'>
 
 const SAFE_CODE = /^[A-Za-z0-9._-]{2,20}$/
@@ -30,7 +27,7 @@ export class SectionsService {
     if (!current) {
       throw new AutomationError(
         'structure',
-        'Chưa có dữ liệu kỳ học. Hãy tải dữ liệu kỳ trước khi tạo thời khóa biểu.'
+        'Chưa có dữ liệu học kỳ. Vui lòng tải dữ liệu học kỳ trước khi tạo thời khóa biểu.'
       )
     }
 

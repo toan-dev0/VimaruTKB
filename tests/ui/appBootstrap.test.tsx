@@ -59,7 +59,7 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
     await waitFor(() => expect(bootstrapData).toHaveBeenCalledWith({ refresh: false }))
 
     finish({ ok: true, total: 15, loaded: 15, warnings: [] })
-    expect(await screen.findByRole('button', { name: 'Dữ liệu kỳ' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Dữ liệu học kỳ' })).toBeInTheDocument()
   })
 
   it('nêu tên môn chưa mở lớp thay vì cảnh báo chung', async () => {
@@ -89,7 +89,7 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
       })
     })
     render(<App />)
-    await screen.findByRole('button', { name: 'Dữ liệu kỳ' })
+    await screen.findByRole('button', { name: 'Dữ liệu học kỳ' })
     act(() => expire?.())
     expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Phiên đăng nhập đã hết hạn')

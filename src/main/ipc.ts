@@ -55,7 +55,9 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 function notifyAuthExpired(sender: WebContents): void {
-  void getSessionStore().clear().catch(() => undefined)
+  void getSessionStore()
+    .clear()
+    .catch(() => undefined)
   if (!sender.isDestroyed()) sender.send(IpcChannels.authExpired)
 }
 
@@ -64,7 +66,6 @@ function describeError(error: unknown): string {
   const automationError = toAutomationError(error)
   return automationError.message
 }
-
 
 function toAssignments(value: unknown): ReceiptAssignment[] {
   if (!Array.isArray(value)) return []
@@ -187,7 +188,7 @@ export function registerIpc(): void {
     }
     const candidate = payload as Partial<SolvePayload>
     if (!Array.isArray(candidate.courses) || candidate.courses.some((c) => typeof c !== 'string')) {
-      return { ok: false, message: 'Danh sách môn không hợp lệ.' }
+      return { ok: false, message: 'Danh sách môn học không hợp lệ.' }
     }
     const courses = [...new Set(candidate.courses)]
     const blocked = sanitizeBlocked(candidate.blocked)
@@ -197,7 +198,7 @@ export function registerIpc(): void {
 
     try {
       const cache = await getCurriculumCache().load()
-      if (!cache) return { ok: false, message: 'Chưa có dữ liệu kỳ học.' }
+      if (!cache) return { ok: false, message: 'Chưa có dữ liệu học kỳ.' }
       const sections = await getSectionsService().loadForCourses(courses)
       const allCourses = cache.semesters.flatMap((semester) => semester.courses)
       const status: Record<string, CourseStatus> = {}
@@ -236,7 +237,6 @@ export function registerIpc(): void {
     }
   })
 
-
   ipcMain.handle(
     IpcChannels.registrationOpen,
     async (): Promise<{ ok: boolean; message?: string }> => {
@@ -244,7 +244,7 @@ export function registerIpc(): void {
       if (!cache?.regId) {
         return {
           ok: false,
-          message: 'Chưa có mã đợt đăng ký. Hãy đăng nhập và tải dữ liệu kỳ trước.'
+          message: 'Chưa có mã đợt đăng ký. Vui lòng đăng nhập và tải dữ liệu học kỳ trước.'
         }
       }
       await shell.openExternal(buildCoursesUrl(cache.regId))
@@ -297,7 +297,6 @@ export function registerIpc(): void {
     }
   )
 
-
   ipcMain.handle(IpcChannels.icsExport, async (_event, payload: unknown): Promise<ExportResult> => {
     if (!payload || typeof payload !== 'object') {
       return { ok: false, message: 'Dữ liệu thời khóa biểu không hợp lệ.' }
@@ -319,74 +318,70 @@ export function registerIpc(): void {
     return { ok: true, path: saved.filePath }
   })
 
-  ipcMain.handle(
-    IpcChannels.imageExport,
-    async (event, rect: unknown): Promise<ExportResult> => {
-      if (!rect || typeof rect !== 'object') {
-        return { ok: false, message: 'Vùng chụp không hợp lệ.' }
-      }
-      const area = rect as Partial<CaptureRect>
-      const values = [area.x, area.y, area.width, area.height]
-      if (values.some((v) => typeof v !== 'number' || !Number.isFinite(v))) {
-        return { ok: false, message: 'Vùng chụp không hợp lệ.' }
-      }
-      const capture = {
-        x: Math.max(0, Math.floor(area.x as number)),
-        y: Math.max(0, Math.floor(area.y as number)),
-        width: Math.min(20000, Math.floor(area.width as number)),
-        height: Math.min(20000, Math.floor(area.height as number))
-      }
-      if (capture.width < 1 || capture.height < 1) {
-        return { ok: false, message: 'Vùng chụp quá nhỏ.' }
-      }
-      const win = BrowserWindow.fromWebContents(event.sender)
-      if (!win) return { ok: false, message: 'Không tìm thấy cửa sổ ứng dụng.' }
-
-      let png: Buffer | null = null
-      const scrollX = Number.isFinite(area.scrollX) ? Number(area.scrollX) : 0
-      const scrollY = Number.isFinite(area.scrollY) ? Number(area.scrollY) : 0
-      try {
-        const dbg = win.webContents.debugger
-        const alreadyAttached = dbg.isAttached()
-        if (!alreadyAttached) dbg.attach('1.3')
-        try {
-          const shot = (await dbg.sendCommand('Page.captureScreenshot', {
-            format: 'png',
-            captureBeyondViewport: true,
-            fromSurface: true,
-            clip: {
-              x: capture.x + scrollX,
-              y: capture.y + scrollY,
-              width: capture.width,
-              height: capture.height,
-              scale: 1
-            }
-          })) as { data?: string }
-          if (shot.data) png = Buffer.from(shot.data, 'base64')
-        } finally {
-          if (!alreadyAttached) dbg.detach()
-        }
-      } catch {
-        png = null
-      }
-
-      if (!png || png.length === 0) {
-        const image = await win.webContents.capturePage(capture)
-        png = image.toPNG()
-      }
-      if (!png || png.length === 0) {
-        return { ok: false, message: 'Không chụp được thời khóa biểu và bảng chi tiết.' }
-      }
-      const saved = await dialog.showSaveDialog({
-        defaultPath: join(app.getPath('downloads'), 'thoi-khoa-bieu.png'),
-        filters: [{ name: 'Ảnh PNG', extensions: ['png'] }]
-      })
-      if (saved.canceled || !saved.filePath) return { ok: false, message: 'Đã huỷ lưu ảnh.' }
-      await writeFile(saved.filePath, png)
-      return { ok: true, path: saved.filePath }
+  ipcMain.handle(IpcChannels.imageExport, async (event, rect: unknown): Promise<ExportResult> => {
+    if (!rect || typeof rect !== 'object') {
+      return { ok: false, message: 'Vùng xuất ảnh không hợp lệ.' }
     }
-  )
+    const area = rect as Partial<CaptureRect>
+    const values = [area.x, area.y, area.width, area.height]
+    if (values.some((v) => typeof v !== 'number' || !Number.isFinite(v))) {
+      return { ok: false, message: 'Vùng xuất ảnh không hợp lệ.' }
+    }
+    const capture = {
+      x: Math.max(0, Math.floor(area.x as number)),
+      y: Math.max(0, Math.floor(area.y as number)),
+      width: Math.min(20000, Math.floor(area.width as number)),
+      height: Math.min(20000, Math.floor(area.height as number))
+    }
+    if (capture.width < 1 || capture.height < 1) {
+      return { ok: false, message: 'Vùng xuất ảnh quá nhỏ.' }
+    }
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) return { ok: false, message: 'Không xác định được cửa sổ ứng dụng.' }
 
+    let png: Buffer | null = null
+    const scrollX = Number.isFinite(area.scrollX) ? Number(area.scrollX) : 0
+    const scrollY = Number.isFinite(area.scrollY) ? Number(area.scrollY) : 0
+    try {
+      const dbg = win.webContents.debugger
+      const alreadyAttached = dbg.isAttached()
+      if (!alreadyAttached) dbg.attach('1.3')
+      try {
+        const shot = (await dbg.sendCommand('Page.captureScreenshot', {
+          format: 'png',
+          captureBeyondViewport: true,
+          fromSurface: true,
+          clip: {
+            x: capture.x + scrollX,
+            y: capture.y + scrollY,
+            width: capture.width,
+            height: capture.height,
+            scale: 1
+          }
+        })) as { data?: string }
+        if (shot.data) png = Buffer.from(shot.data, 'base64')
+      } finally {
+        if (!alreadyAttached) dbg.detach()
+      }
+    } catch {
+      png = null
+    }
+
+    if (!png || png.length === 0) {
+      const image = await win.webContents.capturePage(capture)
+      png = image.toPNG()
+    }
+    if (!png || png.length === 0) {
+      return { ok: false, message: 'Không chụp được thời khóa biểu và bảng chi tiết.' }
+    }
+    const saved = await dialog.showSaveDialog({
+      defaultPath: join(app.getPath('downloads'), 'thoi-khoa-bieu.png'),
+      filters: [{ name: 'Ảnh PNG', extensions: ['png'] }]
+    })
+    if (saved.canceled || !saved.filePath) return { ok: false, message: 'Đã huỷ lưu ảnh.' }
+    await writeFile(saved.filePath, png)
+    return { ok: true, path: saved.filePath }
+  })
 
   ipcMain.handle(IpcChannels.settingsGet, async (): Promise<SettingsView> => {
     return getSettingsService().get()
@@ -427,7 +422,6 @@ export function registerIpc(): void {
     }
   })
 
-
   ipcMain.handle(IpcChannels.accountsList, async (): Promise<AccountsListResult> => {
     return getAccountManager().list()
   })
@@ -446,11 +440,12 @@ export function registerIpc(): void {
     }
   )
 
-  ipcMain.handle(IpcChannels.accountsRemove, async (_event, accountId: unknown): Promise<boolean> => {
-    return typeof accountId === 'string'
-      ? getAccountManager().removeAccount(accountId)
-      : false
-  })
+  ipcMain.handle(
+    IpcChannels.accountsRemove,
+    async (_event, accountId: unknown): Promise<boolean> => {
+      return typeof accountId === 'string' ? getAccountManager().removeAccount(accountId) : false
+    }
+  )
 
   ipcMain.handle(
     IpcChannels.accountsEnsure,
@@ -462,14 +457,17 @@ export function registerIpc(): void {
     }
   )
 
-  ipcMain.handle(IpcChannels.accountBlockedGet, async (_event, accountId: unknown): Promise<Block[]> => {
-    if (typeof accountId !== 'string') return []
-    try {
-      return await getAccountManager().getBlocked(accountId)
-    } catch {
-      return []
+  ipcMain.handle(
+    IpcChannels.accountBlockedGet,
+    async (_event, accountId: unknown): Promise<Block[]> => {
+      if (typeof accountId !== 'string') return []
+      try {
+        return await getAccountManager().getBlocked(accountId)
+      } catch {
+        return []
+      }
     }
-  })
+  )
 
   ipcMain.handle(
     IpcChannels.accountBlockedSave,
@@ -503,12 +501,11 @@ export function registerIpc(): void {
     }
   )
 
-
   ipcMain.handle(
     IpcChannels.teacherOptionsGet,
     async (event, courses: unknown): Promise<TeacherOptionsResult> => {
       if (!Array.isArray(courses)) {
-        return { ok: false, options: {}, message: 'Danh sách môn không hợp lệ.' }
+        return { ok: false, options: {}, message: 'Danh sách môn học không hợp lệ.' }
       }
       try {
         const result = await getAccountManager().teacherOptions('current', courses)
@@ -545,12 +542,13 @@ export function registerIpc(): void {
     }
   )
 
-
   ipcMain.handle(
     IpcChannels.dataBootstrap,
     async (event, options: unknown): Promise<BootstrapResult> => {
       const refresh = Boolean(
-        options && typeof options === 'object' && (options as { refresh?: unknown }).refresh === true
+        options &&
+        typeof options === 'object' &&
+        (options as { refresh?: unknown }).refresh === true
       )
       try {
         const result = await getAccountManager().bootstrapCurrent(refresh)
@@ -561,5 +559,4 @@ export function registerIpc(): void {
       }
     }
   )
-
 }

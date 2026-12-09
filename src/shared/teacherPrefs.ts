@@ -31,7 +31,7 @@ export function getTeacherPreference(
   return preferences[courseCode] ?? emptyTeacherPreference()
 }
 
-/** Chuẩn hoá dữ liệu từ IPC: chỉ giữ môn hợp lệ, tên GV hợp lệ; avoid thắng prefer. */
+/** Chuẩn hoá dữ liệu từ IPC: chỉ giữ môn hợp lệ, tên giảng viên hợp lệ; avoid thắng prefer. */
 export function sanitizeTeacherPreferences(
   value: unknown,
   allowedCourses?: Set<string>
@@ -51,7 +51,7 @@ export function sanitizeTeacherPreferences(
   return result
 }
 
-/** Bấm 1 giảng viên: trung lập → mong muốn → không mong muốn → trung lập. */
+/** Nhấn 1 giảng viên: trung lập → mong muốn → không mong muốn → trung lập. */
 export function toggleTeacherState(
   preferences: TeacherPreferences,
   courseCode: string,

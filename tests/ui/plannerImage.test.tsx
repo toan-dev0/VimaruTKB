@@ -21,20 +21,23 @@ function setApi(exportImage: AppApi['exportImage']): void {
     exportIcs: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.ics' })),
     exportImage,
     getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: true })),
-    setRememberLogin: vi.fn(async (enabled: boolean) => ({ rememberLogin: enabled, keyringAvailable: true })),
+    setRememberLogin: vi.fn(async (enabled: boolean) => ({
+      rememberLogin: enabled,
+      keyringAvailable: true
+    })),
     clearData: vi.fn(async () => ({ ok: true })),
     autoLogin: vi.fn(async () => ({ ok: false })),
     listAccounts: vi.fn(async () => ({ accounts: [] })),
-    addAccount: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    addAccount: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     removeAccount: vi.fn(async () => true),
     ensureAccount: vi.fn(async () => ({ ok: false })),
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
-    solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    solveJoint: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
-    onAuthExpired: vi.fn(() => () => undefined),
+    onAuthExpired: vi.fn(() => () => undefined)
   }
   ;(window as unknown as { api: AppApi }).api = api
 }
@@ -77,7 +80,7 @@ describe('UC-11 xuất ảnh lưới TKB', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
     await screen.findByText('A1')
-    fireEvent.click(screen.getByRole('button', { name: 'Xuất ảnh TKB' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất ảnh thời khóa biểu' }))
     await waitFor(() => expect(exportImage).toHaveBeenCalled())
     const rect = exportImage.mock.calls[0]?.[0]
     expect(rect).toEqual(

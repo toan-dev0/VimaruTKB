@@ -9,13 +9,19 @@ import {
   toggleCourseSelection
 } from '../selection'
 import type { AccountInfo } from '@shared/ipc'
-import type { Block, Course, CourseStatus, SemesterCourses, TeacherPreferences } from '@shared/types'
+import type {
+  Block,
+  Course,
+  CourseStatus,
+  SemesterCourses,
+  TeacherPreferences
+} from '@shared/types'
 import { getTeacherPreference, toggleTeacherState } from '@shared/teacherPrefs'
 import type { JointPlan } from '@services/joint'
 
 const STATUS_LABEL: Record<CourseStatus, string> = {
   passed: 'Đã đạt',
-  notEligible: 'Không đủ ĐK',
+  notEligible: 'Không đủ điều kiện',
   open: 'Chưa học'
 }
 
@@ -138,7 +144,7 @@ export default function GroupPlanner(): React.JSX.Element {
     setPlan(null)
     void window.api
       .saveAccountBlocked({ accountId: account.id, cells: next })
-      .catch(() => setError('Không lưu được ô bận của tài khoản.'))
+      .catch(() => setError('Không lưu được thời gian bận của tài khoản.'))
   }
 
   async function loadAccountTeachers(
@@ -159,7 +165,7 @@ export default function GroupPlanner(): React.JSX.Element {
       if (!result.ok) {
         setTeacherErrors((prev) => ({
           ...prev,
-          [account.id]: result.message ?? 'Không tải được danh sách giáo viên.'
+          [account.id]: result.message ?? 'Không tải được danh sách giảng viên.'
         }))
         return
       }
@@ -168,7 +174,7 @@ export default function GroupPlanner(): React.JSX.Element {
     } catch {
       setTeacherErrors((prev) => ({
         ...prev,
-        [account.id]: 'Không gọi được tiến trình chính để tải giáo viên.'
+        [account.id]: 'Không kết nối được với ứng dụng để tải danh sách giảng viên.'
       }))
     } finally {
       setTeacherBusy((prev) => ({ ...prev, [account.id]: false }))
@@ -196,8 +202,7 @@ export default function GroupPlanner(): React.JSX.Element {
       setAccounts((prev) => upsert(prev, account))
       const semester = account.semesters[0]
       if (semester) {
-        const defaults =
-          selections[account.id] ?? defaultSelectedForSemester(semester)
+        const defaults = selections[account.id] ?? defaultSelectedForSemester(semester)
         setSelections((prev) => ({ ...prev, [account.id]: defaults }))
         setSemesterNames((prev) => ({ ...prev, [account.id]: semester.name }))
         if (defaults.length > 0) void loadAccountTeachers(account, defaults)
@@ -207,7 +212,7 @@ export default function GroupPlanner(): React.JSX.Element {
       setNewStudentId('')
       setPlan(null)
     } catch {
-      setAddError('Không gọi được tiến trình chính để thêm tài khoản.')
+      setAddError('Không kết nối được với ứng dụng để thêm tài khoản.')
     } finally {
       setNewPassword('')
       setAdding(false)
@@ -252,7 +257,7 @@ export default function GroupPlanner(): React.JSX.Element {
       setPlan(result.plan)
       setSuggestions([])
     } catch {
-      setError('Không gọi được tiến trình chính để xếp lịch chung.')
+      setError('Không kết nối được với ứng dụng để xếp lịch chung.')
     } finally {
       setBusy(false)
     }
@@ -263,12 +268,12 @@ export default function GroupPlanner(): React.JSX.Element {
       <div className="section-head">
         <h2 id="group-title">Học chung</h2>
         <button type="button" onClick={() => void solve()} disabled={busy || accounts.length === 0}>
-          {busy ? 'Đang xếp…' : 'Xếp lịch chung'}
+          {busy ? 'Đang xếp lịch…' : 'Xếp lịch chung'}
         </button>
       </div>
       <p className="muted">
-        Thêm tài khoản của từng người, chọn môn và ô không muốn học. App sẽ xếp lịch hợp lệ cho tất
-        cả và tối đa số môn mọi người được học cùng lớp.
+        Thêm tài khoản của từng người, chọn môn và thời gian không mong muốn. Ứng dụng sẽ xếp lịch
+        hợp lệ cho tất cả và tối đa số môn mọi người được học cùng lớp.
       </p>
 
       <form className="add-account-form" onSubmit={addAccount}>
@@ -293,7 +298,7 @@ export default function GroupPlanner(): React.JSX.Element {
           {adding ? 'Đang thêm…' : 'Thêm tài khoản'}
         </button>
       </form>
-      <p className="muted small">Mật khẩu chỉ dùng để đăng nhập, không lưu ra đĩa.</p>
+      <p className="muted small">Mật khẩu chỉ dùng để đăng nhập và không được lưu lại.</p>
       {addError && (
         <p className="notice error" role="alert">
           {addError}
@@ -323,7 +328,7 @@ export default function GroupPlanner(): React.JSX.Element {
                 {account.studentId && <span className="muted"> · {account.studentId}</span>}
                 <span className="muted">
                   {' '}
-                  · đã chọn {courses.filter((course) => chosen.has(course.code)).length} môn
+                  · đã chọn {courses.filter((course) => chosen.has(course.code)).length} môn học
                 </span>
                 {!account.current && (
                   <button
@@ -372,21 +377,23 @@ export default function GroupPlanner(): React.JSX.Element {
                       <span className="course-name">{course.name}</span>
                       <span className="course-credits">{course.credits} TC</span>
                       {groupOf(course) === SPORTS_GROUP && (
-                        <span className="badge open">Thể thao (chọn 1)</span>
+                        <span className="badge open">Thể thao (chọn 1 môn)</span>
                       )}
-                      <span className={`badge ${course.status}`}>{STATUS_LABEL[course.status]}</span>
+                      <span className={`badge ${course.status}`}>
+                        {STATUS_LABEL[course.status]}
+                      </span>
                     </label>
                   </li>
                 ))}
               </ul>
 
               <details className="teacher-panel">
-                <summary>Giáo viên mong muốn / không mong muốn</summary>
+                <summary>Giảng viên mong muốn / không mong muốn</summary>
                 <p className="muted small">
-                  Bấm tên GV để chuyển: mong muốn → không mong muốn → bỏ chọn.
+                  Nhấn tên giảng viên để chuyển: mong muốn → không mong muốn → bỏ chọn.
                 </p>
                 {teacherBusy[account.id] && (
-                  <p className="muted small">Đang tải danh sách giáo viên…</p>
+                  <p className="muted small">Đang tải danh sách giảng viên…</p>
                 )}
                 {teacherErrors[account.id] && (
                   <p className="notice error" role="alert">
@@ -402,7 +409,7 @@ export default function GroupPlanner(): React.JSX.Element {
                         <div key={code} className="teacher-course">
                           <div className="teacher-course-title">{names[code] ?? code}</div>
                           <p className="muted small">
-                            Môn này chưa có lớp/giảng viên trong đợt này.
+                            Môn này chưa có lớp hoặc chưa có giảng viên trong đợt đăng ký này.
                           </p>
                         </div>
                       )
@@ -426,7 +433,11 @@ export default function GroupPlanner(): React.JSX.Element {
                                 onClick={() => {
                                   setTeacherPrefs((prev) => ({
                                     ...prev,
-                                    [account.id]: toggleTeacherState(prev[account.id] ?? {}, code, teacher)
+                                    [account.id]: toggleTeacherState(
+                                      prev[account.id] ?? {},
+                                      code,
+                                      teacher
+                                    )
                                   }))
                                   setPlan(null)
                                 }}
@@ -443,7 +454,7 @@ export default function GroupPlanner(): React.JSX.Element {
                 </div>
               </details>
 
-              <p className="muted small">Ô không muốn học của {account.name}</p>
+              <p className="muted small">Thời gian không mong muốn của {account.name}</p>
               <TimetableGrid
                 blocked={blocked[account.id] ?? []}
                 courseNames={names}
@@ -471,11 +482,13 @@ export default function GroupPlanner(): React.JSX.Element {
         <section className="joint-result" aria-labelledby="joint-result-title">
           <h3 id="joint-result-title">Kết quả học chung</h3>
           <p>
-            <strong>{plan.fullSharedCourses}</strong> môn tất cả người chọn đều học cùng lớp ·{' '}
-            <strong>{plan.coAttendance}</strong> lượt học chung.
+            <strong>{plan.fullSharedCourses}</strong> môn học được tất cả thành viên chọn ·{' '}
+            <strong>{plan.coAttendance}</strong> lượt học cùng lớp.
           </p>
           {plan.shared.length === 0 ? (
-            <p className="muted">Chưa tìm được môn học chung; mỗi người vẫn có lịch hợp lệ.</p>
+            <p className="muted">
+              Chưa tìm thấy môn học chung. Mỗi thành viên vẫn có thời khóa biểu hợp lệ.
+            </p>
           ) : (
             <ul className="shared-list">
               {plan.shared.map((course) => (
@@ -483,9 +496,9 @@ export default function GroupPlanner(): React.JSX.Element {
                   <strong>{course.courseName ?? course.courseCode}</strong> – {course.sectionId}
                   {course.cohort ? `.${course.cohort}` : ''}: {course.userNames.join(', ')}{' '}
                   {course.all ? (
-                    <span className="badge passed">Tất cả</span>
+                    <span className="badge passed">Tất cả thành viên</span>
                   ) : (
-                    <span className="badge open">Một nhóm</span>
+                    <span className="badge open">Một phần thành viên</span>
                   )}
                 </li>
               ))}

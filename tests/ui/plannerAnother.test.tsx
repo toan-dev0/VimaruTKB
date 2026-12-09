@@ -41,24 +41,27 @@ function setApi(runSolver: AppApi['runSolver']): void {
     saveBlocked: vi.fn(async () => true),
     runSolver,
     openRegistration: vi.fn(async () => ({ ok: true })),
-    exportReceipt: vi.fn(async () => ({ ok: true, path: "/tmp/phieu.csv" })),
-    exportIcs: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.ics" })),
-    exportImage: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.png" })),
+    exportReceipt: vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' })),
+    exportIcs: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.ics' })),
+    exportImage: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.png' })),
     getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: true })),
-    setRememberLogin: vi.fn(async (enabled: boolean) => ({ rememberLogin: enabled, keyringAvailable: true })),
+    setRememberLogin: vi.fn(async (enabled: boolean) => ({
+      rememberLogin: enabled,
+      keyringAvailable: true
+    })),
     clearData: vi.fn(async () => ({ ok: true })),
     autoLogin: vi.fn(async () => ({ ok: false })),
     listAccounts: vi.fn(async () => ({ accounts: [] })),
-    addAccount: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    addAccount: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     removeAccount: vi.fn(async () => true),
     ensureAccount: vi.fn(async () => ({ ok: false })),
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
-    solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    solveJoint: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
-    onAuthExpired: vi.fn(() => () => undefined),
+    onAuthExpired: vi.fn(() => () => undefined)
   }
   ;(window as unknown as { api: AppApi }).api = api
 }
@@ -94,7 +97,7 @@ describe('UC-08 tạo phương án khác', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
     expect(await screen.findByText('312-A4')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo cái khác' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo phương án khác' }))
     await waitFor(() => {
       expect(runSolver).toHaveBeenLastCalledWith({
         courses: ['17209'],
@@ -118,10 +121,10 @@ describe('UC-08 tạo phương án khác', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
     await screen.findByText('312-A4')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo cái khác' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo phương án khác' }))
     await screen.findByText('311-A4')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo cái khác' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo phương án khác' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Đã hết phương án')
     expect(screen.getByText('311-A4')).toBeInTheDocument()
   })

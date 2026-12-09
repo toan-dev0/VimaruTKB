@@ -68,20 +68,23 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     saveBlocked: vi.fn(async () => true),
     runSolver: vi.fn(async () => ({ ok: true, result: { solutions: [], exhausted: true } })),
     openRegistration: vi.fn(async () => ({ ok: true })),
-    exportReceipt: vi.fn(async () => ({ ok: true, path: "/tmp/phieu.csv" })),
-    exportIcs: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.ics" })),
-    exportImage: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.png" })),
+    exportReceipt: vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' })),
+    exportIcs: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.ics' })),
+    exportImage: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.png' })),
     getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: true })),
-    setRememberLogin: vi.fn(async (enabled: boolean) => ({ rememberLogin: enabled, keyringAvailable: true })),
+    setRememberLogin: vi.fn(async (enabled: boolean) => ({
+      rememberLogin: enabled,
+      keyringAvailable: true
+    })),
     clearData: vi.fn(async () => ({ ok: true })),
     autoLogin: vi.fn(async () => ({ ok: false })),
     listAccounts: vi.fn(async () => ({ accounts: [] })),
-    addAccount: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    addAccount: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     removeAccount: vi.fn(async () => true),
     ensureAccount: vi.fn(async () => ({ ok: false })),
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
-    solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    solveJoint: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
@@ -106,12 +109,12 @@ describe('UC-04 màn hình dữ liệu kỳ học', () => {
     expect(screen.queryByText('Lý thuyết đồ thị')).not.toBeInTheDocument()
   })
 
-  it('hiển thị trạng thái Đã đạt / Không đủ ĐK', async () => {
+  it('hiển thị trạng thái Đã đạt / Không đủ điều kiện', async () => {
     setApi()
     render(<Semester />)
     expect(await screen.findByText('Đã đạt')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Học kỳ'), { target: { value: 'HỌC KỲ 8' } })
-    expect(screen.getByText('Không đủ ĐK')).toBeInTheDocument()
+    expect(screen.getByText('Không đủ điều kiện')).toBeInTheDocument()
   })
 
   it('làm mới cập nhật danh sách', async () => {

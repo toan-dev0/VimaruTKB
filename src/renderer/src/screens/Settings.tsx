@@ -28,7 +28,7 @@ export default function Settings(): React.JSX.Element {
       setIsError(false)
       setMessage(
         enabled
-          ? 'Đã bật nhớ đăng nhập. Mật khẩu sẽ được lưu bằng OS keyring ở lần đăng nhập tới.'
+          ? 'Đã bật nhớ đăng nhập. Mật khẩu sẽ được lưu bằng kho bảo mật của hệ điều hành trong lần đăng nhập tiếp theo.'
           : 'Đã tắt nhớ đăng nhập và xoá mật khẩu đã lưu.'
       )
     } catch {
@@ -40,7 +40,12 @@ export default function Settings(): React.JSX.Element {
   }
 
   async function clearData(): Promise<void> {
-    if (!window.confirm('Xoá toàn bộ dữ liệu cục bộ (cache, phiên, mật khẩu đã lưu)?')) return
+    if (
+      !window.confirm(
+        'Xoá toàn bộ dữ liệu cục bộ (dữ liệu tạm, phiên đăng nhập và mật khẩu đã lưu)?'
+      )
+    )
+      return
     setBusy(true)
     try {
       const result = await window.api.clearData()
@@ -67,13 +72,14 @@ export default function Settings(): React.JSX.Element {
             disabled={busy || !view}
             onChange={(event) => void toggleRemember(event.target.checked)}
           />
-          Nhớ đăng nhập (lưu mật khẩu bằng OS keyring, không plaintext)
+          Nhớ đăng nhập (lưu mật khẩu bằng kho bảo mật của hệ điều hành)
         </label>
       </div>
 
       {view && !view.keyringAvailable && (
         <p className="notice warn">
-          OS keyring không khả dụng trên máy này. App chỉ lưu phiên (cookie), không lưu mật khẩu.
+          Kho bảo mật của hệ điều hành không khả dụng trên máy này. Ứng dụng chỉ lưu phiên đăng nhập
+          và không lưu mật khẩu.
         </p>
       )}
 
@@ -81,7 +87,9 @@ export default function Settings(): React.JSX.Element {
         <button type="button" onClick={() => void clearData()} disabled={busy}>
           Xoá dữ liệu cục bộ
         </button>
-        <span className="muted">Xoá cache, phiên đăng nhập, ô bận và mật khẩu đã lưu.</span>
+        <span className="muted">
+          Xoá dữ liệu tạm, phiên đăng nhập, thời gian bận và mật khẩu đã lưu.
+        </span>
       </div>
 
       {message && (

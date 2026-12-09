@@ -69,7 +69,10 @@ describe('T-06 solver ràng buộc cứng', () => {
   })
 
   it('báo vô nghiệm khi môn không có lớp', () => {
-    const result = solve({ courses: ['A', 'B'], sections: { A: [section('N01', 'A', [blk(2, [1])])] } })
+    const result = solve({
+      courses: ['A', 'B'],
+      sections: { A: [section('N01', 'A', [blk(2, [1])])] }
+    })
     expect(result.solutions).toHaveLength(0)
     expect(result.reason).toContain('B')
     expect(result.suggestions?.length).toBeGreaterThan(0)
@@ -98,7 +101,7 @@ describe('T-06 solver ràng buộc cứng', () => {
     expect(result.reason).toContain('A')
   })
 
-  it('loại lớp có giáo viên không mong muốn', () => {
+  it('loại lớp có giảng viên không mong muốn', () => {
     const result = solve({
       courses: ['A'],
       sections: {
@@ -148,8 +151,8 @@ describe('T-06 solver ràng buộc cứng', () => {
       teacherPreferences: { A: { prefer: [], avoid: ['GV Bị Tránh'] } }
     })
     expect(result.solutions).toHaveLength(0)
-    expect(result.reason).toContain('giáo viên không mong muốn')
-    expect(result.suggestions).toContain('Bỏ giáo viên không mong muốn')
+    expect(result.reason).toContain('giảng viên không mong muốn')
+    expect(result.suggestions).toContain('Bỏ giảng viên không mong muốn')
   })
 
   it('xét cả giảng viên thành phần TH của bundle', () => {
@@ -161,7 +164,13 @@ describe('T-06 solver ràng buộc cứng', () => {
       blocks: [],
       components: [
         { name: 'N04', teacher: 'GV Lý Thuyết', blocks: [blk(3, [1])], full: false },
-        { name: 'N04.TH1', cohort: 'TH1', teacher: 'GV Thực Hành', blocks: [blk(2, [1])], full: false }
+        {
+          name: 'N04.TH1',
+          cohort: 'TH1',
+          teacher: 'GV Thực Hành',
+          blocks: [blk(2, [1])],
+          full: false
+        }
       ],
       teacher: 'GV Lý Thuyết',
       full: false
@@ -184,7 +193,7 @@ describe('T-06 solver ràng buộc cứng', () => {
     expect(result.solutions).toHaveLength(0)
   })
 
-  it('bỏ qua môn Đã đạt / Không đủ ĐK', () => {
+  it('bỏ qua môn Đã đạt / Không đủ điều kiện', () => {
     const result = solve({
       courses: ['A', 'P'],
       sections: {

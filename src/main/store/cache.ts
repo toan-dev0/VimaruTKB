@@ -23,7 +23,7 @@ function sanitizeRegId(regId: string): string {
 }
 
 /**
- * Cache dữ liệu kỳ học trong userData (QĐ-05):
+ * Cache dữ liệu học kỳ trong userData (QĐ-05):
  * - JSON kèm schemaVersion + thời điểm tải, đọc được offline.
  * - Version cũ/hỏng: bỏ qua an toàn, UI yêu cầu tải lại.
  */
@@ -72,8 +72,7 @@ export class CurriculumCache {
   }
 
   async setSections(regId: string, courseCode: string, sections: Section[]): Promise<void> {
-    const cache =
-      (await this.loadByRegId(regId)) ?? (await this.load())
+    const cache = (await this.loadByRegId(regId)) ?? (await this.load())
     if (!cache || cache.regId !== regId) return
     cache.sections = { ...cache.sections, [courseCode]: sections }
     await this.save(cache)

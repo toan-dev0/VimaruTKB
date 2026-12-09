@@ -25,19 +25,22 @@ function installApi(overrides: Record<string, unknown> = {}): void {
   ;(window as unknown as { api: unknown }).api = {
     openRegistration: vi.fn(async () => ({ ok: true })),
     exportReceipt: vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' })),
-    exportIcs: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.ics" })),
-    exportImage: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.png" })),
+    exportIcs: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.ics' })),
+    exportImage: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.png' })),
     getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: true })),
-    setRememberLogin: vi.fn(async (enabled: boolean) => ({ rememberLogin: enabled, keyringAvailable: true })),
+    setRememberLogin: vi.fn(async (enabled: boolean) => ({
+      rememberLogin: enabled,
+      keyringAvailable: true
+    })),
     clearData: vi.fn(async () => ({ ok: true })),
     autoLogin: vi.fn(async () => ({ ok: false })),
     listAccounts: vi.fn(async () => ({ accounts: [] })),
-    addAccount: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    addAccount: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     removeAccount: vi.fn(async () => true),
     ensureAccount: vi.fn(async () => ({ ok: false })),
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
-    solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    solveJoint: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
@@ -94,7 +97,7 @@ describe('UC-10 hành động trên kết quả', () => {
       exportReceipt: vi.fn(async () => ({ ok: false, message: 'Đã huỷ lưu phiếu.' }))
     })
     render(<ResultView solution={solution} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Xuất phiếu text' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất phiếu văn bản' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Đã huỷ lưu phiếu.')
   })
 

@@ -58,7 +58,8 @@ export function ResultDetails({
       <h3>{title}</h3>
       {violations > 0 && (
         <p className="notice error" role="alert">
-          Phương án vi phạm ô bận/trùng lịch ({violations} ô). Hãy tạo phương án khác.
+          Phương án vi phạm thời gian bận hoặc trùng lịch ({violations} ô). Vui lòng tạo phương án
+          khác.
         </p>
       )}
       {showGrid && (
@@ -115,7 +116,9 @@ export function ResultActions({
     try {
       const result = await window.api.openRegistration()
       setActionError(!result.ok)
-      setActionMessage(result.ok ? 'Đã mở trang đăng ký trong trình duyệt.' : (result.message ?? ''))
+      setActionMessage(
+        result.ok ? 'Đã mở trang đăng ký trong trình duyệt.' : (result.message ?? '')
+      )
     } catch {
       setActionError(true)
       setActionMessage('Không mở được trang đăng ký.')
@@ -127,7 +130,9 @@ export function ResultActions({
       const result = await window.api.exportReceipt({ format, assignments: assignmentPayload() })
       setActionError(!result.ok)
       setActionMessage(
-        result.ok ? `Đã lưu phiếu: ${result.path ?? ''}` : (result.message ?? 'Không xuất được phiếu.')
+        result.ok
+          ? `Đã lưu phiếu: ${result.path ?? ''}`
+          : (result.message ?? 'Không xuất được phiếu.')
       )
     } catch {
       setActionError(true)
@@ -140,7 +145,9 @@ export function ResultActions({
       const result = await window.api.exportIcs({ assignments: assignmentPayload() })
       setActionError(!result.ok)
       setActionMessage(
-        result.ok ? `Đã lưu .ics: ${result.path ?? ''}` : (result.message ?? 'Không xuất được .ics.')
+        result.ok
+          ? `Đã lưu .ics: ${result.path ?? ''}`
+          : (result.message ?? 'Không xuất được .ics.')
       )
     } catch {
       setActionError(true)
@@ -171,7 +178,7 @@ export function ResultActions({
           Xuất phiếu CSV
         </button>
         <button type="button" onClick={() => void exportReceipt('text')}>
-          Xuất phiếu text
+          Xuất phiếu văn bản
         </button>
         <button type="button" onClick={() => void exportIcs()}>
           Xuất .ics
@@ -201,7 +208,9 @@ export default function ResultView({
   if (!solution) {
     return (
       <div className="empty-state">
-        <p className="muted">Chưa có phương án thời khóa biểu. Bấm “Tạo thời khóa biểu”.</p>
+        <p className="muted">
+          Chưa có phương án thời khóa biểu. Vui lòng nhấn “Tạo thời khóa biểu”.
+        </p>
       </div>
     )
   }

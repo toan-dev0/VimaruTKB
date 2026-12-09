@@ -20,7 +20,7 @@ describe('UC-06 chọn môn', () => {
     expect(defaultSelectedForSemester({ name: 'HK4', courses })).toEqual(['17209'])
   })
 
-  it('môn Đã đạt / Không đủ ĐK không chọn được', () => {
+  it('môn Đã đạt / Không đủ điều kiện không chọn được', () => {
     expect(isSelectable(courses[1] as Course)).toBe(false)
     expect(toggleCourseSelection(courses[1] as Course, [], courses)).toEqual([])
     expect(isSelectable(courses[4] as Course)).toBe(false)

@@ -11,7 +11,7 @@ import {
 
 const STATUS_LABEL: Record<CourseStatus, string> = {
   passed: 'Đã đạt',
-  notEligible: 'Không đủ ĐK',
+  notEligible: 'Không đủ điều kiện',
   open: 'Chưa học'
 }
 
@@ -20,7 +20,10 @@ export interface SelectCoursesProps {
   onChange: (codes: string[]) => void
 }
 
-export default function SelectCourses({ selected, onChange }: SelectCoursesProps): React.JSX.Element {
+export default function SelectCourses({
+  selected,
+  onChange
+}: SelectCoursesProps): React.JSX.Element {
   const [view, setView] = useState<SemesterView>({ cache: null, stale: false })
   const [semesterName, setSemesterName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -35,7 +38,7 @@ export default function SelectCourses({ selected, onChange }: SelectCoursesProps
         setView(loaded)
         setSemesterName(loaded.cache?.semesters[0]?.name ?? '')
       })
-      .catch(() => setError('Không đọc được dữ liệu kỳ học.'))
+      .catch(() => setError('Không đọc được dữ liệu học kỳ.'))
     return () => {
       alive = false
     }
@@ -66,8 +69,8 @@ export default function SelectCourses({ selected, onChange }: SelectCoursesProps
   return (
     <section className="card wide" aria-labelledby="select-title">
       <div className="section-head">
-        <h2 id="select-title">Chọn môn cần đăng ký</h2>
-        <span className="muted">Đã chọn {selectedCount} môn</span>
+        <h2 id="select-title">Chọn môn học cần đăng ký</h2>
+        <span className="muted">Đã chọn {selectedCount} môn học</span>
       </div>
 
       {error && (
@@ -77,7 +80,7 @@ export default function SelectCourses({ selected, onChange }: SelectCoursesProps
       )}
 
       {!view.cache && !error && (
-        <p className="muted">Chưa có dữ liệu kỳ học. Hãy tải dữ liệu ở tab “Dữ liệu kỳ”.</p>
+        <p className="muted">Chưa có dữ liệu học kỳ. Vui lòng mở tab “Dữ liệu học kỳ”.</p>
       )}
 
       {semesters.length > 0 && (
@@ -117,7 +120,7 @@ export default function SelectCourses({ selected, onChange }: SelectCoursesProps
                 <span className="course-code">{course.code}</span>
                 <span className="course-name">{course.name}</span>
                 <span className="course-credits">{course.credits} TC</span>
-                {isSport && <span className="badge open">Thể thao (chọn 1)</span>}
+                {isSport && <span className="badge open">Thể thao (chọn 1 môn)</span>}
                 <span className={`badge ${course.status}`}>{STATUS_LABEL[course.status]}</span>
               </label>
             </li>

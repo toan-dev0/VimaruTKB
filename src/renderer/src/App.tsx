@@ -74,9 +74,7 @@ export default function App(): React.JSX.Element {
         if (!alive) return
         if (!result.ok) {
           if (result.sessionExpired) {
-            setAuthNotice(
-              result.message ?? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-            )
+            setAuthNotice(result.message ?? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
             setLoggedIn(false)
             setDataReady(false)
             return
@@ -89,7 +87,7 @@ export default function App(): React.JSX.Element {
         const parts: string[] = []
         if (result.noClasses && result.noClasses.length > 0) {
           parts.push(
-            `${result.noClasses.length} môn chưa mở lớp trong đợt này (dữ liệu từ Vimaru): ${result.noClasses.join(', ')}.`
+            `Theo dữ liệu từ Vimaru, ${result.noClasses.length} môn chưa mở lớp trong đợt này: ${result.noClasses.join(', ')}.`
           )
         }
         if (result.failed && result.failed.length > 0) {
@@ -105,7 +103,7 @@ export default function App(): React.JSX.Element {
       })
       .catch(() => {
         if (alive) {
-          setBootstrapError('Không gọi được tiến trình chính để tải dữ liệu.')
+          setBootstrapError('Không kết nối được với ứng dụng để tải dữ liệu.')
           setDataReady(false)
         }
       })
@@ -149,7 +147,7 @@ export default function App(): React.JSX.Element {
             className={tab === 'semester' ? 'active' : ''}
             onClick={() => setTab('semester')}
           >
-            Dữ liệu kỳ
+            Dữ liệu học kỳ
           </button>
           <button
             type="button"
@@ -229,8 +227,9 @@ export default function App(): React.JSX.Element {
             <section className="card" aria-live="polite">
               <h2>Đang tải dữ liệu…</h2>
               <p className="muted">
-                Đang tải chương trình và toàn bộ lớp học phần, lịch học, giảng viên của học kỳ hiện
-                tại. Các học kỳ khác sẽ tự tải khi bạn chọn môn. Bạn không cần bấm tải.
+                Đang tải chương trình và toàn bộ lớp của các môn trong học kỳ hiện tại, bao gồm lịch
+                học và giảng viên. Các học kỳ khác sẽ tự tải khi bạn chọn môn. Bạn không cần thao
+                tác tải.
               </p>
             </section>
           )

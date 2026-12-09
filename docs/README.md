@@ -4,16 +4,22 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 
 > Trạng thái: **đã triển khai** (đợt 1–4), có unit/UI/E2E test và bản đóng gói Linux.
 
+## Quy ước thuật ngữ giao diện
+- Dùng thống nhất **giảng viên** (không dùng “giáo viên”, “GV” trong text hiển thị).
+- Dùng **học kỳ** (không dùng “kỳ học”), **thời khóa biểu**, **môn học**, **Không đủ điều kiện**.
+- Không đưa thuật ngữ nội bộ vào giao diện: “tiến trình chính”, keyring, plaintext, cookie, cache.
+- Quy ước được kiểm tra tự động bởi `tests/unit/textGlossary.test.ts`.
+
 ## 1. Mục tiêu
 
 1. Đăng nhập Vimaru (read-only) và tải chương trình đào tạo + danh sách lớp học phần theo học kỳ.
 2. Cho người dùng **tích các ô (thứ/tiết) muốn nghỉ** trên lưới thời khóa biểu.
 3. Cho người dùng **chọn các môn** cần đăng ký (môn bắt buộc + môn thể thao như điền kinh).
-4. **Tự tạo thời khóa biểu** hợp lệ (tôn trọng ô nghỉ, không trùng lịch), có nút **"Tạo cái khác"**.
-5. **Xuất phiếu gợi ý** (mã lớp, lịch, phòng, GV) và mở trang đăng ký để người dùng tự ĐK.
-6. **Học chung nhiều tài khoản**: thêm tài khoản, chọn môn/ô bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
-7. **Chọn giáo viên mong muốn / không mong muốn** theo từng môn; GV bị tránh bị loại khỏi lịch, GV mong muốn được ưu tiên.
-8. **Tự động nạp toàn bộ dữ liệu** chương trình/lớp/lịch/giảng viên ngay sau đăng nhập; người dùng không phải bấm tải.
+4. **Tự tạo thời khóa biểu** hợp lệ (tôn trọng ô nghỉ, không trùng lịch), có nút **“Tạo phương án khác”**.
+5. **Xuất phiếu gợi ý** (mã lớp, lịch, phòng, giảng viên) và mở trang đăng ký để người dùng tự ĐK.
+6. **Học chung nhiều tài khoản**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
+7. **Chọn giảng viên mong muốn / không mong muốn** theo từng môn; giảng viên bị loại trừ không được xếp nếu còn lớp khác, giảng viên mong muốn được ưu tiên.
+8. **Tự động nạp toàn bộ dữ liệu** chương trình/lớp/lịch/giảng viên ngay sau đăng nhập; người dùng không phải thao tác tải.
 
 **Không làm:** tự động đăng ký/hủy, gửi dữ liệu ra ngoài, backend/cloud.
 
@@ -41,7 +47,7 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | 1 | Nền tảng & đọc dữ liệu (read-only) | App khung Electron; đăng nhập; tải & cache chương trình + lớp học phần | T-01, T-02, T-03, UC-01 → UC-04, T-04, T-05 |
 | 2 | Lập thời khóa biểu | Solver CSP; lưới tích ô nghỉ; chọn môn; tạo & đổi phương án | T-06, UC-05 → UC-09 |
 | 3 | Hoàn thiện & phát hành | Xuất phiếu/.ics; cài đặt; làm mới/lỗi; đóng gói Win/Linux; E2E | UC-10, UC-11, UC-12, T-07, T-08, T-09 |
-| 4 | Học chung & giáo viên | Quản lý nhiều phiên; chọn môn/ô bận từng người; xếp lịch chung tối đa môn học chung; chọn GV mong muốn/không mong muốn; tự nạp dữ liệu sau đăng nhập | UC-13, UC-14, UC-15 |
+| 4 | Học chung & giảng viên | Quản lý nhiều phiên; chọn môn/thời gian bận từng người; xếp lịch chung tối đa môn học chung; chọn giảng viên mong muốn/không mong muốn; tự nạp dữ liệu sau đăng nhập | UC-13, UC-14, UC-15 |
 
 Phân hệ: **A. Nền tảng · B. Đọc dữ liệu Vimaru · C. Lập thời khóa biểu · D. Xuất & phát hành · E. Cài đặt.**
 

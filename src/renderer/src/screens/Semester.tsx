@@ -4,7 +4,7 @@ import type { CourseStatus } from '@shared/types'
 
 const STATUS_LABEL: Record<CourseStatus, string> = {
   passed: 'Đã đạt',
-  notEligible: 'Không đủ ĐK',
+  notEligible: 'Không đủ điều kiện',
   open: 'Chưa học'
 }
 
@@ -52,7 +52,7 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
       }
       if (!result.ok) setError(result.message ?? 'Không tải được dữ liệu.')
     } catch {
-      setError('Không gọi được tiến trình chính. Dữ liệu cũ được giữ nguyên.')
+      setError('Không kết nối được với ứng dụng. Dữ liệu hiện có được giữ nguyên.')
     } finally {
       setBusy(false)
     }
@@ -61,7 +61,7 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
   return (
     <section className="card wide" aria-labelledby="semester-title">
       <div className="section-head">
-        <h2 id="semester-title">Dữ liệu kỳ học</h2>
+        <h2 id="semester-title">Dữ liệu học kỳ</h2>
         {ready && (
           <button type="button" onClick={refresh} disabled={busy}>
             {busy ? 'Đang tải…' : view.cache ? 'Làm mới' : 'Thử tải lại'}
@@ -82,18 +82,15 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
 
       {view.stale && view.cache && (
         <p className="notice warn">
-          Dữ liệu đã cũ (tải lúc {new Date(view.cache.fetchedAt).toLocaleString('vi-VN')}). Bấm “Làm
-          mới” để cập nhật.
+          Dữ liệu đã cũ (tải lúc {new Date(view.cache.fetchedAt).toLocaleString('vi-VN')}). Nhấn
+          “Làm mới” để cập nhật.
         </p>
       )}
 
-      {!ready && <p className="muted">Đang đọc dữ liệu kỳ học…</p>}
+      {!ready && <p className="muted">Đang đọc dữ liệu học kỳ…</p>}
 
       {ready && !view.cache && (
-        <p className="muted">
-          Chưa có dữ liệu kỳ học. Đăng nhập Vimaru rồi bấm “Tải dữ liệu” để đọc chương trình đào
-          tạo.
-        </p>
+        <p className="muted">Chưa có dữ liệu học kỳ. Vui lòng đăng nhập lại hoặc nhấn “Làm mới”.</p>
       )}
 
       {view.cache && current && (
@@ -111,7 +108,7 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
                 </option>
               ))}
             </select>
-            <span className="muted">Mã đợt: {view.cache.regId}</span>
+            <span className="muted">Mã đợt đăng ký: {view.cache.regId}</span>
           </div>
 
           <table className="data-table">

@@ -20,9 +20,7 @@ const section: Section = {
 }
 
 const solution: Solution = {
-  assignments: [
-    { courseCode: '17209', sectionId: 'N04', cohort: 'TH1', section, blocks }
-  ],
+  assignments: [{ courseCode: '17209', sectionId: 'N04', cohort: 'TH1', section, blocks }],
   score: 100,
   signature: '17209:N04.TH1'
 }
@@ -39,24 +37,27 @@ function setApi(runSolver: AppApi['runSolver']): void {
     saveBlocked: vi.fn(async () => true),
     runSolver,
     openRegistration: vi.fn(async () => ({ ok: true })),
-    exportReceipt: vi.fn(async () => ({ ok: true, path: "/tmp/phieu.csv" })),
-    exportIcs: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.ics" })),
-    exportImage: vi.fn(async () => ({ ok: true, path: "/tmp/tkb.png" })),
+    exportReceipt: vi.fn(async () => ({ ok: true, path: '/tmp/phieu.csv' })),
+    exportIcs: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.ics' })),
+    exportImage: vi.fn(async () => ({ ok: true, path: '/tmp/tkb.png' })),
     getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: true })),
-    setRememberLogin: vi.fn(async (enabled: boolean) => ({ rememberLogin: enabled, keyringAvailable: true })),
+    setRememberLogin: vi.fn(async (enabled: boolean) => ({
+      rememberLogin: enabled,
+      keyringAvailable: true
+    })),
     clearData: vi.fn(async () => ({ ok: true })),
     autoLogin: vi.fn(async () => ({ ok: false })),
     listAccounts: vi.fn(async () => ({ accounts: [] })),
-    addAccount: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    addAccount: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     removeAccount: vi.fn(async () => true),
     ensureAccount: vi.fn(async () => ({ ok: false })),
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
-    solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    solveJoint: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
-    onAuthExpired: vi.fn(() => () => undefined),
+    onAuthExpired: vi.fn(() => () => undefined)
   }
   ;(window as unknown as { api: AppApi }).api = api
 }
@@ -79,7 +80,7 @@ describe('UC-07 tạo thời khóa biểu', () => {
 
     expect(await screen.findByText('312-A4')).toBeInTheDocument()
     expect(screen.getByText('Nguyễn Vương Thịnh')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Xuất ảnh TKB' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Xuất ảnh thời khóa biểu' })).toBeEnabled()
     expect(screen.getByText('N04.TH1')).toBeInTheDocument()
     expect(document.querySelector('.capture-area table.result-table')).not.toBeNull()
     expect(document.querySelector('.capture-area .result-actions')).toBeNull()
@@ -101,7 +102,7 @@ describe('UC-07 tạo thời khóa biểu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Không tìm được')
     expect(screen.getByText('Bỏ bớt ô bận')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Xuất ảnh TKB' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Xuất ảnh thời khóa biểu' })).toBeDisabled()
   })
 
   it('báo lỗi khi IPC thất bại', async () => {
@@ -124,7 +125,7 @@ describe('UC-07 tạo thời khóa biểu', () => {
     }))
     render(<Planner selectedCourses={['17209']} />)
 
-    fireEvent.click(screen.getByText('Giáo viên mong muốn / không mong muốn'))
+    fireEvent.click(screen.getByText('Giảng viên mong muốn / không mong muốn'))
     const chip = await screen.findByRole('button', { name: /GV B/ })
     fireEvent.click(chip)
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))

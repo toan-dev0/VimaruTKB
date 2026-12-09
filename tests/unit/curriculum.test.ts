@@ -41,15 +41,11 @@ describe('UC-02 parse chương trình', () => {
     expect(result.registrationOpen).toBe(true)
     expect(result.semesters).toHaveLength(2)
     expect(result.semesters[0]?.name).toBe('HỌC KỲ 1')
-    expect(result.semesters[0]?.courses.map((c) => c.code)).toEqual([
-      'MAR101',
-      'PHY102',
-      'ENG103'
-    ])
+    expect(result.semesters[0]?.courses.map((c) => c.code)).toEqual(['MAR101', 'PHY102', 'ENG103'])
     expect(result.semesters[1]?.courses[0]?.code).toBe('SPT201')
   })
 
-  it('nhận diện trạng thái Đã đạt / Không đủ ĐK / trống', () => {
+  it('nhận diện trạng thái Đã đạt / Không đủ điều kiện / trống', () => {
     const courses = parseCurriculum(COURSES_HTML).semesters[0]?.courses ?? []
     expect(courses[0]?.status).toBe('passed')
     expect(courses[0]?.credits).toBe(3)
@@ -110,7 +106,8 @@ describe('UC-02 cấu trúc thật đã làm sạch', () => {
   })
 })
 
-const LOGIN_HTML = '<html><body><input id="name" /><input id="password" type="password" /></body></html>'
+const LOGIN_HTML =
+  '<html><body><input id="name" /><input id="password" type="password" /></body></html>'
 
 describe('T-07 phát hiện phiên hết hạn', () => {
   it('trang chủ trả form đăng nhập -> lỗi session', async () => {

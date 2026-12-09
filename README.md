@@ -7,14 +7,14 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 1. Đăng nhập Vimaru (read-only), lưu phiên bằng cookie; mật khẩu chỉ trong RAM.
 2. Tải chương trình đào tạo theo học kỳ (mã môn, tên, tín chỉ, trạng thái Đã đạt / Không đủ ĐK / trống).
 3. Tải chi tiết lớp học phần (Nxx, Nxx.THn, lịch, phòng, giảng viên, sĩ số); nhận diện bundle Lý thuyết + TH và lớp 2 buổi/tuần.
-4. Lưới thời khóa biểu Thứ 2–7 × tiết 1–10, tích ô bận/nghỉ (lưu cục bộ).
+4. Lưới thời khóa biểu Thứ 2–7 × tiết 1–10, đánh dấu thời gian bận/nghỉ (lưu cục bộ).
 5. Chọn môn cần đăng ký (mặc định môn bắt buộc; thể thao chọn đúng 1).
-6. Tự tạo thời khóa biểu hợp lệ bằng bộ giải CSP thuần TypeScript; nút **Tạo cái khác**.
-7. Hiển thị kết quả dạng tuần + danh sách lớp (phòng, GV); xuất phiếu CSV/text, `.ics`, ảnh PNG.
+6. Tự tạo thời khóa biểu hợp lệ bằng bộ giải CSP thuần TypeScript; nút **Tạo phương án khác**.
+7. Hiển thị kết quả dạng tuần + danh sách lớp (phòng, giảng viên); xuất phiếu CSV/text, `.ics`, ảnh PNG.
 8. Mở thẳng trang `registration/{regId}/courses` bằng trình duyệt mặc định để người dùng tự đăng ký.
 9. Cài đặt nhớ đăng nhập (OS keyring) và xoá dữ liệu cục bộ.
-10. **Học chung nhiều tài khoản**: thêm tài khoản, chọn môn/ô bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
-11. **Chọn giáo viên mong muốn / không mong muốn** theo từng môn: GV bị tránh không được xếp nếu còn lớp khác; GV mong muốn được ưu tiên. Áp dụng cho cả lịch cá nhân và học chung.
+10. **Học chung nhiều tài khoản**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
+11. **Chọn giảng viên mong muốn / không mong muốn** theo từng môn: giảng viên bị loại trừ không được xếp nếu còn lớp khác; giảng viên mong muốn được ưu tiên. Áp dụng cho cả lịch cá nhân và học chung.
 12. **Tự động nạp toàn bộ dữ liệu** chương trình, lớp, lịch, giảng viên ngay sau đăng nhập/khôi phục phiên — không cần bấm “Tải dữ liệu” hay “Tải danh sách giảng viên”.
 
 > App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
@@ -54,7 +54,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 
 1. Cài/chạy gói vừa build (không cài Node/Electron).
 2. Mở app → đăng nhập → tab **Dữ liệu kỳ** → **Tải dữ liệu**.
-3. Tab **Chọn môn** → chọn môn; tab **Lập thời khóa biểu** → tích ô bận → **Tạo thời khóa biểu**.
+3. Tab **Chọn môn** → chọn môn; tab **Lập thời khóa biểu** → đánh dấu thời gian bận → **Tạo thời khóa biểu**.
 4. Xuất phiếu CSV, `.ics`, ảnh; bấm **Mở trang đăng ký**.
 
 ## Dữ liệu & bảo mật
@@ -62,7 +62,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 - Dữ liệu lưu trong `app.getPath('userData')/data` dạng JSON có `schemaVersion` + thời điểm tải; đọc được offline và đánh dấu `stale` sau 6 giờ.
 - Mật khẩu **không** ghi ra đĩa/log. Chỉ khi bật **Nhớ đăng nhập** và OS keyring khả dụng, mật khẩu mới được mã hoá qua Electron `safeStorage` (Windows Credential Manager / Linux Secret Service). Keyring không khả dụng: chỉ lưu phiên cookie.
 - Traffic chỉ tới `dktt.vimaru.edu.vn`; không telemetry.
-- **Xoá dữ liệu cục bộ** trong tab Cài đặt xoá cache, phiên, ô bận, cài đặt và mật khẩu đã lưu.
+- **Xoá dữ liệu cục bộ** trong tab Cài đặt xoá dữ liệu tạm, phiên đăng nhập, thời gian bận, cài đặt và mật khẩu đã lưu.
 
 ## Kiến trúc
 

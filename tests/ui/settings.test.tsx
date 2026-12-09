@@ -11,12 +11,12 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     restoreSession: vi.fn(async () => true),
     autoLogin: vi.fn(async () => ({ ok: false })),
     listAccounts: vi.fn(async () => ({ accounts: [] })),
-    addAccount: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    addAccount: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     removeAccount: vi.fn(async () => true),
     ensureAccount: vi.fn(async () => ({ ok: false })),
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
-    solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    solveJoint: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
@@ -68,7 +68,9 @@ describe('UC-12 màn hình cài đặt', () => {
       getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: false }))
     })
     render(<Settings />)
-    expect(await screen.findByText(/OS keyring không khả dụng/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/Kho bảo mật của hệ điều hành không khả dụng/)
+    ).toBeInTheDocument()
   })
 
   it('xoá dữ liệu cục bộ sau khi xác nhận', async () => {

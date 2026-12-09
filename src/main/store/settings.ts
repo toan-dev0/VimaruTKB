@@ -13,7 +13,7 @@ export interface RememberedCredentials {
   password: string
 }
 
-/** Bọc OS keyring (Electron safeStorage / Credential Manager / Secret Service). */
+/** Bọc kho bảo mật của hệ điều hành (Electron safeStorage / Credential Manager / Secret Service). */
 export interface Keyring {
   isAvailable(): boolean
   encrypt(text: string): string
@@ -62,7 +62,7 @@ export class SettingsService {
     return this.get()
   }
 
-  /** Chỉ lưu mật khẩu (đã mã hoá OS keyring) khi người dùng bật nhớ đăng nhập. */
+  /** Chỉ lưu mật khẩu (đã mã hoá kho bảo mật của hệ điều hành) khi người dùng bật nhớ đăng nhập. */
   async rememberCredentials(credentials: RememberedCredentials): Promise<void> {
     const settings = await this.get()
     if (!settings.rememberLogin || !settings.keyringAvailable) return
@@ -88,19 +88,25 @@ export class SettingsService {
     }
   }
 
-  /** Xoá cache, phiên, ô bận, cài đặt và mục keyring (không còn plaintext). */
+  /** Xoá dữ liệu tạm, phiên, thời gian bận, cài đặt và mục bảo mật (không lưu mật khẩu dạng văn bản thuần). */
   async clearAll(): Promise<void> {
     const target =
       /^(session\.json|settings\.json|credentials\.bin|profile\.json|curriculum.*\.json|blocked-.*\.json)(\.tmp)?$/
     for (const dir of new Set([this.baseDir, this.dataDir])) {
       try {
         const files = await readdir(dir)
-        await Promise.all(files.filter((file) => target.test(file)).map((file) => rm(join(dir, file), { force: true })))
+        await Promise.all(
+          files
+            .filter((file) => target.test(file))
+            .map((file) => rm(join(dir, file), { force: true }))
+        )
       } catch {
         // Thư mục chưa tồn tại: coi như đã sạch.
       }
     }
-    await rm(join(this.dataDir, 'accounts'), { recursive: true, force: true }).catch(() => undefined)
+    await rm(join(this.dataDir, 'accounts'), { recursive: true, force: true }).catch(
+      () => undefined
+    )
   }
 }
 

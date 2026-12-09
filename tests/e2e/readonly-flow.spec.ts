@@ -29,8 +29,8 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
 
   await expect(page.getByRole('heading', { name: 'VIMARU TKB' })).toBeVisible()
 
-  // Dữ liệu kỳ (scrape fixture)
-  await page.getByRole('button', { name: 'Dữ liệu kỳ' }).click()
+  // Dữ liệu học kỳ (scrape fixture)
+  await page.getByRole('button', { name: 'Dữ liệu học kỳ' }).click()
   await expect(page.getByText('Môn mẫu A', { exact: true })).toBeVisible()
   await expect(page.getByText('Đã đạt')).toBeVisible()
 
@@ -40,7 +40,7 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
 
   // Tạo thời khóa biểu
   await page.getByRole('button', { name: 'Lập thời khóa biểu' }).click()
-  await page.getByText('Giáo viên mong muốn / không mong muốn').click()
+  await page.getByText('Giảng viên mong muốn / không mong muốn').click()
   await page.getByRole('button', { name: /Nguyễn Vương Thịnh/ }).click()
   await page.getByRole('button', { name: 'Tạo thời khóa biểu' }).click()
   const resultTable = page.locator('table.result-table')
@@ -53,8 +53,8 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
   await page.getByRole('button', { name: 'Xuất phiếu CSV' }).click()
   await expect(page.getByRole('status')).toContainText('vimaru-e2e-phieu.csv')
 
-  // Tạo cái khác: hết nghiệm báo rõ, giữ phương án
-  await page.getByRole('button', { name: 'Tạo cái khác' }).click()
+  // Tạo phương án khác: hết nghiệm báo rõ, giữ phương án
+  await page.getByRole('button', { name: 'Tạo phương án khác' }).click()
   await expect(page.getByRole('alert')).toContainText('Đã hết phương án')
 
   // Read-only: không có nút ghi lên tài khoản

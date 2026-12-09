@@ -1,10 +1,5 @@
 export type AutomationErrorCode =
-  | 'network'
-  | 'timeout'
-  | 'circuit'
-  | 'structure'
-  | 'session'
-  | 'unknown'
+  'network' | 'timeout' | 'circuit' | 'structure' | 'session' | 'unknown'
 
 export class AutomationError extends Error {
   readonly code: AutomationErrorCode
@@ -19,18 +14,23 @@ export class AutomationError extends Error {
 }
 
 const FRIENDLY: Record<AutomationErrorCode, string> = {
-  network: 'Không kết nối được tới dktt.vimaru.edu.vn. Kiểm tra mạng rồi thử lại.',
+  network: 'Không kết nối được tới dktt.vimaru.edu.vn. Vui lòng kiểm tra kết nối mạng và thử lại.',
   timeout: 'Trang Vimaru phản hồi chậm. Vui lòng thử lại.',
-  circuit: 'Phiên Blazor bị ngắt. Đã thử tải lại nhưng chưa được, vui lòng thử lại sau.',
+  circuit:
+    'Phiên làm việc với Vimaru bị ngắt. Ứng dụng đã thử tải lại nhưng chưa thành công. Vui lòng thử lại sau.',
   structure: 'Cấu trúc trang Vimaru đã thay đổi. Không đọc được dữ liệu mong đợi.',
   session: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   unknown: 'Đã xảy ra lỗi khi đọc dữ liệu Vimaru.'
 }
 
-export function toAutomationError(error: unknown, fallback: AutomationErrorCode = 'unknown'): AutomationError {
+export function toAutomationError(
+  error: unknown,
+  fallback: AutomationErrorCode = 'unknown'
+): AutomationError {
   if (error instanceof AutomationError) return error
   const message = error instanceof Error ? error.message : String(error)
-  if (/timeout|timed out/i.test(message)) return new AutomationError('timeout', FRIENDLY.timeout, error)
+  if (/timeout|timed out/i.test(message))
+    return new AutomationError('timeout', FRIENDLY.timeout, error)
   if (/net::|ERR_|network|ENOTFOUND|ECONN/i.test(message)) {
     return new AutomationError('network', FRIENDLY.network, error)
   }

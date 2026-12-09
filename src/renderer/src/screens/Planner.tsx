@@ -74,14 +74,14 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
       .then((result) => {
         if (!alive) return
         if (!result.ok) {
-          setTeacherError(result.message ?? 'Không tải được danh sách giáo viên.')
+          setTeacherError(result.message ?? 'Không tải được danh sách giảng viên.')
           return
         }
         setTeacherOptions(result.options)
         setTeacherLoaded(true)
       })
       .catch(() => {
-        if (alive) setTeacherError('Không gọi được tiến trình chính để tải giáo viên.')
+        if (alive) setTeacherError('Không kết nối được với ứng dụng để tải danh sách giảng viên.')
       })
       .finally(() => {
         if (alive) setTeacherBusy(false)
@@ -112,7 +112,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
   async function exportImage(): Promise<void> {
     const element = gridRef.current
     if (!element) {
-      setImageNotice('Không tìm thấy lưới thời khóa biểu để chụp.')
+      setImageNotice('Không tìm thấy vùng thời khóa biểu để xuất ảnh.')
       return
     }
     const rect = element.getBoundingClientRect()
@@ -155,7 +155,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
       setResult(response.result)
       setSeen([...exclude, next.signature])
     } catch {
-      setError('Không gọi được tiến trình chính để tạo thời khóa biểu.')
+      setError('Không kết nối được với ứng dụng để tạo thời khóa biểu.')
       if (!keepOnEmpty) setResult(null)
     } finally {
       setBusy(false)
@@ -164,7 +164,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
 
   async function generate(): Promise<void> {
     if (selectedCourses.length === 0) {
-      setError('Chưa chọn môn. Hãy chọn môn ở tab “Chọn môn” trước.')
+      setError('Chưa chọn môn. Vui lòng chọn môn ở tab “Chọn môn”.')
       return
     }
     setSeen([])
@@ -181,20 +181,20 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
     <section className="card wide" aria-labelledby="planner-title">
       <div className="section-head">
         <h2 id="planner-title">Lập thời khóa biểu</h2>
-        <span className="muted">Đã chọn {selectedCourses.length} môn</span>
+        <span className="muted">Đã chọn {selectedCourses.length} môn học</span>
       </div>
       <p className="muted">
-        Chạm vào ô (thứ/tiết) để đánh dấu bận/nghỉ. Các ô này sẽ được tôn trọng khi tạo thời khóa
-        biểu.
+        Nhấn vào ô (thứ/tiết) để đánh dấu thời gian bận hoặc không mong muốn. Các lựa chọn này được
+        áp dụng khi tạo thời khóa biểu.
       </p>
 
       <details className="teacher-panel">
-        <summary>Giáo viên mong muốn / không mong muốn</summary>
+        <summary>Giảng viên mong muốn / không mong muốn</summary>
         <p className="muted small">
-          Bấm tên giảng viên để chuyển: mong muốn → không mong muốn → bỏ chọn. Giáo viên bị tránh sẽ
-          không được xếp nếu còn lớp khác.
+          Nhấn tên giảng viên để chuyển trạng thái: mong muốn → không mong muốn → bỏ chọn. Giảng
+          viên bị loại trừ sẽ không được xếp nếu còn lớp khác.
         </p>
-        {teacherBusy && <p className="muted small">Đang tải danh sách giáo viên…</p>}
+        {teacherBusy && <p className="muted small">Đang tải danh sách giảng viên…</p>}
         {teacherError && (
           <p className="notice error" role="alert">
             {teacherError}
@@ -208,7 +208,9 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
               return (
                 <div key={code} className="teacher-course">
                   <div className="teacher-course-title">{courseNames[code] ?? code}</div>
-                  <p className="muted small">Môn này chưa có lớp/giảng viên trong đợt này.</p>
+                  <p className="muted small">
+                    Môn này chưa có lớp hoặc chưa có giảng viên trong đợt đăng ký này.
+                  </p>
                 </div>
               )
             }
@@ -230,10 +232,10 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
                         className={`teacher-chip ${state}`}
                         title={
                           state === 'prefer'
-                            ? 'Đang mong muốn – bấm để chuyển sang không mong muốn'
+                            ? 'Đang chọn – nhấn để chuyển sang không mong muốn'
                             : state === 'avoid'
-                              ? 'Đang không mong muốn – bấm để bỏ chọn'
-                              : 'Bấm để chọn mong muốn'
+                              ? 'Đang không mong muốn – nhấn để bỏ chọn'
+                              : 'Nhấn để chọn mong muốn'
                         }
                         onClick={() =>
                           setTeacherPrefs((prev) => toggleTeacherState(prev, code, teacher))
@@ -257,19 +259,21 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
         </button>
         {solution && (
           <button type="button" onClick={generateAnother} disabled={busy}>
-            Tạo cái khác
+            Tạo phương án khác
           </button>
         )}
         <button
           type="button"
           onClick={() => void exportImage()}
           disabled={!solution}
-          title={solution ? 'Ảnh gồm thời khóa biểu và bảng chi tiết' : 'Hãy tạo thời khóa biểu trước'}
+          title={
+            solution ? 'Ảnh gồm thời khóa biểu và bảng chi tiết' : 'Hãy tạo thời khóa biểu trước'
+          }
         >
-          Xuất ảnh TKB
+          Xuất ảnh thời khóa biểu
         </button>
         <button type="button" onClick={clearAll}>
-          Bỏ chọn tất cả
+          Xoá tất cả thời gian bận
         </button>
       </div>
 
@@ -311,9 +315,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
         )}
       </div>
 
-      {solution && (
-        <ResultActions solution={solution} allowRegistration={Boolean(regId)} />
-      )}
+      {solution && <ResultActions solution={solution} allowRegistration={Boolean(regId)} />}
     </section>
   )
 }

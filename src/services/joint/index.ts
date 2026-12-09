@@ -156,10 +156,7 @@ function generateCandidates(
   return { solutions: candidates.slice(0, options.maxCandidatesPerUser) }
 }
 
-function evaluate(
-  choice: Solution[],
-  users: JointUserInput[]
-): Evaluation {
+function evaluate(choice: Solution[], users: JointUserInput[]): Evaluation {
   const byCourse = new Map<
     string,
     Map<string, { userIds: string[]; userNames: string[]; blocks: Block[] }>
@@ -249,8 +246,7 @@ function improve(
         const trialEvaluation = evaluate(trial, users)
         if (
           trialEvaluation.score > bestEvaluation.score ||
-          (trialEvaluation.score === bestEvaluation.score &&
-            candidate.score < bestSolution.score)
+          (trialEvaluation.score === bestEvaluation.score && candidate.score < bestSolution.score)
         ) {
           bestEvaluation = trialEvaluation
           bestSolution = candidate
@@ -284,8 +280,8 @@ export function solveJoint(
     if (user.courses.length === 0) {
       return {
         ok: false,
-        reason: `${user.name || user.id} chưa chọn môn cần xếp lịch.`,
-        suggestions: ['Chọn môn cho từng người trước khi xếp lịch chung.']
+        reason: `${user.name || user.id} chưa chọn môn học cần xếp lịch.`,
+        suggestions: ['Chọn môn học cho từng người trước khi xếp lịch chung.']
       }
     }
   }
@@ -316,7 +312,7 @@ export function solveJoint(
       return {
         ok: false,
         reason: `${user.name || user.id}: ${generated.reason ?? 'không có thời khóa biểu hợp lệ.'}`,
-        suggestions: generated.suggestions ?? ['Bỏ bớt ô bận hoặc bỏ chọn môn.']
+        suggestions: generated.suggestions ?? ['Bỏ bớt thời gian bận hoặc bỏ chọn môn.']
       }
     }
     candidates.push(generated.solutions)

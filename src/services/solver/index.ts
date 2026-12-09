@@ -25,7 +25,7 @@ export interface SolveInput {
   exclude?: string[]
   /** Ghim lớp cho môn, dạng `sectionId` hoặc `sectionId.COHORT`. */
   fixed?: Record<string, string>
-  /** Giáo viên mong muốn / không mong muốn theo môn. */
+  /** Giảng viên mong muốn / không mong muốn theo môn. */
   teacherPreferences?: TeacherPreferences
   maxSolutions?: number
   timeLimitMs?: number
@@ -68,7 +68,8 @@ export function variantTeachers(variant: SectionVariant): string[] {
   const names = chosen
     .map((component) => component.teacher?.trim())
     .filter((name): name is string => Boolean(name))
-  if (names.length === 0 && variant.section.teacher?.trim()) names.push(variant.section.teacher.trim())
+  if (names.length === 0 && variant.section.teacher?.trim())
+    names.push(variant.section.teacher.trim())
   return [...new Set(names)]
 }
 
@@ -206,7 +207,10 @@ export function solve(input: SolveInput): SolveResult {
         if (fixedKey && variantKey(variant) !== fixedKey) continue
         if (variant.full) continue
         if (variant.blocks.length > 0 && hasSelfOverlap(variant.blocks)) continue
-        if (variant.blocks.length > 0 && variant.blocks.some((block) => overlapsAny(block, blocked))) {
+        if (
+          variant.blocks.length > 0 &&
+          variant.blocks.some((block) => overlapsAny(block, blocked))
+        ) {
           continue
         }
         if (avoid.size > 0) {
@@ -231,13 +235,13 @@ export function solve(input: SolveInput): SolveResult {
       return {
         solutions: [],
         exhausted: true,
-        reason: `Môn ${course} không có lớp hợp lệ (đầy, trùng ô bận${
-          avoiding ? ', bị loại bởi giáo viên không mong muốn' : ''
+        reason: `Môn ${course} không có lớp phù hợp (đã đầy, trùng thời gian bận${
+          avoiding ? ', bị loại do giảng viên không mong muốn' : ''
         } hoặc chưa có dữ liệu lớp).`,
         suggestions: [
-          'Bỏ bớt ô bận',
+          'Bỏ bớt thời gian bận',
           'Làm mới dữ liệu lớp',
-          ...(avoiding ? ['Bỏ giáo viên không mong muốn'] : []),
+          ...(avoiding ? ['Bỏ giảng viên không mong muốn'] : []),
           'Bỏ chọn môn này'
         ]
       }
@@ -253,8 +257,8 @@ export function solve(input: SolveInput): SolveResult {
       return {
         solutions: [],
         exhausted: true,
-        reason: 'Nhóm môn lựa chọn (vd thể thao) không có lớp hợp lệ.',
-        suggestions: ['Bỏ bớt ô bận', 'Chọn môn khác trong nhóm']
+        reason: 'Nhóm môn lựa chọn (ví dụ thể thao) không có lớp phù hợp.',
+        suggestions: ['Bỏ bớt thời gian bận', 'Chọn môn khác trong nhóm']
       }
     }
     variables.push({ label: selected.join('|'), candidates })
@@ -264,8 +268,8 @@ export function solve(input: SolveInput): SolveResult {
     return {
       solutions: [],
       exhausted: true,
-      reason: 'Chưa có môn nào cần xếp lịch.',
-      suggestions: ['Chọn môn ở bước chọn môn']
+      reason: 'Chưa có môn học nào cần xếp lịch.',
+      suggestions: ['Chọn môn trước khi xếp lịch']
     }
   }
 
@@ -327,21 +331,22 @@ export function solve(input: SolveInput): SolveResult {
 
   if (found.length === 0) {
     if (timedOut) {
-      return { solutions: [], exhausted: true, reason: 'Hết thời gian tìm lịch.', suggestions }
+      return { solutions: [], exhausted: true, reason: 'Đã hết thời gian tìm lịch.', suggestions }
     }
     if (exclude.size > 0) {
       return {
         solutions: [],
         exhausted: true,
         reason: 'Đã hết phương án thời khóa biểu khác.',
-        suggestions: ['Nới ô bận hoặc bỏ bớt môn để có thêm phương án']
+        suggestions: ['Nới thời gian bận hoặc bỏ bớt môn để có thêm phương án']
       }
     }
     return {
       solutions: [],
       exhausted: true,
-      reason: 'Không tìm được thời khóa biểu hợp lệ (các lớp bị trùng lịch hoặc vướng ô bận).',
-      suggestions: ['Bỏ bớt ô bận', 'Bỏ chọn một môn', 'Chọn môn khác']
+      reason:
+        'Không tìm được thời khóa biểu hợp lệ (các lớp bị trùng lịch hoặc trùng thời gian bận).',
+      suggestions: ['Bỏ bớt thời gian bận', 'Bỏ chọn một môn', 'Chọn môn khác']
     }
   }
 

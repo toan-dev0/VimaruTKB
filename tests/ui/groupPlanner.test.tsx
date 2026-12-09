@@ -18,24 +18,44 @@ const semesterB: SemesterCourses = {
   courses: [{ code: 'B1', name: 'Môn B', credits: 3, status: 'open', semester: 'HỌC KỲ 4' }]
 }
 const accountA: AccountInfo = {
-  id: 'current', studentId: 'SV1', name: 'Sinh viên A', current: true, regId: 'r1', semesters: [semester]
+  id: 'current',
+  studentId: 'SV1',
+  name: 'Sinh viên A',
+  current: true,
+  regId: 'r1',
+  semesters: [semester]
 }
 const accountB: AccountInfo = {
-  id: 'acct-b', studentId: 'SV2', name: 'Sinh viên B', current: false, regId: 'r2', semesters: [semesterB]
+  id: 'acct-b',
+  studentId: 'SV2',
+  name: 'Sinh viên B',
+  current: false,
+  regId: 'r2',
+  semesters: [semesterB]
 }
 
 const blocks = [{ day: 2, periods: [1, 2], room: 'P1' }]
 const sectionA: Section = {
-  id: 'N01', courseCode: 'A1', name: 'N01', cohorts: [], blocks,
-  components: [{ name: 'N01', blocks, full: false }], teacher: 'GV A', full: false
+  id: 'N01',
+  courseCode: 'A1',
+  name: 'N01',
+  cohorts: [],
+  blocks,
+  components: [{ name: 'N01', blocks, full: false }],
+  teacher: 'GV A',
+  full: false
 }
 const solutionA: Solution = {
   assignments: [{ courseCode: 'A1', sectionId: 'N01', section: sectionA, blocks }],
-  score: 1, signature: 'A1:N01'
+  score: 1,
+  signature: 'A1:N01'
 }
 const solutionB: Solution = {
-  assignments: [{ courseCode: 'B1', sectionId: 'N01', section: { ...sectionA, courseCode: 'B1' }, blocks }],
-  score: 1, signature: 'B1:N01'
+  assignments: [
+    { courseCode: 'B1', sectionId: 'N01', section: { ...sectionA, courseCode: 'B1' }, blocks }
+  ],
+  score: 1,
+  signature: 'B1:N01'
 }
 const plan: JointSolveResponse = {
   ok: true,
@@ -46,11 +66,18 @@ const plan: JointSolveResponse = {
     ],
     shared: [
       {
-        courseCode: 'A1', sectionId: 'N01', userIds: ['current', 'acct-b'],
-        userNames: ['Sinh viên A', 'Sinh viên B'], all: true, blocks, courseName: 'Môn A'
+        courseCode: 'A1',
+        sectionId: 'N01',
+        userIds: ['current', 'acct-b'],
+        userNames: ['Sinh viên A', 'Sinh viên B'],
+        all: true,
+        blocks,
+        courseName: 'Môn A'
       }
     ],
-    score: 1002, fullSharedCourses: 1, coAttendance: 2
+    score: 1002,
+    fullSharedCourses: 1,
+    coAttendance: 2
   }
 }
 
@@ -71,12 +98,18 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     exportIcs: vi.fn(async () => ({ ok: true })),
     exportImage: vi.fn(async () => ({ ok: true })),
     getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: true })),
-    setRememberLogin: vi.fn(async (enabled: boolean) => ({ rememberLogin: enabled, keyringAvailable: true })),
+    setRememberLogin: vi.fn(async (enabled: boolean) => ({
+      rememberLogin: enabled,
+      keyringAvailable: true
+    })),
     clearData: vi.fn(async () => ({ ok: true })),
     listAccounts: vi.fn(async () => ({ accounts: [accountA, accountB] })),
     addAccount: vi.fn(async () => ({ ok: false, message: 'không thêm' })),
     removeAccount: vi.fn(async () => true),
-    ensureAccount: vi.fn(async (id: string) => ({ ok: true, account: id === 'current' ? accountA : accountB })),
+    ensureAccount: vi.fn(async (id: string) => ({
+      ok: true,
+      account: id === 'current' ? accountA : accountB
+    })),
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
     solveJoint: vi.fn(async () => plan),
@@ -101,9 +134,7 @@ describe('UC-13 màn hình học chung', () => {
 
     expect(await screen.findByText('Sinh viên A')).toBeInTheDocument()
     await waitFor(() =>
-      expect(
-        document.querySelector('input[aria-label="Sinh viên A: chọn Môn A"]')
-      ).toBeChecked()
+      expect(document.querySelector('input[aria-label="Sinh viên A: chọn Môn A"]')).toBeChecked()
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch chung' }))
@@ -137,7 +168,12 @@ describe('UC-13 màn hình học chung', () => {
 
   it('thêm tài khoản mới và đưa vào danh sách', async () => {
     const added: AccountInfo = {
-      id: 'acct-c', studentId: 'SV3', name: 'Sinh viên C', current: false, regId: 'r3', semesters: [semesterB]
+      id: 'acct-c',
+      studentId: 'SV3',
+      name: 'Sinh viên C',
+      current: false,
+      regId: 'r3',
+      semesters: [semesterB]
     }
     const addAccount = vi.fn(async () => ({ ok: true, account: added }))
     setApi({ listAccounts: vi.fn(async () => ({ accounts: [accountA] })), addAccount })
@@ -147,7 +183,9 @@ describe('UC-13 màn hình học chung', () => {
     fireEvent.change(screen.getByLabelText('Mã sinh viên'), { target: { value: 'SV3' } })
     fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'secret' } })
     fireEvent.click(screen.getByRole('button', { name: 'Thêm tài khoản' }))
-    await waitFor(() => expect(addAccount).toHaveBeenCalledWith({ studentId: 'SV3', password: 'secret' }))
+    await waitFor(() =>
+      expect(addAccount).toHaveBeenCalledWith({ studentId: 'SV3', password: 'secret' })
+    )
     expect(await screen.findByText('Sinh viên C')).toBeInTheDocument()
   })
 
@@ -164,7 +202,7 @@ describe('UC-13 màn hình học chung', () => {
     await screen.findByText('Sinh viên A')
 
     const card = screen.getByText('Sinh viên A').closest('details') as HTMLElement
-    fireEvent.click(within(card).getByText('Giáo viên mong muốn / không mong muốn'))
+    fireEvent.click(within(card).getByText('Giảng viên mong muốn / không mong muốn'))
     fireEvent.click(await within(card).findByRole('button', { name: /GV A/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch chung' }))
 
@@ -181,7 +219,9 @@ describe('UC-13 màn hình học chung', () => {
   })
 
   it('báo lỗi khi không xếp được lịch chung', async () => {
-    setApi({ solveJoint: vi.fn(async () => ({ ok: false, message: 'Sinh viên B: không có lớp hợp lệ.' })) })
+    setApi({
+      solveJoint: vi.fn(async () => ({ ok: false, message: 'Sinh viên B: không có lớp hợp lệ.' }))
+    })
     render(<GroupPlanner />)
     await screen.findByText('Sinh viên A')
     fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch chung' }))

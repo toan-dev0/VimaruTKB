@@ -4,7 +4,11 @@ import { join } from 'node:path'
 import { BrowserSession } from '../automation/browserSession'
 import { AutomationError, toAutomationError } from '../automation/errors'
 import { ElectronDriver } from '../automation/electronDriver'
-import { MemorySessionStore, SessionStore, type SessionStateStore } from '../automation/sessionStore'
+import {
+  MemorySessionStore,
+  SessionStore,
+  type SessionStateStore
+} from '../automation/sessionStore'
 import { LoginService } from '../auth/login'
 import { CurriculumCache } from '../store/cache'
 import { BlockedStore, sanitizeBlocked } from '../store/blocked'
@@ -65,10 +69,7 @@ export class AccountManager {
   constructor(private readonly deps: AccountManagerDeps) {}
 
   private createSession(partition: string): BrowserSession {
-    return (
-      this.deps.createSession?.(partition) ??
-      new BrowserSession(new ElectronDriver(partition))
-    )
+    return this.deps.createSession?.(partition) ?? new BrowserSession(new ElectronDriver(partition))
   }
 
   private info(entry: AccountEntry): AccountInfo {
@@ -283,7 +284,7 @@ export class AccountManager {
 
   /**
    * Tải toàn bộ lớp của tất cả học kỳ (hoặc một học kỳ cụ thể) cho các môn còn mở.
-   * Cache các sections để danh sách GV đầy đủ ngay sau đăng nhập.
+   * Cache các sections để danh sách giảng viên đầy đủ ngay sau đăng nhập.
    */
   async prefetchEntry(
     entry: AccountEntry,
@@ -299,9 +300,8 @@ export class AccountManager {
     return this.withSectionLock(entry.id, async () => {
       await this.ensureData(entry)
       const semester =
-        (semesterName
-          ? entry.semesters.find((item) => item.name === semesterName)
-          : undefined) ?? entry.semesters[0]
+        (semesterName ? entry.semesters.find((item) => item.name === semesterName) : undefined) ??
+        entry.semesters[0]
       const codes = [
         ...new Set(
           (semester?.courses ?? [])
@@ -402,7 +402,7 @@ export class AccountManager {
         account: this.info(entry),
         total: 0,
         loaded: 0,
-        semester: 'tất cả học kỳ',
+        semester: entry.semesters[0]?.name ?? 'học kỳ hiện tại',
         warnings: [...warnings, errorMessage(error)]
       }
     }
@@ -464,19 +464,22 @@ export class AccountManager {
         return { ok: false, message: 'Danh sách tài khoản không hợp lệ hoặc bị trùng.' }
       }
       seen.add(request.accountId)
-      const entry = request.accountId === 'current'
-        ? await this.ensureCurrent()
-        : this.accounts.get(request.accountId)
+      const entry =
+        request.accountId === 'current'
+          ? await this.ensureCurrent()
+          : this.accounts.get(request.accountId)
       if (!entry) return { ok: false, message: 'Không tìm thấy tài khoản trong nhóm.' }
 
       try {
         await this.ensureData(entry)
-        const known = new Set(entry.semesters.flatMap((semester) => semester.courses.map((c) => c.code)))
+        const known = new Set(
+          entry.semesters.flatMap((semester) => semester.courses.map((c) => c.code))
+        )
         const courses = this.normalizeCourses(request.courses, known)
         if (courses.length === 0) {
           return {
             ok: false,
-            message: `${entry.name} chưa chọn môn hợp lệ để xếp lịch.`,
+            message: `${entry.name} chưa chọn môn học hợp lệ để xếp lịch.`,
             suggestions: ['Chọn môn cho từng người trước khi xếp lịch chung.']
           }
         }
@@ -490,7 +493,9 @@ export class AccountManager {
         }
 
         const sections: Record<string, Section[]> = await this.withSectionLock(entry.id, () =>
-          new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(courses)
+          new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(
+            courses
+          )
         )
 
         jointUsers.push({
@@ -509,7 +514,7 @@ export class AccountManager {
         return {
           ok: false,
           message: `${entry.name}: ${errorMessage(error)}`,
-          suggestions: ['Đăng nhập lại tài khoản này', 'Kiểm tra dữ liệu kỳ của tài khoản']
+          suggestions: ['Đăng nhập lại tài khoản này', 'Kiểm tra dữ liệu học kỳ của tài khoản']
         }
       }
     }
@@ -575,7 +580,8 @@ export class AccountManager {
         ok: false,
         options: {},
         message: `${entry.name}: ${errorMessage(error)}`,
-        sessionExpired: entry.current && error instanceof AutomationError && error.code === 'session'
+        sessionExpired:
+          entry.current && error instanceof AutomationError && error.code === 'session'
       }
     }
   }
