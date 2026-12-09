@@ -64,3 +64,4 @@ Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, ph
 
 -
 - Solo: bỏ qua PR/GitHub review. electron-updater 6.8.11, publish GitHub toan-dev0/VimaruTKB; kiểm tra sau 8 giây mỗi lần mở bản đóng gói; tự tải, banner khởi động lại, Settings kiểm tra thủ công. Workflow tag v* build Linux/Windows, upload artifact và tạo release kèm latest*.yml; tên artifact không dấu cách. Version 0.2.0. Đã xác minh local: latest-linux.yml, app-update.yml và electron-updater trong asar. 196 test + 2 E2E xanh. Squash/commit+push + tag v0.2.0.
+- (kiểm chứng phát hành) Đã push main + tag `v0.2.0`; GitHub Actions hoàn tất thành công và tạo release kèm `latest.yml`, `latest-linux.yml`, AppImage, setup/portable Windows. Chạy app đóng gói 0.2.0 gọi `getUpdateStatus` trả `latest`, xác nhận đọc đúng GitHub Release.
