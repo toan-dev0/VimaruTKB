@@ -81,8 +81,6 @@ export function initAutoUpdater(window: BrowserWindow): void {
     publish({ state: 'error', message: `Không kiểm tra được cập nhật: ${message}` })
   })
 
-  // Kiểm tra sau khi cửa sổ ổn định, không chen vào luồng đăng nhập/tải dữ liệu.
-  setTimeout(() => {
-    void check()
-  }, 8000)
+  // Kiểm tra ngay khi mở app; không chặn renderer hay luồng đăng nhập.
+  void check()
 }

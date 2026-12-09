@@ -14,6 +14,7 @@ const builder = parse(readFileSync(resolve(root, 'electron-builder.yml'), 'utf8'
   publish?: { provider?: string; owner?: string; repo?: string }
 }
 const workflow = readFileSync(resolve(root, '.github/workflows/release.yml'), 'utf8')
+const updaterSource = readFileSync(resolve(root, 'src/main/updater.ts'), 'utf8')
 
 describe('UC-17 cấu hình phát hành & tự cập nhật', () => {
   it('có electron-updater và script phát hành', () => {
@@ -29,6 +30,11 @@ describe('UC-17 cấu hình phát hành & tự cập nhật', () => {
       owner: 'toan-dev0',
       repo: 'VimaruTKB'
     })
+  })
+
+  it('kiểm tra cập nhật ngay khi mở app, không có setTimeout trễ', () => {
+    expect(updaterSource).toContain('void check()')
+    expect(updaterSource).not.toContain('setTimeout')
   })
 
   it('workflow chạy theo tag và tạo release kèm latest yml', () => {
