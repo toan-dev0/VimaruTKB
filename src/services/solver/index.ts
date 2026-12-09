@@ -88,15 +88,14 @@ interface HalfBlock {
   sport: boolean
 }
 
-/**
- * QĐ mới: trong mỗi buổi sáng/chiều, hai lớp liền kề phải cùng tòa.
- * Được đổi sang tòa khác nếu giữa hai lớp có ít nhất một tiết nghỉ.
- * Thể chất: tối đa một buổi, được đi cùng tòa A/C (không đi cùng B).
- */
-function violatesBuildingRule(
+function blocksAdjacent(first: HalfBlock, second: HalfBlock): boolean {
+  return Math.max(first.start, second.start) <= Math.min(first.end, second.end) + 1
+}
+
+function buildHalfBlocks(
   assignments: PlacedSection[],
   sportCourses: Set<string>
-): boolean {
+): Map<string, HalfBlock[]> {
   const halves = new Map<string, HalfBlock[]>()
   for (const assignment of assignments) {
     const sport = sportCourses.has(assignment.courseCode)
@@ -119,18 +118,24 @@ function violatesBuildingRule(
       }
     }
   }
+  return halves
+}
 
-  for (const blocks of halves.values()) {
+/**
+ * Quy tắc tòa:
+ * - Hai lớp liền kề phải cùng tòa; đổi tòa cần ít nhất một tiết nghỉ.
+ * - Thể chất tối đa một buổi; không liền kề tòa B (có tiết nghỉ thì được).
+ * - Thể chất liền kề tòa A/C vẫn hợp lệ nhưng bị trừ điểm để ưu tiên tiết nghỉ.
+ */
+function violatesBuildingRule(assignments: PlacedSection[], sportCourses: Set<string>): boolean {
+  for (const blocks of buildHalfBlocks(assignments, sportCourses).values()) {
     const academic = blocks
       .filter((block) => !block.sport && block.building)
       .sort((a, b) => a.start - b.start)
     for (let index = 1; index < academic.length; index += 1) {
       const previous = academic[index - 1]!
       const current = academic[index]!
-      if (
-        previous.building !== current.building &&
-        current.start <= previous.end + 1
-      ) {
+      if (previous.building !== current.building && current.start <= previous.end + 1) {
         return true
       }
     }
@@ -138,11 +143,33 @@ function violatesBuildingRule(
     const sports = blocks.filter((block) => block.sport)
     if (sports.length > 1) return true
     if (sports.length === 1) {
-      const hasBuildingB = academic.some((block) => block.building?.startsWith('B'))
-      if (hasBuildingB) return true
+      const sport = sports[0]!
+      if (
+        academic.some((block) => block.building?.startsWith('B') && blocksAdjacent(sport, block))
+      ) {
+        return true
+      }
     }
   }
   return false
+}
+
+function sportGapPenalty(assignments: PlacedSection[], sportCourses: string[]): number {
+  if (sportCourses.length === 0) return 0
+  const sportSet = new Set(sportCourses)
+  let penalty = 0
+  for (const blocks of buildHalfBlocks(assignments, sportSet).values()) {
+    const academic = blocks.filter((block) => !block.sport && block.building)
+    const sports = blocks.filter((block) => block.sport)
+    if (sports.length !== 1) continue
+    const sport = sports[0]!
+    if (
+      academic.some((block) => !block.building?.startsWith('B') && blocksAdjacent(sport, block))
+    ) {
+      penalty += 25
+    }
+  }
+  return penalty
 }
 
 /** Bố cục thời gian: chỉ các ô thứ/tiết, bỏ qua mã lớp/giảng viên/phòng. */
@@ -233,7 +260,8 @@ function hasSelfOverlap(blocks: Block[]): boolean {
 
 function computeScore(
   assignments: PlacedSection[],
-  teacherPreferences?: TeacherPreferences
+  teacherPreferences?: TeacherPreferences,
+  sportCourses: string[] = []
 ): number {
   const byDay = new Map<number, number[]>()
   let lateCount = 0
@@ -267,7 +295,13 @@ function computeScore(
     })
     if (teachers.some((teacher) => preferred.includes(teacher))) teacherBonus -= 120
   }
-  return byDay.size * 100 + gaps * 10 + lateCount * 5 + teacherBonus
+  return (
+    byDay.size * 100 +
+    gaps * 10 +
+    lateCount * 5 +
+    teacherBonus +
+    sportGapPenalty(assignments, sportCourses)
+  )
 }
 
 function signatureOf(assignments: PlacedSection[]): string {
@@ -349,7 +383,7 @@ export function solve(input: SolveInput): SolveResult {
           'Bỏ bớt thời gian bận',
           'Làm mới dữ liệu lớp',
           ...(avoiding ? ['Bỏ giảng viên không mong muốn'] : []),
-          'Chọn lớp cùng tòa trong mỗi buổi',
+          'Chọn lớp cùng tòa hoặc có tiết nghỉ giữa các tòa',
           'Bỏ chọn môn này'
         ]
       }
@@ -420,7 +454,7 @@ export function solve(input: SolveInput): SolveResult {
       if (exclude.has(signature) || excludeLayouts.has(layoutKey)) return
       const solution: Solution = {
         assignments,
-        score: computeScore(assignments, input.teacherPreferences),
+        score: computeScore(assignments, input.teacherPreferences, input.sportCourses),
         signature,
         layoutKey
       }
@@ -470,7 +504,7 @@ export function solve(input: SolveInput): SolveResult {
         'Không tìm được thời khóa biểu hợp lệ (trùng lịch, trùng thời gian bận hoặc khác tòa trong cùng buổi).',
       suggestions: [
         'Bỏ bớt thời gian bận',
-        'Chọn lớp cùng tòa trong mỗi buổi',
+        'Chọn lớp cùng tòa hoặc có tiết nghỉ giữa các tòa',
         'Bỏ chọn một môn',
         'Chọn môn khác'
       ]

@@ -242,7 +242,7 @@ describe('T-06 solver ràng buộc cứng', () => {
       }
     })
     expect(result.solutions).toHaveLength(0)
-    expect(result.suggestions).toContain('Chọn lớp cùng tòa trong mỗi buổi')
+    expect(result.suggestions).toContain('Chọn lớp cùng tòa hoặc có tiết nghỉ giữa các tòa')
   })
 
   it('chỉ cho đổi tòa khi có ít nhất một tiết nghỉ giữa hai lớp', () => {
@@ -316,6 +316,42 @@ describe('T-06 solver ràng buộc cứng', () => {
       }
     })
     expect(withB.solutions).toHaveLength(0)
+  })
+
+  it('thể chất cách tiết vẫn được cạnh tòa B, liền kề thì không', () => {
+    const adjacentB = solve({
+      courses: ['A', 'S'],
+      sportCourses: ['S'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '310-B5')])],
+        S: [section('N01', 'S', [blk(2, [2], 'DK4')])]
+      }
+    })
+    expect(adjacentB.solutions).toHaveLength(0)
+
+    const gapB = solve({
+      courses: ['A', 'S'],
+      sportCourses: ['S'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '310-B5')])],
+        S: [section('N01', 'S', [blk(2, [3], 'DK4')])]
+      }
+    })
+    expect(gapB.solutions.length).toBeGreaterThan(0)
+  })
+
+  it('thể chất ưu tiên có tiết nghỉ khi gần tòa A/C', () => {
+    const result = solve({
+      courses: ['A', 'S'],
+      sportCourses: ['S'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '312-A4')])],
+        S: [section('N01', 'S', [blk(2, [2], 'DK4')]), section('N02', 'S', [blk(2, [3], 'DK4')])]
+      }
+    })
+    expect(result.solutions[0]?.assignments.find((a) => a.courseCode === 'S')?.sectionId).toBe(
+      'N02'
+    )
   })
 
   it('chỉ cho tối đa một buổi thể chất trong cùng buổi', () => {
