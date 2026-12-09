@@ -281,7 +281,10 @@ export class AccountManager {
     })
   }
 
-  /** Tải toàn bộ lớp của một học kỳ (mặc định kỳ đầu) vào cache. */
+  /**
+   * Tải toàn bộ lớp của tất cả học kỳ (hoặc một học kỳ cụ thể) cho các môn còn mở.
+   * Cache các sections để danh sách GV đầy đủ ngay sau đăng nhập.
+   */
   async prefetchEntry(
     entry: AccountEntry,
     semesterName?: string
@@ -289,9 +292,17 @@ export class AccountManager {
     return this.withSectionLock(entry.id, async () => {
       await this.ensureData(entry)
       const semester =
-        entry.semesters.find((item) => item.name === semesterName) ?? entry.semesters[0]
-      if (!semester) return { total: 0, loaded: 0, warnings: [] }
-      const codes = semester.courses.map((course) => course.code)
+        (semesterName
+          ? entry.semesters.find((item) => item.name === semesterName)
+          : undefined) ?? entry.semesters[0]
+      const codes = [
+        ...new Set(
+          (semester?.courses ?? [])
+            .filter((course) => course.status === 'open')
+            .map((course) => course.code)
+        )
+      ]
+      if (codes.length === 0) return { total: 0, loaded: 0, warnings: [] }
       const sections = await new SectionsService(
         entry.cache,
         entry.session,
@@ -301,9 +312,14 @@ export class AccountManager {
       let loaded = 0
       for (const code of codes) {
         if ((sections[code]?.length ?? 0) > 0) loaded += 1
-        else warnings.push(`Không tải được danh sách lớp của môn ${code}.`)
+        else warnings.push(`Môn ${code} chưa có lớp trong đợt này.`)
       }
-      return { total: codes.length, loaded, semester: semester.name, warnings }
+      return {
+        total: codes.length,
+        loaded,
+        semester: semester?.name,
+        warnings
+      }
     })
   }
 
@@ -317,6 +333,9 @@ export class AccountManager {
       try {
         await this.withSectionLock(entry.id, () => this.refreshData(entry))
       } catch (error) {
+        if (error instanceof AutomationError && error.code === 'session') {
+          return { ok: false, message: error.message, sessionExpired: true }
+        }
         const cached = await entry.cache.load()
         if (!cached) {
           return { ok: false, message: errorMessage(error) }
@@ -330,6 +349,9 @@ export class AccountManager {
       try {
         await this.ensureData(entry)
       } catch (error) {
+        if (error instanceof AutomationError && error.code === 'session') {
+          return { ok: false, message: error.message, sessionExpired: true }
+        }
         const cached = await entry.cache.load()
         if (!cached) return { ok: false, message: errorMessage(error) }
         entry.regId = cached.regId
@@ -350,12 +372,15 @@ export class AccountManager {
         warnings: [...warnings, ...prefetched.warnings]
       }
     } catch (error) {
+      if (error instanceof AutomationError && error.code === 'session') {
+        return { ok: false, message: error.message, sessionExpired: true }
+      }
       return {
         ok: true,
         account: this.info(entry),
-        total: entry.semesters[0]?.courses.length ?? 0,
+        total: 0,
         loaded: 0,
-        semester: entry.semesters[0]?.name,
+        semester: 'tất cả học kỳ',
         warnings: [...warnings, errorMessage(error)]
       }
     }
@@ -524,7 +549,12 @@ export class AccountManager {
       }
       return { ok: true, options }
     } catch (error) {
-      return { ok: false, options: {}, message: `${entry.name}: ${errorMessage(error)}` }
+      return {
+        ok: false,
+        options: {},
+        message: `${entry.name}: ${errorMessage(error)}`,
+        sessionExpired: entry.current && error instanceof AutomationError && error.code === 'session'
+      }
     }
   }
 

@@ -20,6 +20,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
   const [teacherOptions, setTeacherOptions] = useState<Record<string, string[]>>({})
   const [teacherPrefs, setTeacherPrefs] = useState<TeacherPreferences>({})
   const [teacherBusy, setTeacherBusy] = useState(false)
+  const [teacherLoaded, setTeacherLoaded] = useState(false)
   const [teacherError, setTeacherError] = useState<string | null>(null)
   const [imageNotice, setImageNotice] = useState<string | null>(null)
   const gridRef = useRef<HTMLDivElement | null>(null)
@@ -61,6 +62,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
       return next
     })
     setTeacherError(null)
+    setTeacherLoaded(false)
     if (codes.length === 0) {
       setTeacherOptions({})
       return
@@ -76,6 +78,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
           return
         }
         setTeacherOptions(result.options)
+        setTeacherLoaded(true)
       })
       .catch(() => {
         if (alive) setTeacherError('Không gọi được tiến trình chính để tải giáo viên.')
@@ -198,7 +201,15 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
         <div className="teacher-courses">
           {selectedCourses.map((code) => {
             const teachers = teacherOptions[code] ?? []
-            if (teachers.length === 0) return null
+            if (teachers.length === 0) {
+              if (!teacherLoaded || teacherBusy) return null
+              return (
+                <div key={code} className="teacher-course">
+                  <div className="teacher-course-title">{courseNames[code] ?? code}</div>
+                  <p className="muted small">Môn này chưa có lớp/giảng viên trong đợt này.</p>
+                </div>
+              )
+            }
             const preference = getTeacherPreference(teacherPrefs, code)
             return (
               <div key={code} className="teacher-course">

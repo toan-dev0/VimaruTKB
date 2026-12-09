@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '@renderer/App'
 import type { AppApi, BootstrapResult } from '@shared/ipc'
@@ -35,6 +35,7 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
+    onAuthExpired: vi.fn(() => () => undefined),
     ...overrides
   }
   ;(window as unknown as { api: AppApi }).api = api
@@ -59,6 +60,37 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
 
     finish({ ok: true, total: 15, loaded: 15, warnings: [] })
     expect(await screen.findByRole('button', { name: 'Dữ liệu kỳ' })).toBeInTheDocument()
+  })
+
+  it('tự chuyển về màn hình đăng nhập khi phiên hết hạn', async () => {
+    let expire: (() => void) | undefined
+    setApi({
+      bootstrapData: vi.fn(async () => ({ ok: true, total: 1, loaded: 1, warnings: [] })),
+      onAuthExpired: vi.fn((callback: () => void) => {
+        expire = callback
+        return () => undefined
+      })
+    })
+    render(<App />)
+    await screen.findByRole('button', { name: 'Dữ liệu kỳ' })
+    act(() => expire?.())
+    expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Phiên đăng nhập đã hết hạn')
+  })
+
+  it('bootstrap báo hết phiên cũng đưa về đăng nhập', async () => {
+    setApi({
+      bootstrapData: vi.fn(async () => ({
+        ok: false,
+        sessionExpired: true,
+        message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+      }))
+    })
+    render(<App />)
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Phiên đăng nhập đã hết hạn')
+      expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument()
+    })
   })
 
   it('báo lỗi và cho thử lại khi bootstrap thất bại', async () => {

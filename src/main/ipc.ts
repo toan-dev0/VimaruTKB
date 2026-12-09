@@ -1,4 +1,12 @@
-import { app, BrowserWindow, dialog, ipcMain, session as electronSession, shell } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  session as electronSession,
+  shell,
+  type WebContents
+} from 'electron'
 import {
   IpcChannels,
   type LoginCredentials,
@@ -45,6 +53,11 @@ import { buildIcs } from './export/ics'
 import { buildCoursesUrl } from './vimaru/curriculum'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+
+function notifyAuthExpired(sender: WebContents): void {
+  void getSessionStore().clear().catch(() => undefined)
+  if (!sender.isDestroyed()) sender.send(IpcChannels.authExpired)
+}
 
 function describeError(error: unknown): string {
   if (error instanceof AutomationError) return error.message
@@ -150,17 +163,13 @@ export function registerIpc(): void {
     return true
   })
 
-  ipcMain.handle(IpcChannels.semesterRefresh, async (): Promise<RefreshResult> => {
+  ipcMain.handle(IpcChannels.semesterRefresh, async (event): Promise<RefreshResult> => {
     try {
       const view = await getSemesterService().refresh()
       return { ok: true, view }
     } catch (error) {
       if (error instanceof AutomationError && error.code === 'session') {
-        try {
-          await getSessionStore().clear()
-        } catch {
-          // không chặn thông báo lỗi
-        }
+        notifyAuthExpired(event.sender)
       }
       let view: SemesterView = { cache: null, stale: false }
       try {
@@ -172,7 +181,7 @@ export function registerIpc(): void {
     }
   })
 
-  ipcMain.handle(IpcChannels.solveRun, async (_event, payload: unknown): Promise<SolveResponse> => {
+  ipcMain.handle(IpcChannels.solveRun, async (event, payload: unknown): Promise<SolveResponse> => {
     if (!payload || typeof payload !== 'object') {
       return { ok: false, message: 'Dữ liệu yêu cầu không hợp lệ.' }
     }
@@ -220,6 +229,9 @@ export function registerIpc(): void {
       })
       return { ok: true, result }
     } catch (error) {
+      if (error instanceof AutomationError && error.code === 'session') {
+        notifyAuthExpired(event.sender)
+      }
       return { ok: false, message: describeError(error) }
     }
   })
@@ -463,12 +475,14 @@ export function registerIpc(): void {
 
   ipcMain.handle(
     IpcChannels.teacherOptionsGet,
-    async (_event, courses: unknown): Promise<TeacherOptionsResult> => {
+    async (event, courses: unknown): Promise<TeacherOptionsResult> => {
       if (!Array.isArray(courses)) {
         return { ok: false, options: {}, message: 'Danh sách môn không hợp lệ.' }
       }
       try {
-        return await getAccountManager().teacherOptions('current', courses)
+        const result = await getAccountManager().teacherOptions('current', courses)
+        if (!result.ok && result.sessionExpired) notifyAuthExpired(event.sender)
+        return result
       } catch (error) {
         return { ok: false, options: {}, message: describeError(error) }
       }
@@ -477,7 +491,7 @@ export function registerIpc(): void {
 
   ipcMain.handle(
     IpcChannels.accountTeacherOptionsGet,
-    async (_event, payload: unknown): Promise<TeacherOptionsResult> => {
+    async (event, payload: unknown): Promise<TeacherOptionsResult> => {
       if (!payload || typeof payload !== 'object') {
         return { ok: false, options: {}, message: 'Dữ liệu không hợp lệ.' }
       }
@@ -486,7 +500,14 @@ export function registerIpc(): void {
         return { ok: false, options: {}, message: 'Dữ liệu không hợp lệ.' }
       }
       try {
-        return await getAccountManager().teacherOptions(candidate.accountId, candidate.courses)
+        const result = await getAccountManager().teacherOptions(
+          candidate.accountId,
+          candidate.courses
+        )
+        if (!result.ok && result.sessionExpired && candidate.accountId === 'current') {
+          notifyAuthExpired(event.sender)
+        }
+        return result
       } catch (error) {
         return { ok: false, options: {}, message: describeError(error) }
       }
@@ -496,11 +517,14 @@ export function registerIpc(): void {
 
   ipcMain.handle(
     IpcChannels.dataBootstrap,
-    async (_event, options: unknown): Promise<BootstrapResult> => {
-      const refresh =
-        Boolean(options && typeof options === 'object' && (options as { refresh?: unknown }).refresh === true)
+    async (event, options: unknown): Promise<BootstrapResult> => {
+      const refresh = Boolean(
+        options && typeof options === 'object' && (options as { refresh?: unknown }).refresh === true
+      )
       try {
-        return await getAccountManager().bootstrapCurrent(refresh)
+        const result = await getAccountManager().bootstrapCurrent(refresh)
+        if (!result.ok && result.sessionExpired) notifyAuthExpired(event.sender)
+        return result
       } catch (error) {
         return { ok: false, message: describeError(error) }
       }

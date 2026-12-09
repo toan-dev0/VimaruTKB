@@ -62,9 +62,11 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
     <section className="card wide" aria-labelledby="semester-title">
       <div className="section-head">
         <h2 id="semester-title">Dữ liệu kỳ học</h2>
-        <button type="button" onClick={refresh} disabled={busy}>
-          {busy ? 'Đang tải…' : view.cache ? 'Làm mới' : 'Tải dữ liệu'}
-        </button>
+        {ready && (
+          <button type="button" onClick={refresh} disabled={busy}>
+            {busy ? 'Đang tải…' : view.cache ? 'Làm mới' : 'Thử tải lại'}
+          </button>
+        )}
       </div>
 
       {error && (

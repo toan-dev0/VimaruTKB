@@ -14,12 +14,26 @@ export default function App(): React.JSX.Element {
   const [loggedIn, setLoggedIn] = useState(false)
   const [tab, setTab] = useState<Tab>('semester')
   const [selectedCourses, setSelectedCourses] = useState<string[]>([])
-  const [bootstrapping, setBootstrapping] = useState(false)
   const [bootstrapError, setBootstrapError] = useState<string | null>(null)
   const [bootstrapNotice, setBootstrapNotice] = useState<string | null>(null)
   const [bootstrapNonce, setBootstrapNonce] = useState(0)
   const [dataReady, setDataReady] = useState(false)
+  const [authNotice, setAuthNotice] = useState<string | null>(null)
   const forceRefresh = useRef(false)
+
+  useEffect(() => {
+    const unsubscribe = window.api?.onAuthExpired?.(() => {
+      setAuthNotice('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
+      setLoggedIn(false)
+      setDataReady(false)
+      setBootstrapError(null)
+      setBootstrapNotice(null)
+      setSelectedCourses([])
+    })
+    return () => {
+      unsubscribe?.()
+    }
+  }, [])
 
   useEffect(() => {
     window.api
@@ -52,7 +66,6 @@ export default function App(): React.JSX.Element {
       return
     }
     let alive = true
-    setBootstrapping(true)
     setBootstrapError(null)
     setBootstrapNotice(null)
     window.api
@@ -60,6 +73,14 @@ export default function App(): React.JSX.Element {
       .then((result) => {
         if (!alive) return
         if (!result.ok) {
+          if (result.sessionExpired) {
+            setAuthNotice(
+              result.message ?? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+            )
+            setLoggedIn(false)
+            setDataReady(false)
+            return
+          }
           setBootstrapError(result.message ?? 'Không tải được dữ liệu học kỳ.')
           setDataReady(false)
           return
@@ -81,7 +102,6 @@ export default function App(): React.JSX.Element {
       })
       .finally(() => {
         if (alive) {
-          setBootstrapping(false)
           forceRefresh.current = false
         }
       })
@@ -113,7 +133,7 @@ export default function App(): React.JSX.Element {
         <h1>VIMARU TKB</h1>
         <span className="app-version">v{version}</span>
       </header>
-      {loggedIn && (
+      {loggedIn && dataReady && (
         <nav className="app-tabs">
           <button
             type="button"
@@ -154,41 +174,57 @@ export default function App(): React.JSX.Element {
       )}
       <main className="app-main">
         {!loggedIn ? (
-          <Login
-            onSuccess={() => {
-              forceRefresh.current = true
-              setLoggedIn(true)
-            }}
-          />
-        ) : bootstrapping ? (
-          <section className="card" aria-live="polite">
-            <h2>Đang tải dữ liệu…</h2>
-            <p className="muted">
-              Đang tải chương trình, toàn bộ lớp học phần, lịch học và giảng viên của học kỳ. Bạn
-              không cần bấm tải; quá trình có thể mất 20–60 giây.
-            </p>
-          </section>
-        ) : bootstrapError && !dataReady ? (
-          <section className="card">
-            <h2>Không tải được dữ liệu học kỳ</h2>
-            <p className="notice error" role="alert">
-              {bootstrapError}
-            </p>
-            <div className="toolbar">
-              <button
-                type="button"
-                onClick={() => {
-                  forceRefresh.current = true
-                  setBootstrapNonce((value) => value + 1)
-                }}
-              >
-                Thử lại
-              </button>
-              <button type="button" onClick={() => setLoggedIn(false)}>
-                Đăng nhập lại
-              </button>
-            </div>
-          </section>
+          <>
+            {authNotice && (
+              <p className="notice warn" role="status">
+                {authNotice}
+              </p>
+            )}
+            <Login
+              onSuccess={() => {
+                setAuthNotice(null)
+                forceRefresh.current = true
+                setLoggedIn(true)
+              }}
+            />
+          </>
+        ) : !dataReady ? (
+          bootstrapError ? (
+            <section className="card">
+              <h2>Không tải được dữ liệu học kỳ</h2>
+              <p className="notice error" role="alert">
+                {bootstrapError}
+              </p>
+              <div className="toolbar">
+                <button
+                  type="button"
+                  onClick={() => {
+                    forceRefresh.current = true
+                    setBootstrapNonce((value) => value + 1)
+                  }}
+                >
+                  Thử lại
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthNotice('Vui lòng đăng nhập lại.')
+                    setLoggedIn(false)
+                  }}
+                >
+                  Đăng nhập lại
+                </button>
+              </div>
+            </section>
+          ) : (
+            <section className="card" aria-live="polite">
+              <h2>Đang tải dữ liệu…</h2>
+              <p className="muted">
+                Đang tải chương trình và toàn bộ lớp học phần, lịch học, giảng viên của học kỳ hiện
+                tại. Các học kỳ khác sẽ tự tải khi bạn chọn môn. Bạn không cần bấm tải.
+              </p>
+            </section>
+          )
         ) : (
           <>
             {bootstrapNotice && <p className="notice warn">{bootstrapNotice}</p>}

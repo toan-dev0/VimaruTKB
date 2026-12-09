@@ -331,7 +331,7 @@ function sleep(ms: number): Promise<void> {
 /** Chờ modal cũ biến mất hẳn để không đọc nhầm nội dung môn trước. */
 async function waitForModalClosed(
   session: Pick<BrowserSession, 'eval'>,
-  timeoutMs = 4000
+  timeoutMs = 1200
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {

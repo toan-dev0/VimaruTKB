@@ -33,6 +33,7 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
+    onAuthExpired: vi.fn(() => () => undefined),
     ...overrides
   }
   ;(window as unknown as { api: AppApi }).api = api

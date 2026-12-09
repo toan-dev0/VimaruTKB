@@ -29,7 +29,8 @@ export const IpcChannels = {
   jointSolve: 'joint:solve',
   teacherOptionsGet: 'teachers:options',
   accountTeacherOptionsGet: 'account:teachers:options',
-  dataBootstrap: 'data:bootstrap'
+  dataBootstrap: 'data:bootstrap',
+  authExpired: 'auth:expired'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -156,12 +157,14 @@ export interface BootstrapResult {
   semester?: string
   message?: string
   warnings?: string[]
+  sessionExpired?: boolean
 }
 
 export interface TeacherOptionsResult {
   ok: boolean
   options: Record<string, string[]>
   message?: string
+  sessionExpired?: boolean
 }
 
 export interface SettingsView {
@@ -205,4 +208,5 @@ export interface AppApi {
     courses: string[]
   ) => Promise<TeacherOptionsResult>
   bootstrapData: (options?: { refresh?: boolean }) => Promise<BootstrapResult>
+  onAuthExpired: (callback: () => void) => () => void
 }

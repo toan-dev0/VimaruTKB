@@ -41,6 +41,7 @@ function installApi(overrides: Record<string, unknown> = {}): void {
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     bootstrapData: vi.fn(async () => ({ ok: true })),
+    onAuthExpired: vi.fn(() => () => undefined),
     ...overrides
   }
 }

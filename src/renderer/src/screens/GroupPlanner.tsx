@@ -396,7 +396,17 @@ export default function GroupPlanner(): React.JSX.Element {
                 <div className="teacher-courses">
                   {selectedFor(account).map((code) => {
                     const teachers = teacherOptions[account.id]?.[code] ?? []
-                    if (teachers.length === 0) return null
+                    if (teachers.length === 0) {
+                      if (!teacherLoaded[account.id] || teacherBusy[account.id]) return null
+                      return (
+                        <div key={code} className="teacher-course">
+                          <div className="teacher-course-title">{names[code] ?? code}</div>
+                          <p className="muted small">
+                            Môn này chưa có lớp/giảng viên trong đợt này.
+                          </p>
+                        </div>
+                      )
+                    }
                     const preference = getTeacherPreference(teacherPrefs[account.id] ?? {}, code)
                     return (
                       <div key={code} className="teacher-course">

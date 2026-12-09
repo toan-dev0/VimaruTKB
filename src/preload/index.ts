@@ -50,7 +50,14 @@ const api: AppApi = {
   getAccountTeacherOptions: (accountId: string, courses: string[]) =>
     ipcRenderer.invoke(IpcChannels.accountTeacherOptionsGet, { accountId, courses }),
   bootstrapData: (options?: { refresh?: boolean }) =>
-    ipcRenderer.invoke(IpcChannels.dataBootstrap, options ?? {})
+    ipcRenderer.invoke(IpcChannels.dataBootstrap, options ?? {}),
+  onAuthExpired: (callback: () => void) => {
+    const listener = (): void => callback()
+    ipcRenderer.on(IpcChannels.authExpired, listener)
+    return () => {
+      ipcRenderer.removeListener(IpcChannels.authExpired, listener)
+    }
+  }
 }
 
 contextBridge.exposeInMainWorld('api', api)
