@@ -86,11 +86,20 @@ export default function App(): React.JSX.Element {
           return
         }
         setDataReady(true)
-        if (result.warnings && result.warnings.length > 0) {
+        const parts: string[] = []
+        if (result.noClasses && result.noClasses.length > 0) {
+          parts.push(
+            `${result.noClasses.length} môn chưa mở lớp trong đợt này (dữ liệu từ Vimaru): ${result.noClasses.join(', ')}.`
+          )
+        }
+        if (result.failed && result.failed.length > 0) {
+          parts.push(`Chưa tải được lớp của: ${result.failed.join(', ')}.`)
+        }
+        if (parts.length > 0) {
           setBootstrapNotice(
             `Đã tải ${result.loaded ?? 0}/${result.total ?? 0} môn có lớp của ${
               result.semester ?? 'học kỳ'
-            }. ${result.warnings.length} môn chưa có lớp trong đợt này hoặc chưa tải được.`
+            }. ${parts.join(' ')}`
           )
         }
       })

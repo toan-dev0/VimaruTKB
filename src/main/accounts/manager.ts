@@ -288,7 +288,14 @@ export class AccountManager {
   async prefetchEntry(
     entry: AccountEntry,
     semesterName?: string
-  ): Promise<{ total: number; loaded: number; semester?: string; warnings: string[] }> {
+  ): Promise<{
+    total: number
+    loaded: number
+    semester?: string
+    noClasses: string[]
+    failed: string[]
+    warnings: string[]
+  }> {
     return this.withSectionLock(entry.id, async () => {
       await this.ensureData(entry)
       const semester =
@@ -302,23 +309,36 @@ export class AccountManager {
             .map((course) => course.code)
         )
       ]
-      if (codes.length === 0) return { total: 0, loaded: 0, warnings: [] }
+      if (codes.length === 0) {
+        return { total: 0, loaded: 0, noClasses: [], failed: [], warnings: [] }
+      }
       const sections = await new SectionsService(
         entry.cache,
         entry.session,
         entry.sessionStore
       ).loadForCourses(codes)
-      const warnings: string[] = []
+      const latest = await entry.cache.load()
+      const nameOf = new Map((semester?.courses ?? []).map((course) => [course.code, course.name]))
+      const noClasses: string[] = []
+      const failed: string[] = []
       let loaded = 0
       for (const code of codes) {
-        if ((sections[code]?.length ?? 0) > 0) loaded += 1
-        else warnings.push(`Môn ${code} chưa có lớp trong đợt này.`)
+        if ((sections[code]?.length ?? 0) > 0) {
+          loaded += 1
+          continue
+        }
+        const name = nameOf.get(code) ?? code
+        // Có entry [] trong cache nghĩa là modal đã mở thành công nhưng không có lớp.
+        if (latest?.sections[code] !== undefined) noClasses.push(name)
+        else failed.push(name)
       }
       return {
         total: codes.length,
         loaded,
         semester: semester?.name,
-        warnings
+        noClasses,
+        failed,
+        warnings: failed.map((name) => `Không tải được lớp của ${name}.`)
       }
     })
   }
@@ -369,7 +389,9 @@ export class AccountManager {
         total: prefetched.total,
         loaded: prefetched.loaded,
         semester: prefetched.semester,
-        warnings: [...warnings, ...prefetched.warnings]
+        warnings: [...warnings, ...prefetched.warnings],
+        noClasses: prefetched.noClasses,
+        failed: prefetched.failed
       }
     } catch (error) {
       if (error instanceof AutomationError && error.code === 'session') {

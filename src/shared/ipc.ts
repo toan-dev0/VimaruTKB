@@ -157,6 +157,8 @@ export interface BootstrapResult {
   semester?: string
   message?: string
   warnings?: string[]
+  noClasses?: string[]
+  failed?: string[]
   sessionExpired?: boolean
 }
 

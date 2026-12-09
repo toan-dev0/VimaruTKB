@@ -62,6 +62,23 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
     expect(await screen.findByRole('button', { name: 'Dữ liệu kỳ' })).toBeInTheDocument()
   })
 
+  it('nêu tên môn chưa mở lớp thay vì cảnh báo chung', async () => {
+    setApi({
+      bootstrapData: vi.fn(async () => ({
+        ok: true,
+        total: 14,
+        loaded: 11,
+        semester: 'HỌC KỲ 4',
+        noClasses: ['Kỹ thuật bơi lội', 'Kỹ thuật cầu lông', 'Kỹ thuật bóng đá'],
+        failed: [],
+        warnings: []
+      }))
+    })
+    render(<App />)
+    expect(await screen.findByText(/Kỹ thuật bơi lội/)).toBeInTheDocument()
+    expect(screen.getByText(/chưa mở lớp trong đợt này/)).toBeInTheDocument()
+  })
+
   it('tự chuyển về màn hình đăng nhập khi phiên hết hạn', async () => {
     let expire: (() => void) | undefined
     setApi({
