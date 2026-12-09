@@ -37,6 +37,11 @@ describe('UC-17 cấu hình phát hành & tự cập nhật', () => {
     expect(updaterSource).not.toContain('setTimeout')
   })
 
+  it('chỉ dùng bộ cài AppImage tùy chỉnh khi có APPIMAGE; deb dùng electron-updater', () => {
+    expect(updaterSource).toContain("process.platform === 'linux' && process.env.APPIMAGE")
+    expect(updaterSource).toContain('quitAndInstall(false, true)')
+  })
+
   it('workflow chạy theo tag và tạo release kèm latest yml', () => {
     expect(workflow).toContain('tags:')
     expect(workflow).toContain("'v*'")

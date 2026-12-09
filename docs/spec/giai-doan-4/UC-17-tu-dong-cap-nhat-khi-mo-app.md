@@ -32,12 +32,14 @@ Mỗi lần mở bản đóng gói, app kiểm tra GitHub Releases, tự tải b
 2. Có bản mới: tự tải, hiện banner mời khởi động lại; có thể Để sau.
 3. Settings có phiên bản hiện tại, kiểm tra thủ công và tiến trình tải.
 4. Trên Linux AppImage, bấm Khởi động lại: cài bản mới sau khi app thoát hẳn rồi mới mở lại.
-5. Mỗi bản phát hành: commit, tăng version, tag vX.Y.Z, push main + tag.
-6. GitHub Actions build Linux/Windows và tạo GitHub Release kèm latest*.yml.
+5. Trên Linux .deb, tự đọc latest-linux.yml, tải gói .deb mới, cài bằng pkexec rồi mở lại.
+6. Mỗi bản phát hành: commit, tăng version, tag vX.Y.Z, push main + tag.
+7. GitHub Actions build Linux/Windows và tạo GitHub Release kèm latest*.yml.
 
 ## Luồng thay thế / ngoại lệ
 
-- Dev/bản portable/deb: không tự cập nhật; hiển thị thông báo phù hợp.
+- Dev/bản portable: không tự cập nhật; hiển thị thông báo phù hợp.
+- Huỷ hộp thoại quyền hệ thống khi cài .deb: giữ app đang chạy và báo lỗi để thử lại.
 - Mất mạng: bỏ qua im lặng, không chặn sử dụng app.
 - Tag không khớp version: workflow dừng để tránh phát hành sai.
 - Windows chưa ký số: có thể bị SmartScreen cảnh báo.
@@ -47,6 +49,7 @@ Mỗi lần mở bản đóng gói, app kiểm tra GitHub Releases, tự tải b
 - [ ] Bản AppImage/NSIS kiểm tra cập nhật mỗi lần mở.
 - [ ] Có banner khởi động lại khi tải xong; không tự đóng app.
 - [ ] AppImage bấm Khởi động lại sẽ cài và mở lại bản mới, kể cả khi app đã dùng lâu.
+- [ ] Bản .deb tải và cài được bản mới qua pkexec, rồi mở lại.
 - [ ] Settings kiểm tra thủ công và hiển thị trạng thái, kèm lỗi cài đặt nếu có.
 - [ ] Workflow tag tạo release kèm file cập nhật.
 - [ ] Không ảnh hưởng chế độ dev, không gọi mạng khi dev.

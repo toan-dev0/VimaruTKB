@@ -69,7 +69,8 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
    Lệnh này chạy `npm version`, commit, tạo tag `vX.Y.Z` rồi push `main` + tag.
 3. GitHub Actions [`.github/workflows/release.yml`](.github/workflows/release.yml) tự build Linux/Windows và tạo GitHub Release kèm `latest*.yml`.
 4. Người dùng bản AppImage/NSIS mở app sẽ được kiểm tra cập nhật ngay khi khởi động và tự tải bản mới; bấm **Khởi động lại** để áp dụng.
-- Bản `deb`/portable không tự cập nhật; cần tải bản mới thủ công.
+- Bản `deb` tự tải gói mới và cài qua hộp thoại quyền hệ thống (`pkexec`/`sudo`) rồi mở lại. Nếu huỷ hộp thoại, app giữ nguyên bản đang chạy và báo lỗi để thử lại.
+- Bản portable không tự cập nhật; cần tải bản mới thủ công.
 - Windows chưa ký số có thể bị SmartScreen cảnh báo.
 
 ### Smoke test trên máy sạch

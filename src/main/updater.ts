@@ -117,7 +117,7 @@ export async function installUpdate(): Promise<void> {
     publish({ state: 'error', message: 'Chưa có bản cập nhật nào được tải xong.' })
     return
   }
-  if (process.platform === 'linux') {
+  if (process.platform === 'linux' && process.env.APPIMAGE) {
     await installLinuxAppImage()
     return
   }
@@ -168,10 +168,11 @@ export function initAutoUpdater(window: BrowserWindow): void {
     publish({ state: 'downloaded', version: info.version })
   })
   autoUpdater.on('error', (error) => {
+    const prefix = installing ? 'Không cài được bản cập nhật' : 'Không kiểm tra được cập nhật'
     installing = false
     publish({
       state: 'error',
-      message: `Không kiểm tra được cập nhật: ${errorMessage(error)}`
+      message: `${prefix}: ${errorMessage(error)}`
     })
   })
 
