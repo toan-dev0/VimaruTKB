@@ -8,16 +8,17 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 2. Tải chương trình đào tạo theo học kỳ (mã môn, tên, tín chỉ, trạng thái Đã đạt / Không đủ ĐK / trống).
 3. Tải chi tiết lớp học phần (Nxx, Nxx.THn, lịch, phòng, giảng viên, sĩ số); nhận diện bundle Lý thuyết + TH và lớp 2 buổi/tuần.
 4. Lưới thời khóa biểu Thứ 2–7 × tiết 1–10, đánh dấu thời gian bận/nghỉ (lưu cục bộ).
-5. Chọn môn cần đăng ký (mặc định môn bắt buộc; thể thao chọn đúng 1).
+5. Tab **Chọn môn đăng ký** (mặc định môn bắt buộc; thể thao chọn đúng 1).
 6. Tự tạo thời khóa biểu hợp lệ bằng bộ giải CSP thuần TypeScript; nút **Tạo phương án khác**.
 7. Hiển thị kết quả dạng tuần + danh sách lớp (phòng, giảng viên); xuất phiếu CSV/text, `.ics`, ảnh PNG.
 8. Mở thẳng trang `registration/{regId}/courses` bằng trình duyệt mặc định để người dùng tự đăng ký.
 9. Cài đặt nhớ đăng nhập (OS keyring) và xoá dữ liệu cục bộ.
-10. **Học chung nhiều tài khoản**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
+10. **Xếp lịch nhóm**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
 11. **Chọn giảng viên mong muốn / không mong muốn** theo từng môn: giảng viên bị loại trừ không được xếp nếu còn lớp khác; giảng viên mong muốn được ưu tiên. Áp dụng cho cả lịch cá nhân và học chung.
 12. **Tự động nạp toàn bộ dữ liệu** chương trình, lớp, lịch, giảng viên ngay sau đăng nhập/khôi phục phiên — không cần bấm “Tải dữ liệu” hay “Tải danh sách giảng viên”.
 13. **Ủng hộ phát triển**: nút Ủng hộ cố định ở header, modal QR cục bộ; nhắc sau 3 lần tạo TKB thành công, cooldown 10 phút, có “Không nhắc lại”.
 14. **Tự động cập nhật**: mỗi lần mở bản đóng gói, app kiểm tra GitHub Releases, tự tải bản mới và mời khởi động lại; có kiểm tra thủ công trong Cài đặt.
+15. **Giao diện thân thiện**: đăng nhập ghi rõ tài khoản dktt.vimaru.edu.vn và cam kết bảo mật; có hướng dẫn nhanh, nhãn tab/nút xuất file dễ hiểu cho người không chuyên.
 
 > App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
 > Tài khoản thêm vào nhóm **chỉ tồn tại trong phiên chạy hiện tại** (không lưu mật khẩu). Đóng app thì thêm lại.
@@ -68,16 +69,17 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 ### Smoke test trên máy sạch
 
 1. Cài/chạy gói vừa build (không cài Node/Electron).
-2. Mở app → đăng nhập; app tự tải dữ liệu học kỳ hiện tại (không cần bấm tải).
-3. Tab **Chọn môn** → chọn môn; tab **Lập thời khóa biểu** → đánh dấu thời gian bận → **Tạo thời khóa biểu**.
-4. Xuất phiếu CSV, `.ics`, ảnh; bấm **Mở trang đăng ký**.
+2. Mở app → đăng nhập bằng tài khoản dktt.vimaru.edu.vn; app tự tải dữ liệu học kỳ hiện tại (không cần nhấn tải).
+3. Tab **Chọn môn đăng ký** → tích môn; tab **Xếp thời khóa biểu** → đánh dấu thời gian bận → **Tạo thời khóa biểu**.
+4. Xuất phiếu Excel (CSV), lịch (.ics), ảnh; nhấn **Mở trang đăng ký Vimaru**.
 
 ## Dữ liệu & bảo mật
 
 - Dữ liệu lưu trong `app.getPath('userData')/data` dạng JSON có `schemaVersion` + thời điểm tải; đọc được offline và đánh dấu `stale` sau 6 giờ.
-- Mật khẩu **không** ghi ra đĩa/log. Chỉ khi bật **Nhớ đăng nhập** và OS keyring khả dụng, mật khẩu mới được mã hoá qua Electron `safeStorage` (Windows Credential Manager / Linux Secret Service). Keyring không khả dụng: chỉ lưu phiên cookie.
+- Mật khẩu **không** ghi ra đĩa/log. Chỉ khi bật **Ghi nhớ đăng nhập** và kho bảo mật của hệ điều hành khả dụng, mật khẩu mới được mã hoá qua Electron `safeStorage` (Windows Credential Manager / Linux Secret Service). Kho bảo mật không khả dụng: chỉ lưu phiên đăng nhập.
 - Traffic chỉ tới `dktt.vimaru.edu.vn` (đọc dữ liệu) và GitHub Releases (kiểm tra cập nhật); không telemetry.
-- **Xoá dữ liệu cục bộ** trong tab Cài đặt xoá dữ liệu tạm, phiên đăng nhập, thời gian bận, cài đặt và mật khẩu đã lưu.
+- **Xoá dữ liệu trên máy này** trong tab Cài đặt xoá dữ liệu tạm, phiên đăng nhập, thời gian bận, cài đặt và mật khẩu đã lưu.
+- Màn hình đăng nhập ghi rõ phải dùng tài khoản của `dktt.vimaru.edu.vn`; ứng dụng chỉ đọc dữ liệu, mặc định không lưu mật khẩu và không gửi mật khẩu đến máy chủ khác.
 
 ## Kiến trúc
 

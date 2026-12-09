@@ -17,13 +17,23 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 3. Cho người dùng **chọn các môn** cần đăng ký (môn bắt buộc + môn thể thao như điền kinh).
 4. **Tự tạo thời khóa biểu** hợp lệ (tôn trọng ô nghỉ, không trùng lịch), có nút **“Tạo phương án khác”**.
 5. **Xuất phiếu gợi ý** (mã lớp, lịch, phòng, giảng viên) và mở trang đăng ký để người dùng tự ĐK.
-6. **Học chung nhiều tài khoản**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
+6. **Xếp lịch nhóm**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
 7. **Chọn giảng viên mong muốn / không mong muốn** theo từng môn; giảng viên bị loại trừ không được xếp nếu còn lớp khác, giảng viên mong muốn được ưu tiên.
 8. **Tự động nạp toàn bộ dữ liệu** chương trình/lớp/lịch/giảng viên ngay sau đăng nhập; người dùng không phải thao tác tải.
 9. **Ủng hộ phát triển**: nút Ủng hộ cố định ở header, modal QR cục bộ; chỉ nhắc sau 3 lần tạo TKB thành công, cooldown 10 phút, có thể tắt nhắc.
 10. **Tự động cập nhật** bản mới từ GitHub Releases mỗi lần mở app; có banner khởi động lại và kiểm tra thủ công trong Cài đặt.
+11. **Giao diện thân thiện**: đăng nhập nêu rõ tài khoản dktt.vimaru.edu.vn, cam kết bảo mật, hướng dẫn nhanh và nhãn nút dễ hiểu cho người không chuyên.
 
 **Không làm:** tự động đăng ký/hủy, gửi dữ liệu ra ngoài, backend/cloud.
+
+## Hướng dẫn sử dụng nhanh
+
+1. Đăng nhập bằng tài khoản bạn dùng tại **dktt.vimaru.edu.vn** (thường là mã sinh viên).
+2. Mở tab **Môn học của tôi** để kiểm tra môn và trạng thái.
+3. Sang tab **Chọn môn đăng ký**, tích các môn muốn xếp lịch.
+4. Sang tab **Xếp thời khóa biểu**, đánh dấu thời gian bận, chọn giảng viên nếu cần và nhấn **Tạo thời khóa biểu**.
+5. Nhấn **Mở trang đăng ký Vimaru** để tự đăng ký trên web. Ứng dụng chỉ gợi ý lịch, không tự đăng ký.
+6. Muốn xếp lịch cho nhiều người, dùng tab **Xếp lịch nhóm**.
 
 ## 2. Công nghệ (đã chốt – xem QĐ-02)
 
@@ -35,7 +45,7 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | --- | --- |
 | [`QUY_TAC_DA_CHOT.md`](QUY_TAC_DA_CHOT.md) | Các quyết định đã chốt (QĐ-01 → QĐ-14). **Ưu tiên cao nhất** |
 | [`WORKFLOW.md`](WORKFLOW.md) | Quy trình hằng ngày B1 → B6, nhánh git, lệnh build/test |
-| [`spec/README.md`](spec/README.md) | Bảng 26 task theo thứ tự phụ thuộc + 4 đợt |
+| [`spec/README.md`](spec/README.md) | Bảng 27 task theo thứ tự phụ thuộc + 4 đợt |
 | [`spec/giai-doan-1..4/`](spec/) | Đặc tả từng task (mô tả, luồng, tiêu chí nghiệm thu, test tối thiểu) |
 | [`checklist/README.md`](checklist/README.md) | Checklist làm việc theo task |
 | [`checklist/giai-doan-1..4/`](checklist/) | Checklist B1 → B6 cho từng task |
@@ -47,9 +57,9 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | Đợt | Tên | Kết quả bàn giao | Task |
 | --- | --- | --- | --- |
 | 1 | Nền tảng & đọc dữ liệu (read-only) | App khung Electron; đăng nhập; tải & cache chương trình + lớp học phần | T-01, T-02, T-03, UC-01 → UC-04, T-04, T-05 |
-| 2 | Lập thời khóa biểu | Solver CSP; lưới tích ô nghỉ; chọn môn; tạo & đổi phương án | T-06, UC-05 → UC-09 |
+| 2 | Xếp thời khóa biểu | Solver CSP; lưới tích ô nghỉ; chọn môn; tạo & đổi phương án | T-06, UC-05 → UC-09 |
 | 3 | Hoàn thiện & phát hành | Xuất phiếu/.ics; cài đặt; làm mới/lỗi; đóng gói Win/Linux; E2E | UC-10, UC-11, UC-12, T-07, T-08, T-09 |
-| 4 | Học chung, giảng viên, ủng hộ & cập nhật | Quản lý nhiều phiên; chọn môn/thời gian bận từng người; xếp lịch chung tối đa môn học chung; chọn giảng viên mong muốn/không mong muốn; tự nạp dữ liệu; thanh ủng hộ; tự cập nhật qua GitHub Releases | UC-13, UC-14, UC-15, UC-16, UC-17 |
+| 4 | Học chung, giảng viên, ủng hộ, cập nhật & UX | Quản lý nhiều phiên; chọn môn/thời gian bận từng người; xếp lịch chung tối đa môn học chung; chọn giảng viên mong muốn/không mong muốn; tự nạp dữ liệu; thanh ủng hộ; tự cập nhật qua GitHub Releases; cải thiện UX cho người không chuyên | UC-13, UC-14, UC-15, UC-16, UC-17, UC-18 |
 
 Phân hệ: **A. Nền tảng · B. Đọc dữ liệu Vimaru · C. Lập thời khóa biểu · D. Xuất & phát hành · E. Cài đặt.**
 

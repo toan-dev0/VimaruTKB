@@ -16,6 +16,7 @@ export const modules = {
   E: "E. Cài đặt (Settings)",
   F: "F. Học chung (Group planner)",
   G: "G. Ủng hộ phát triển",
+  H: "H. Trải nghiệm người dùng",
 };
 
 export const phases = {
@@ -740,11 +741,47 @@ export const tasks = [
       "Script release:patch/minor/major (commit + tag + push).",
     ],
   },
+  {
+    id: "UC-18", slug: "cai-thien-ux-nguoi-khong-chuyen", phase: 4, module: "H", type: "MỚI",
+    title: "Cải thiện UX/UI cho người không chuyên công nghệ",
+    path: "Login.tsx, App.tsx, Semester.tsx, SelectCourses.tsx, Planner.tsx, GroupPlanner.tsx, Settings.tsx, ResultView.tsx", actors: "Người dùng phổ thông",
+    artifact: "Nhãn tab rõ nghĩa, màn hình đăng nhập giải thích tài khoản dktt, hướng dẫn nhanh, nhãn xuất file dễ hiểu",
+    data: "Không thêm dữ liệu; chỉ cải thiện text/hướng dẫn",
+    deps: ["UC-01", "UC-04", "UC-07", "UC-13", "UC-16"], usedBy: "—",
+    desc: "Rà soát toàn bộ giao diện để người không chuyên hiểu rõ đang đăng nhập vào đâu, cần làm gì tiếp theo, các nút xuất file dùng để làm gì và dữ liệu được bảo vệ thế nào.",
+    pre: ["Các màn hình chức năng đã có.", "Glossary thuật ngữ đã thống nhất."],
+    main: [
+      "Đăng nhập: nêu rõ tài khoản dktt.vimaru.edu.vn, cam kết bảo mật, hiện/ẩn mật khẩu.",
+      "Đổi nhãn tab sang Môn học của tôi, Chọn môn đăng ký, Xếp thời khóa biểu, Xếp lịch nhóm.",
+      "Giải thích trạng thái môn, môn bị khoá, thời gian bận và chọn giảng viên không bắt buộc.",
+      "Nhãn xuất file nêu mục đích: Excel (CSV), văn bản, lịch (.ics), ảnh.",
+      "Thêm Hướng dẫn nhanh trong Cài đặt và ghi chú tài khoản nhóm chỉ dùng trong phiên.",
+    ],
+    alt: [
+      "Người dùng không hiểu thuật ngữ kỹ thuật: thay bằng câu mô tả ngắn.",
+      "Màn hình hẹp: nhãn tab/nút co giãn, không tràn.",
+    ],
+    accept: [
+      "Người mới hiểu cần đăng nhập bằng tài khoản nào và dữ liệu được xử lý ra sao.",
+      "Luồng 3 bước được giải thích rõ trong app.",
+      "Các nút xuất file có nhãn nêu mục đích sử dụng.",
+      "Có Hướng dẫn nhanh trong Cài đặt.",
+      "Không thay đổi logic xếp lịch; test/UI/E2E vẫn xanh.",
+    ],
+    tests: ["Login có domain/cam kết.", "Tab nhãn mới.", "Hướng dẫn nhanh.", "Nhãn xuất file.", "E2E luồng chính."],
+    code: [
+      "Cập nhật Login với mô tả tài khoản, bảo mật, hiện/ẩn mật khẩu.",
+      "Đổi nhãn tab và tiêu đề màn hình theo ngôn ngữ người dùng.",
+      "Thêm guide-box ở Planner, help-card ở Settings.",
+      "Đổi nhãn nút xuất file và header bảng/phiếu.",
+      "Cập nhật test UI/E2E và README.",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
-  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17",
+  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18",
 ];
