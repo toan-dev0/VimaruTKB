@@ -88,9 +88,9 @@ export default function App(): React.JSX.Element {
         setDataReady(true)
         if (result.warnings && result.warnings.length > 0) {
           setBootstrapNotice(
-            `Đã tải ${result.loaded ?? 0}/${result.total ?? 0} lớp của ${
+            `Đã tải ${result.loaded ?? 0}/${result.total ?? 0} môn có lớp của ${
               result.semester ?? 'học kỳ'
-            }. ${result.warnings.length} mục chưa tải được, sẽ thử lại khi cần.`
+            }. ${result.warnings.length} môn chưa có lớp trong đợt này hoặc chưa tải được.`
           )
         }
       })
