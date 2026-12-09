@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildingOfRoom,
   sectionVariants,
   solutionLayoutKey,
   solve,
@@ -222,6 +223,80 @@ describe('T-06 solver ràng buộc cứng', () => {
     })
     expect(next.solutions).toHaveLength(1)
     expect(solutionLayoutKey(next.solutions[0]!)).not.toBe(firstKey)
+  })
+
+  it('nhận diện tòa nhà từ tên phòng', () => {
+    expect(buildingOfRoom('312-A4')).toBe('A')
+    expect(buildingOfRoom('204A4')).toBe('A')
+    expect(buildingOfRoom('310-B5')).toBe('B')
+    expect(buildingOfRoom('304C2')).toBe('C')
+    expect(buildingOfRoom('DK4')).toBeNull()
+  })
+
+  it('không xếp hai môn khác tòa trong cùng buổi sáng', () => {
+    const result = solve({
+      courses: ['A', 'B'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '312-A4')])],
+        B: [section('N01', 'B', [blk(2, [2], '310-B5')])]
+      }
+    })
+    expect(result.solutions).toHaveLength(0)
+    expect(result.suggestions).toContain('Chọn lớp cùng tòa trong mỗi buổi')
+  })
+
+  it('cho phép cùng tòa trong một buổi và khác tòa ở buổi khác', () => {
+    const sameBuilding = solve({
+      courses: ['A', 'B'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '312-A4')])],
+        B: [section('N01', 'B', [blk(2, [2], '310-A4')])]
+      }
+    })
+    expect(sameBuilding.solutions.length).toBeGreaterThan(0)
+
+    const differentHalfDay = solve({
+      courses: ['A', 'B'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '312-A4')])],
+        B: [section('N01', 'B', [blk(2, [7], '310-B5')])]
+      }
+    })
+    expect(differentHalfDay.solutions.length).toBeGreaterThan(0)
+  })
+
+  it('thể chất được đi cùng tòa A/C nhưng không đi cùng B', () => {
+    const withA = solve({
+      courses: ['A', 'S'],
+      sportCourses: ['S'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '312-A4')])],
+        S: [section('N01', 'S', [blk(2, [2], 'DK4')])]
+      }
+    })
+    expect(withA.solutions.length).toBeGreaterThan(0)
+
+    const withB = solve({
+      courses: ['A', 'S'],
+      sportCourses: ['S'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '310-B5')])],
+        S: [section('N01', 'S', [blk(2, [2], 'DK4')])]
+      }
+    })
+    expect(withB.solutions).toHaveLength(0)
+  })
+
+  it('chỉ cho tối đa một buổi thể chất trong cùng buổi', () => {
+    const result = solve({
+      courses: ['S1', 'S2'],
+      sportCourses: ['S1', 'S2'],
+      sections: {
+        S1: [section('N01', 'S1', [blk(2, [1], 'DK4')])],
+        S2: [section('N01', 'S2', [blk(2, [2], 'BC2')])]
+      }
+    })
+    expect(result.solutions).toHaveLength(0)
   })
 
   it('loại lớp đã đầy', () => {

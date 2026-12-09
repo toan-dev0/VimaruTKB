@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { writeFile } from 'node:fs/promises'
 import { IpcChannels, type SolvePayload, type ReceiptPayload, type IcsPayload } from '@shared/ipc'
 import type { Block, CourseStatus, Section, SemesterCache } from '@shared/types'
-import { groupOf } from '@shared/courseGroups'
+import { groupOf, SPORTS_GROUP } from '@shared/courseGroups'
 import { solve } from '@services/solver'
 import { parseCurriculum } from './vimaru/curriculum'
 import { parseSections } from './vimaru/sections'
@@ -100,6 +100,9 @@ export function registerFixtureIpc(): void {
     const allCourses = cache.semesters.flatMap((semester) => semester.courses)
     const status: Record<string, CourseStatus> = {}
     const byCode = new Map(allCourses.map((course) => [course.code, course]))
+    const sportCourses = allCourses
+      .filter((course) => groupOf(course) === SPORTS_GROUP)
+      .map((course) => course.code)
     for (const course of allCourses) status[course.code] = course.status
     const groups = new Map<string, string[]>()
     for (const code of payload.courses) {
@@ -118,6 +121,7 @@ export function registerFixtureIpc(): void {
       sections: selectedSections,
       blocked: sanitizeBlocked(payload.blocked),
       status,
+      sportCourses: [...new Set(sportCourses)],
       exclude: payload.exclude ?? [],
       excludeLayoutKeys: payload.excludeLayoutKeys ?? [],
       distinctLayouts: payload.distinctLayouts === true,
@@ -190,9 +194,11 @@ export function registerFixtureIpc(): void {
     const allCourses = cache.semesters.flatMap((semester) => semester.courses)
     const status: Record<string, CourseStatus> = {}
     const names: Record<string, string> = {}
+    const sportCourses: string[] = []
     for (const course of allCourses) {
       status[course.code] = course.status
       names[course.code] = course.name
+      if (groupOf(course) === SPORTS_GROUP) sportCourses.push(course.code)
     }
     const users = payload.users.map((request) => ({
       id: request.accountId,

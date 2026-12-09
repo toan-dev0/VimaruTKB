@@ -10,6 +10,7 @@ export interface JointUserInput {
   blocked: Block[]
   status?: Record<string, CourseStatus>
   teacherPreferences?: TeacherPreferences
+  sportCourses?: string[]
 }
 
 export interface JointOptions {
@@ -122,6 +123,7 @@ function generateCandidates(
     blocked: user.blocked,
     status: user.status,
     teacherPreferences: user.teacherPreferences,
+    sportCourses: user.sportCourses,
     maxSolutions: options.solverMaxSolutions,
     timeLimitMs: options.solverTimeMs
   }

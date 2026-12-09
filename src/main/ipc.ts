@@ -52,7 +52,7 @@ import { sanitizeBlocked } from './store/blocked'
 import { sanitizeTeacherPreferences } from '@shared/teacherPrefs'
 import { checkForUpdates, getUpdateStatus, installUpdate } from './updater'
 import type { Block, CourseStatus } from '@shared/types'
-import { groupOf } from '@shared/courseGroups'
+import { groupOf, SPORTS_GROUP } from '@shared/courseGroups'
 import { solve } from '@services/solver'
 import { buildReceipt, sanitizeReceiptBlocks, type ReceiptAssignment } from './export/receipt'
 import { buildIcs } from './export/ics'
@@ -212,6 +212,9 @@ export function registerIpc(): void {
       const allCourses = cache.semesters.flatMap((semester) => semester.courses)
       const status: Record<string, CourseStatus> = {}
       const byCode = new Map(allCourses.map((course) => [course.code, course]))
+      const sportCourses = allCourses
+        .filter((course) => groupOf(course) === SPORTS_GROUP)
+        .map((course) => course.code)
       for (const course of allCourses) status[course.code] = course.status
 
       const groups = new Map<string, string[]>()
@@ -230,6 +233,7 @@ export function registerIpc(): void {
         sections,
         blocked,
         status,
+        sportCourses,
         exclude,
         excludeLayoutKeys,
         distinctLayouts: candidate.distinctLayouts === true,

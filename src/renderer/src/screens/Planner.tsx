@@ -235,6 +235,10 @@ export default function Planner({
           <li>Nhấn “Tạo thời khóa biểu”. Có thể bấm “Tạo phương án khác” nếu chưa hài lòng.</li>
         </ol>
       </div>
+      <p className="muted small">
+        Quy tắc tòa: trong mỗi buổi sáng/chiều, các môn không thể chất phải cùng một tòa A/B/C; lớp
+        thể chất được phép đi cùng tòa A hoặc C.
+      </p>
 
       <details className="teacher-panel">
         <summary>Chọn giảng viên (không bắt buộc)</summary>

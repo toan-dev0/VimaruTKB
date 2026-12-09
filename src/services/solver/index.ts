@@ -31,6 +31,10 @@ export interface SolveInput {
   fixed?: Record<string, string>
   /** Giảng viên mong muốn / không mong muốn theo môn. */
   teacherPreferences?: TeacherPreferences
+  /** Mã các môn thể chất (được phép đi cùng tòa A/C trong cùng buổi). */
+  sportCourses?: string[]
+  /** Bật/tắt ràng buộc cùng tòa trong mỗi buổi sáng/chiều. */
+  buildingRule?: boolean
   maxSolutions?: number
   timeLimitMs?: number
 }
@@ -61,6 +65,53 @@ export const DEFAULT_MAX_SOLUTIONS = 60
 export const DEFAULT_TIME_LIMIT_MS = 900
 
 /** Sinh các biến thể của một lớp: Lý thuyết + đúng một cohort TH (nếu có). */
+export type Building = 'A' | 'B' | 'C'
+
+/** Tòa nhà từ tên phòng thật: 312-A4 → A, 204A4 → A, 310-B5 → B, 304C2 → C. */
+export function buildingOfRoom(room?: string): Building | null {
+  const match = room?.trim().match(/([ABC])\d+$/i)
+  const letter = match?.[1]?.toUpperCase()
+  return letter === 'A' || letter === 'B' || letter === 'C' ? letter : null
+}
+
+function halfDayOf(period: number): 'morning' | 'afternoon' {
+  return period <= 5 ? 'morning' : 'afternoon'
+}
+
+/**
+ * QĐ mới: trong một buổi sáng/chiều, các môn không thể chất phải cùng một tòa A/B/C.
+ * Ngoại lệ: tối đa một buổi thể chất được đi cùng tòa A hoặc C (không đi cùng B).
+ */
+function violatesBuildingRule(
+  assignments: PlacedSection[],
+  sportCourses: Set<string>
+): boolean {
+  const slots = new Map<string, { buildings: Set<Building>; sports: number }>()
+  for (const assignment of assignments) {
+    const sport = sportCourses.has(assignment.courseCode)
+    for (const block of assignment.blocks) {
+      const parts = new Set(block.periods.map(halfDayOf))
+      const building = buildingOfRoom(block.room)
+      for (const part of parts) {
+        const key = `${block.day}:${part}`
+        const state = slots.get(key) ?? { buildings: new Set<Building>(), sports: 0 }
+        slots.set(key, state)
+        if (sport) {
+          if (state.sports >= 1) return true
+          if (state.buildings.has('B')) return true
+          state.sports += 1
+          continue
+        }
+        if (!building) continue
+        if (state.buildings.size > 0 && !state.buildings.has(building)) return true
+        if (state.sports > 0 && building === 'B') return true
+        state.buildings.add(building)
+      }
+    }
+  }
+  return false
+}
+
 /** Bố cục thời gian: chỉ các ô thứ/tiết, bỏ qua mã lớp/giảng viên/phòng. */
 export function layoutKeyOf(assignments: PlacedSection[]): string {
   const cells = new Set<string>()
@@ -208,6 +259,8 @@ export function solve(input: SolveInput): SolveResult {
   const blocked = input.blocked ?? []
   const exclude = new Set(input.exclude ?? [])
   const excludeLayouts = new Set(input.excludeLayoutKeys ?? [])
+  const sportCourses = new Set(input.sportCourses ?? [])
+  const enforceBuildingRule = input.buildingRule !== false
   const maxSolutions = input.maxSolutions ?? DEFAULT_MAX_SOLUTIONS
   const timeLimitMs = input.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS
   const startedAt = Date.now()
@@ -263,6 +316,7 @@ export function solve(input: SolveInput): SolveResult {
           'Bỏ bớt thời gian bận',
           'Làm mới dữ liệu lớp',
           ...(avoiding ? ['Bỏ giảng viên không mong muốn'] : []),
+          'Chọn lớp cùng tòa trong mỗi buổi',
           'Bỏ chọn môn này'
         ]
       }
@@ -327,6 +381,7 @@ export function solve(input: SolveInput): SolveResult {
           section: candidate.section,
           blocks: candidate.variant.blocks
         }))
+      if (enforceBuildingRule && violatesBuildingRule(assignments, sportCourses)) return
       const signature = signatureOf(assignments)
       const layoutKey = layoutKeyOf(assignments)
       if (exclude.has(signature) || excludeLayouts.has(layoutKey)) return
@@ -379,8 +434,13 @@ export function solve(input: SolveInput): SolveResult {
       solutions: [],
       exhausted: true,
       reason:
-        'Không tìm được thời khóa biểu hợp lệ (các lớp bị trùng lịch hoặc trùng thời gian bận).',
-      suggestions: ['Bỏ bớt thời gian bận', 'Bỏ chọn một môn', 'Chọn môn khác']
+        'Không tìm được thời khóa biểu hợp lệ (trùng lịch, trùng thời gian bận hoặc khác tòa trong cùng buổi).',
+      suggestions: [
+        'Bỏ bớt thời gian bận',
+        'Chọn lớp cùng tòa trong mỗi buổi',
+        'Bỏ chọn một môn',
+        'Chọn môn khác'
+      ]
     }
   }
 

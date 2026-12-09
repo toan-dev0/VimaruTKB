@@ -17,6 +17,7 @@ import { SectionsService } from '../vimaru/sectionsService'
 import { ProfileStore, readStudentProfile } from './profile'
 import { solveJoint, type JointUserInput } from '@services/joint'
 import { sanitizeTeacherPreferences } from '@shared/teacherPrefs'
+import { groupOf, SPORTS_GROUP } from '@shared/courseGroups'
 import type {
   AccountInfo,
   AccountsListResult,
@@ -520,10 +521,12 @@ export class AccountManager {
         }
 
         const status: Record<string, CourseStatus> = {}
+        const sportCourses: string[] = []
         for (const semester of entry.semesters) {
           for (const course of semester.courses) {
             status[course.code] = course.status
             courseNames[course.code] = course.name
+            if (groupOf(course) === SPORTS_GROUP) sportCourses.push(course.code)
           }
         }
 
@@ -542,6 +545,7 @@ export class AccountManager {
           sections,
           blocked: sanitizeBlocked(request.blocked),
           status,
+          sportCourses: [...new Set(sportCourses)],
           teacherPreferences: sanitizeTeacherPreferences(
             request.teacherPreferences,
             new Set(courses)
