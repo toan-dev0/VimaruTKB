@@ -59,3 +59,4 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, phần cố ý để lại cho task khác:
 
 - Solo: bỏ qua PR/GitHub. Đã đăng nhập thật vào dktt.vimaru.edu.vn và kiểm chứng: regId dạng hex, chương trình 67 môn/8 học kỳ, modal lớp N04+TH1 parse đúng lịch/GV/sĩ số. Parser nhận diện cột theo tiêu đề thật ('#', 'Học phần', 'TCHT', 'Trạng thái', 'Thời gian & Địa điểm', 'Giảng viên', 'Đã ĐK') và tên lớp dạng 'Môn (N04)'. Fixture trong repo là dữ liệu mẫu đã làm sạch, không chứa dữ liệu thật. Squash merge cục bộ.
+- (fix UX) Modal thật có dòng tiếp nối chỉ chứa lịch của buổi 2 (môn thể thao); parser nối các dòng này vào lớp trước và đọc modal tới khi ổn định để không mất buổi. Regex lịch không nuốt buổi kế tiếp; cache schema nâng lên v3 để bỏ section cũ thiếu buổi. Đã kiểm chứng thật môn điền kinh 27102: Thứ 3 tiết 9,10 (DK4) và Thứ 5 tiết 9,10 (DK4).

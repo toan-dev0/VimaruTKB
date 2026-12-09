@@ -25,11 +25,19 @@ const solution: Solution = {
 }
 
 describe('UC-09 hiển thị kết quả', () => {
-  it('render TKB tuần và bảng lớp khớp nghiệm', () => {
-    render(<ResultView solution={solution} />)
+  it('render TKB bằng tên môn và bảng chi tiết khớp nghiệm', () => {
+    render(
+      <ResultView solution={solution} courseNames={{ '17209': 'Lý thuyết đồ thị' }} />
+    )
     expect(screen.getByText('Thời khóa biểu tuần')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Thứ 3 tiết 6' })).toHaveTextContent('17209')
-    expect(screen.getByRole('button', { name: 'Thứ 3 tiết 7' })).toHaveTextContent('N04.TH1')
+    expect(screen.getByRole('button', { name: 'Thứ 3 tiết 6' })).toHaveTextContent(
+      'Lý thuyết đồ thị'
+    )
+    expect(screen.getByRole('button', { name: 'Thứ 3 tiết 7' })).toHaveTextContent(
+      'Lý thuyết đồ thị'
+    )
+    expect(screen.getByRole('cell', { name: 'N04.TH1' })).toBeInTheDocument()
+    expect(document.querySelector('table.result-table')?.textContent).toContain('Lý thuyết đồ thị')
     expect(screen.getByText('312-A4')).toBeInTheDocument()
     expect(screen.getByText('Nguyễn Vương Thịnh')).toBeInTheDocument()
   })

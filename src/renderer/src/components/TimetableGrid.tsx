@@ -6,6 +6,7 @@ import type { PlacedSection } from '@services/solver'
 export interface TimetableGridProps {
   blocked: Block[]
   placements?: PlacedSection[]
+  courseNames?: Record<string, string>
   readOnly?: boolean
   onToggle?: (day: number, period: number) => void
 }
@@ -17,17 +18,19 @@ function cellKey(day: number, period: number): string {
 export default function TimetableGrid({
   blocked,
   placements = [],
+  courseNames = {},
   readOnly = false,
   onToggle
 }: TimetableGridProps): React.JSX.Element {
   const blockedSet = new Set(blocked.flatMap((b) => b.periods.map((p) => cellKey(b.day, p))))
-  const placed = new Map<string, string>()
+  const placed = new Map<string, { label: string; title: string }>()
   for (const assignment of placements) {
-    const label = `${assignment.courseCode} · ${assignment.sectionId}${
+    const label = courseNames[assignment.courseCode] ?? assignment.courseCode
+    const title = `${label} · ${assignment.sectionId}${
       assignment.cohort ? `.${assignment.cohort}` : ''
     }`
     for (const block of assignment.blocks) {
-      for (const period of block.periods) placed.set(cellKey(block.day, period), label)
+      for (const period of block.periods) placed.set(cellKey(block.day, period), { label, title })
     }
   }
 
@@ -57,7 +60,8 @@ export default function TimetableGrid({
                 {DAYS.map((day) => {
                   const key = cellKey(day, period)
                   const isBlocked = blockedSet.has(key)
-                  const label = placed.get(key)
+                  const placedCell = placed.get(key)
+                  const label = placedCell?.label
                   const classes = ['cell']
                   if (isBlocked) classes.push('blocked')
                   if (label) classes.push('placed')
@@ -68,6 +72,7 @@ export default function TimetableGrid({
                         className={classes.join(' ')}
                         aria-label={`Thứ ${day} tiết ${period}`}
                         aria-pressed={isBlocked}
+                        title={placedCell?.title}
                         disabled={readOnly}
                         onClick={() => onToggle?.(day, period)}
                       >

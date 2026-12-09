@@ -57,3 +57,4 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, phần cố ý để lại cho task khác:
 
 - Solo: bỏ qua PR/GitHub. .ics dùng bảng giờ tiết mặc định, lặp 16 tuần, floating local time, escape RFC 5545; ảnh PNG chụp đúng vùng lưới qua webContents.capturePage; validate vùng chụp và dữ liệu IPC. Squash merge cục bộ.
+- (fix UX) Ảnh PNG xuất ra gồm **thời khóa biểu ở trên** và **bảng chi tiết ở dưới** (mã, tên môn, mã lớp, lịch, phòng, GV); nút hành động không nằm trong vùng ảnh.

@@ -43,9 +43,20 @@ describe('UC-05 lưới thời khóa biểu', () => {
     expect(onToggle).toHaveBeenCalledWith(4, 7)
   })
 
-  it('hiển thị lớp đã xếp trên lưới', () => {
-    render(<TimetableGrid blocked={[]} placements={[placement]} />)
-    expect(screen.getByRole('button', { name: 'Thứ 2 tiết 1' })).toHaveTextContent('17209')
-    expect(screen.getByRole('button', { name: 'Thứ 2 tiết 2' })).toHaveTextContent('N04')
+  it('chỉ hiển thị tên học phần trên lưới', () => {
+    render(
+      <TimetableGrid
+        blocked={[]}
+        placements={[placement]}
+        courseNames={{ '17209': 'Lý thuyết đồ thị' }}
+      />
+    )
+    const cell = screen.getByRole('button', { name: 'Thứ 2 tiết 1' })
+    expect(cell).toHaveTextContent('Lý thuyết đồ thị')
+    expect(cell).not.toHaveTextContent('17209')
+    expect(cell).toHaveAttribute('title', 'Lý thuyết đồ thị · N04')
+    expect(screen.getByRole('button', { name: 'Thứ 2 tiết 2' })).toHaveTextContent(
+      'Lý thuyết đồ thị'
+    )
   })
 })

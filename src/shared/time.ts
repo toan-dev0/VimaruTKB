@@ -6,7 +6,7 @@ export const DAYS = [2, 3, 4, 5, 6, 7] as const
 export const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
 
 const SCHEDULE_PATTERN =
-  /Thứ\s*(\d)\s*[-–—:]\s*Tiết\s*([0-9,\s\-–]+?)\s*[-–—]\s*Phòng\s*([^|<]+)/gi
+  /Thứ\s*(\d)\s*[-–—:]\s*Tiết\s*([0-9,\s\-–]+?)\s*[-–—]\s*Phòng\s*([^|<]+?)(?=\s*Thứ\s*\d|\s*\||\s*$)/gi
 
 export function parsePeriodList(raw: string): number[] {
   const periods = new Set<number>()
@@ -26,8 +26,12 @@ export function parsePeriodList(raw: string): number[] {
 
 /** Parse mọi dòng lịch trong một chuỗi (hỗ trợ 2 buổi/tuần). */
 export function parseLichAll(text: string): Block[] {
+  // Tách các dòng lịch trước khi regex: HTML dùng <br>/</div>, dữ liệu đã strip dùng ' | '.
+  const normalized = text
+    .replace(/<br\s*\/?>/gi, ' | ')
+    .replace(/<\/(?:div|p|li|tr|td|span)>/gi, ' | ')
   const blocks: Block[] = []
-  for (const match of text.matchAll(SCHEDULE_PATTERN)) {
+  for (const match of normalized.matchAll(SCHEDULE_PATTERN)) {
     const day = Number(match[1])
     const periods = parsePeriodList(match[2] ?? '')
     const room = (match[3] ?? '').trim()

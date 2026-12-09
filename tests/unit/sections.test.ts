@@ -27,12 +27,23 @@ describe('UC-03 parse lịch', () => {
     expect(blocks[0]).toEqual({ day: 2, periods: [1, 2, 3], room: '101-A1' })
   })
 
-  it('parse đủ hai buổi/tuần của môn thể thao', () => {
+  it('parse đủ hai buổi/tuần của môn thể thao (dòng tiếp nối)', () => {
     const sections = parseSections(SPORT_HTML, '27101')
     expect(sections).toHaveLength(1)
-    const blocks = sections[0]?.blocks ?? []
+    const section = sections[0]
+    const blocks = section?.blocks ?? []
     expect(blocks).toHaveLength(2)
     expect(blocks.map((b) => b.day)).toEqual([3, 5])
+    expect(section?.teacher).toBe('Lê Văn C')
+    expect(section?.components[0]?.blocks).toHaveLength(2)
+  })
+
+  it('không nuốt buổi thứ hai khi hai lịch nằm cùng chuỗi', () => {
+    const blocks = parseSchedules(
+      'Thứ 3 - Tiết 1, 2 - Phòng Sân 1 Thứ 5 - Tiết 1, 2 - Phòng Sân 2'
+    )
+    expect(blocks).toHaveLength(2)
+    expect(blocks.map((b) => b.room)).toEqual(['Sân 1', 'Sân 2'])
   })
 })
 

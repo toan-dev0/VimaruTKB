@@ -1,15 +1,28 @@
 import { useState } from 'react'
 import { overlaps, overlapsAny } from '@shared/time'
 import type { Block } from '@shared/types'
-import type { ReceiptAssignmentPayload } from '@shared/ipc'
 import type { Solution } from '@services/solver'
 import TimetableGrid from './TimetableGrid'
+
+export interface ResultDetailsProps {
+  solution: Solution
+  blocked?: Block[]
+  showGrid?: boolean
+  courseNames?: Record<string, string>
+  title?: string
+}
+
+export interface ResultActionsProps {
+  solution: Solution
+  allowRegistration?: boolean
+}
 
 export interface ResultViewProps {
   solution: Solution | null
   blocked?: Block[]
   showGrid?: boolean
   allowRegistration?: boolean
+  courseNames?: Record<string, string>
 }
 
 function formatBlocks(blocks: Block[]): string {
@@ -32,24 +45,71 @@ function countViolations(solution: Solution, blocked: Block[]): number {
   return violations
 }
 
-export default function ResultView({
+export function ResultDetails({
   solution,
   blocked = [],
   showGrid = true,
+  courseNames = {},
+  title = 'Thời khóa biểu tuần'
+}: ResultDetailsProps): React.JSX.Element {
+  const violations = countViolations(solution, blocked)
+  return (
+    <div className="result-details">
+      <h3>{title}</h3>
+      {violations > 0 && (
+        <p className="notice error" role="alert">
+          Phương án vi phạm ô bận/trùng lịch ({violations} ô). Hãy tạo phương án khác.
+        </p>
+      )}
+      {showGrid && (
+        <TimetableGrid
+          blocked={blocked}
+          placements={solution.assignments}
+          courseNames={courseNames}
+          readOnly
+        />
+      )}
+      <table className="data-table result-table">
+        <thead>
+          <tr>
+            <th>Mã môn</th>
+            <th>Tên môn</th>
+            <th>Mã lớp</th>
+            <th>Lịch</th>
+            <th>Phòng</th>
+            <th>Giảng viên</th>
+          </tr>
+        </thead>
+        <tbody>
+          {solution.assignments.map((assignment) => (
+            <tr key={`${assignment.courseCode}-${assignment.sectionId}-${assignment.cohort ?? ''}`}>
+              <td>{assignment.courseCode}</td>
+              <td>{courseNames[assignment.courseCode] ?? ''}</td>
+              <td>
+                {assignment.sectionId}
+                {assignment.cohort ? `.${assignment.cohort}` : ''}
+              </td>
+              <td>{formatBlocks(assignment.blocks)}</td>
+              <td>
+                {[...new Set(assignment.blocks.map((block) => block.room).filter(Boolean))].join(
+                  ', '
+                )}
+              </td>
+              <td>{assignment.section.teacher ?? ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function ResultActions({
+  solution,
   allowRegistration = false
-}: ResultViewProps): React.JSX.Element {
+}: ResultActionsProps): React.JSX.Element {
   const [actionMessage, setActionMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState(false)
-
-  if (!solution) {
-    return (
-      <div className="empty-state">
-        <p className="muted">Chưa có phương án thời khóa biểu. Bấm “Tạo thời khóa biểu”.</p>
-      </div>
-    )
-  }
-
-  const violations = countViolations(solution, blocked)
 
   async function openRegistration(): Promise<void> {
     try {
@@ -62,19 +122,7 @@ export default function ResultView({
     }
   }
 
-  function assignmentPayload(): ReceiptAssignmentPayload[] {
-    if (!solution) return []
-    return solution.assignments.map((assignment) => ({
-      courseCode: assignment.courseCode,
-      sectionId: assignment.sectionId,
-      cohort: assignment.cohort,
-      blocks: assignment.blocks,
-      teacher: assignment.section.teacher
-    }))
-  }
-
   async function exportReceipt(format: 'csv' | 'text'): Promise<void> {
-    if (!solution) return
     try {
       const result = await window.api.exportReceipt({ format, assignments: assignmentPayload() })
       setActionError(!result.ok)
@@ -100,45 +148,24 @@ export default function ResultView({
     }
   }
 
-  return (
-    <div className="result-view">
-      <h3>Thời khóa biểu tuần</h3>
-      {violations > 0 && (
-        <p className="notice error" role="alert">
-          Phương án vi phạm ô bận/trùng lịch ({violations} ô). Hãy tạo phương án khác.
-        </p>
-      )}
-      {showGrid && <TimetableGrid blocked={blocked} placements={solution.assignments} readOnly />}
-      <table className="data-table result-table">
-        <thead>
-          <tr>
-            <th>Môn</th>
-            <th>Mã lớp</th>
-            <th>Lịch</th>
-            <th>Phòng</th>
-            <th>Giảng viên</th>
-          </tr>
-        </thead>
-        <tbody>
-          {solution.assignments.map((assignment) => (
-            <tr key={`${assignment.courseCode}-${assignment.sectionId}-${assignment.cohort ?? ''}`}>
-              <td>{assignment.courseCode}</td>
-              <td>
-                {assignment.sectionId}
-                {assignment.cohort ? `.${assignment.cohort}` : ''}
-              </td>
-              <td>{formatBlocks(assignment.blocks)}</td>
-              <td>
-                {[...new Set(assignment.blocks.map((block) => block.room).filter(Boolean))].join(
-                  ', '
-                )}
-              </td>
-              <td>{assignment.section.teacher ?? ''}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+  function assignmentPayload(): Array<{
+    courseCode: string
+    sectionId: string
+    cohort?: string
+    blocks: Block[]
+    teacher?: string
+  }> {
+    return solution.assignments.map((assignment) => ({
+      courseCode: assignment.courseCode,
+      sectionId: assignment.sectionId,
+      cohort: assignment.cohort,
+      blocks: assignment.blocks,
+      teacher: assignment.section.teacher
+    }))
+  }
 
+  return (
+    <div className="result-actions">
       <div className="toolbar">
         <button type="button" onClick={() => void exportReceipt('csv')}>
           Xuất phiếu CSV
@@ -155,12 +182,39 @@ export default function ResultView({
           </button>
         )}
       </div>
-
       {actionMessage && (
         <p className={actionError ? 'notice error' : 'notice success'} role="status">
           {actionMessage}
         </p>
       )}
+    </div>
+  )
+}
+
+export default function ResultView({
+  solution,
+  blocked = [],
+  showGrid = true,
+  allowRegistration = false,
+  courseNames = {}
+}: ResultViewProps): React.JSX.Element {
+  if (!solution) {
+    return (
+      <div className="empty-state">
+        <p className="muted">Chưa có phương án thời khóa biểu. Bấm “Tạo thời khóa biểu”.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="result-view">
+      <ResultDetails
+        solution={solution}
+        blocked={blocked}
+        showGrid={showGrid}
+        courseNames={courseNames}
+      />
+      <ResultActions solution={solution} allowRegistration={allowRegistration} />
     </div>
   )
 }

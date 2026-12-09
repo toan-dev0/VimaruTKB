@@ -76,6 +76,8 @@ describe('UC-07 tạo thời khóa biểu', () => {
     expect(await screen.findByText('312-A4')).toBeInTheDocument()
     expect(screen.getByText('Nguyễn Vương Thịnh')).toBeInTheDocument()
     expect(screen.getByText('N04.TH1')).toBeInTheDocument()
+    expect(document.querySelector('.capture-area table.result-table')).not.toBeNull()
+    expect(document.querySelector('.capture-area .result-actions')).toBeNull()
   })
 
   it('vô nghiệm có thông báo và gợi ý nới ràng buộc', async () => {

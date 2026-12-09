@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
-import ResultView from '../components/ResultView'
+import { ResultActions, ResultDetails } from '../components/ResultView'
 import type { Block } from '@shared/types'
 import type { SolveResult, Solution } from '@services/solver'
 
@@ -15,6 +15,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [regId, setRegId] = useState<string | null>(null)
+  const [courseNames, setCourseNames] = useState<Record<string, string>>({})
   const [imageNotice, setImageNotice] = useState<string | null>(null)
   const gridRef = useRef<HTMLDivElement | null>(null)
 
@@ -29,7 +30,13 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
     window.api
       ?.getSemester()
       .then((view) => {
-        if (alive) setRegId(view.cache?.regId ?? null)
+        if (!alive) return
+        setRegId(view.cache?.regId ?? null)
+        const names: Record<string, string> = {}
+        for (const semester of view.cache?.semesters ?? []) {
+          for (const course of semester.courses) names[course.code] = course.name
+        }
+        setCourseNames(names)
       })
       .catch(() => undefined)
     return () => {
@@ -163,22 +170,28 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
         </p>
       )}
 
-      <div ref={gridRef}>
+      <div ref={gridRef} className="capture-area">
+        <h3>Thời khóa biểu tuần</h3>
         <TimetableGrid
           blocked={blocked}
           placements={solution?.assignments ?? []}
+          courseNames={courseNames}
           onToggle={toggle}
         />
+        {solution && (
+          <ResultDetails
+            solution={solution}
+            blocked={blocked}
+            showGrid={false}
+            courseNames={courseNames}
+            title="Chi tiết lớp"
+          />
+        )}
       </div>
 
-      {solution ? (
-        <ResultView
-          solution={solution}
-          blocked={blocked}
-          showGrid={false}
-          allowRegistration={Boolean(regId)}
-        />
-      ) : null}
+      {solution && (
+        <ResultActions solution={solution} allowRegistration={Boolean(regId)} />
+      )}
     </section>
   )
 }

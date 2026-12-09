@@ -267,6 +267,10 @@ export default function GroupPlanner(): React.JSX.Element {
           const sport = courses.find(
             (course) => groupOf(course) === SPORTS_GROUP && chosen.has(course.code)
           )
+          const names: Record<string, string> = {}
+          for (const semesterItem of account.semesters) {
+            for (const course of semesterItem.courses) names[course.code] = course.name
+          }
           return (
             <details key={account.id} className="account-card" open={account.current || undefined}>
               <summary>
@@ -334,6 +338,7 @@ export default function GroupPlanner(): React.JSX.Element {
               <p className="muted small">Ô không muốn học của {account.name}</p>
               <TimetableGrid
                 blocked={blocked[account.id] ?? []}
+                courseNames={names}
                 onToggle={(day, period) => toggleBlocked(account, day, period)}
               />
             </details>
@@ -379,12 +384,23 @@ export default function GroupPlanner(): React.JSX.Element {
             </ul>
           )}
 
-          {plan.users.map((userPlan) => (
-            <details key={userPlan.id} className="account-card">
-              <summary>Thời khóa biểu của {userPlan.name}</summary>
-              <ResultView solution={userPlan.solution} blocked={blocked[userPlan.id] ?? []} />
-            </details>
-          ))}
+          {plan.users.map((userPlan) => {
+            const account = accounts.find((item) => item.id === userPlan.id)
+            const names: Record<string, string> = {}
+            for (const semesterItem of account?.semesters ?? []) {
+              for (const course of semesterItem.courses) names[course.code] = course.name
+            }
+            return (
+              <details key={userPlan.id} className="account-card">
+                <summary>Thời khóa biểu của {userPlan.name}</summary>
+                <ResultView
+                  solution={userPlan.solution}
+                  blocked={blocked[userPlan.id] ?? []}
+                  courseNames={names}
+                />
+              </details>
+            )
+          })}
         </section>
       )}
     </section>

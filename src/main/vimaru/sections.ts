@@ -160,12 +160,27 @@ export function parseSections(html: string, courseCode = ''): Section[] {
   const rows = extractRows(html)
   const columns = detectColumns(rows)
   const groups = new Map<string, RawRow[]>()
+  let current: RawRow | null = null
   for (const cells of rows) {
     const raw = toRawRow(cells, columns)
-    if (!raw) continue
-    const list = groups.get(raw.base) ?? []
-    list.push(raw)
-    groups.set(raw.base, list)
+    if (raw) {
+      const list = groups.get(raw.base) ?? []
+      list.push(raw)
+      groups.set(raw.base, list)
+      current = raw
+      continue
+    }
+    // Dòng tiếp nối (đặc biệt môn thể thao): chỉ có ô lịch của buổi thứ 2/3.
+    if (!current) continue
+    const scheduleText =
+      columns && cells[columns.schedule] !== undefined
+        ? (cells[columns.schedule] ?? '')
+        : (cells.find((cell) => /Thứ\s*\d/i.test(cell)) ?? (cells.length === 1 ? (cells[0] ?? '') : ''))
+    const extra = parseSchedules(scheduleText)
+    if (extra.length > 0) {
+      current.blocks = dedupeBlocks([...current.blocks, ...extra])
+      current.full = current.full || /đầy|hết chỗ/i.test(cells.join(' '))
+    }
   }
 
   const sections: Section[] = []
@@ -241,23 +256,65 @@ export async function openCourseModal(
   }
 }
 
+function sectionsFingerprint(sections: Section[]): string {
+  return sections
+    .map(
+      (section) =>
+        `${section.id}:` +
+        section.components
+          .map(
+            (component) =>
+              `${component.name}[` +
+              component.blocks
+                .map((block) => `${block.day}/${block.periods.join(',')}/${block.room ?? ''}`)
+                .join('+') +
+              ']'
+          )
+          .join('|')
+    )
+    .join('||')
+}
+
+/**
+ * Blazor có thể render từng dòng (nhất là dòng buổi 2 của môn thể thao) sau modal.
+ * Đọc lặp tới khi cấu trúc ổn định để không bỏ sót buổi học.
+ */
+async function readStableModalSections(
+  session: SectionsReadSession,
+  courseCode: string
+): Promise<Section[]> {
+  const startedAt = Date.now()
+  let lastFingerprint = ''
+  let stableCount = 0
+  let best: Section[] = []
+
+  for (let attempt = 0; attempt < 16; attempt += 1) {
+    const modalHtml = await session.eval<string>(MODAL_HTML_SCRIPT)
+    if (!modalHtml) {
+      throw new AutomationError('structure', 'Không đọc được nội dung danh sách lớp.')
+    }
+    const sections = parseSections(modalHtml, courseCode)
+    if (sections.length > 0) best = sections
+    const fingerprint = sectionsFingerprint(sections)
+    if (fingerprint === lastFingerprint) {
+      stableCount += 1
+    } else {
+      stableCount = 0
+      lastFingerprint = fingerprint
+    }
+    if (Date.now() - startedAt > 700 && stableCount >= 2) return sections
+    await sleep(180)
+  }
+  return best
+}
+
 /** Mở modal (chỉ xem), parse các dòng lớp trong modal rồi trả Section đã gộp bundle. */
 export async function loadSections(
   session: SectionsReadSession,
   courseCode: string
 ): Promise<Section[]> {
   await openCourseModal(session, courseCode)
-  let sections: Section[] = []
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const modalHtml = await session.eval<string>(MODAL_HTML_SCRIPT)
-    if (!modalHtml) {
-      throw new AutomationError('structure', 'Không đọc được nội dung danh sách lớp.')
-    }
-    sections = parseSections(modalHtml, courseCode)
-    if (sections.length > 0) return sections
-    await new Promise((resolve) => setTimeout(resolve, 350))
-  }
-  return sections
+  return readStableModalSections(session, courseCode)
 }
 
 export const CLOSE_MODAL_SCRIPT = `(function(){const b=document.querySelector('.blazored-modal-close, .modal.show .close, [data-dismiss="modal"]');if(b){b.click();return true}return false})()`

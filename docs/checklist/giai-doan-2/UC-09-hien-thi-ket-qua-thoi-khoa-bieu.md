@@ -57,3 +57,4 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, phần cố ý để lại cho task khác:
 
 - Solo: bỏ qua PR/GitHub. ResultView hiển thị TKB tuần + bảng môn/mã lớp/lịch/phòng/GV; kiểm tra vi phạm ô bận và trùng lịch nội bộ. Squash merge cục bộ.
+- (fix UX) Lưới chỉ hiển thị **tên học phần** (tooltip kèm mã lớp); bảng chi tiết dưới lưới gồm Mã môn, Tên môn, Mã lớp, Lịch, Phòng, Giảng viên.
