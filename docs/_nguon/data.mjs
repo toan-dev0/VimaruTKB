@@ -858,13 +858,14 @@ export const tasks = [
     artifact: "Tòa cụ thể A1/A6/B1/B2/C1/C2; đổi tòa phải có tiết nghỉ; thể chất tối đa 1 buổi, A/C",
     data: "buildingOfRoom trả mã tòa cụ thể; sportCourses theo nhóm môn",
     deps: ["UC-07", "UC-19"], usedBy: "—",
-    desc: "Trong mỗi buổi sáng/chiều, hai lớp liền kề phải cùng tòa; được đổi sang tòa khác nếu có ít nhất một tiết nghỉ. Tòa dùng mã cụ thể A1, A6, B1, B2, C1, C2…; thể chất có ngoại lệ A/C.",
+    desc: "Trong mỗi buổi sáng/chiều, hai lớp liền kề phải cùng tòa; được đổi sang tòa khác nếu có ít nhất một tiết nghỉ. Tòa dùng mã cụ thể A1, A6, B1, B2, C1, C2…; thể chất tối đa một buổi, không liền kề B, ưu tiên tiết nghỉ khi gần A/C.",
     pre: ["Solver/Planner đã có.", "Có tên phòng thật."],
     main: [
       "Trích mã tòa cụ thể từ phòng (A4, A3, B5, C2, ...).",
       "Hai lớp liền kề trong cùng buổi phải cùng tòa.",
       "Đổi tòa chỉ hợp lệ khi có ít nhất một tiết nghỉ giữa hai lớp.",
-      "Môn thể chất tối đa một buổi, được đi cùng tòa A/C, không đi cùng B.",
+      "Thể chất tối đa một buổi; không liền kề tòa B, nhưng có tiết nghỉ thì được.",
+      "Thể chất liền kề tòa A/C hợp lệ nhưng được ưu tiên phương án có tiết nghỉ.",
       "Solver cá nhân và xếp lịch nhóm đều áp dụng; UI ghi rõ quy tắc.",
     ],
     alt: [
@@ -875,12 +876,13 @@ export const tasks = [
     accept: [
       "Không có hai lớp liền kề khác tòa trong cùng buổi.",
       "Đổi tòa có tiết nghỉ hợp lệ; đổi tòa liền kề bị loại.",
-      "Thể chất + A/C hợp lệ; thể chất + B bị loại.",
+      "Thể chất + A/C hợp lệ; thể chất + B chỉ hợp lệ khi có tiết nghỉ.",
+      "Thể chất gần A/C ưu tiên có tiết nghỉ.",
       "Lịch 7 môn thật vẫn tạo được.",
       "Joint solver tôn trọng quy tắc.",
       "Có test unit/UI và ghi chú tài liệu.",
     ],
-    tests: ["Mã tòa cụ thể.", "Liền kề khác tòa bị loại.", "Đổi tòa có tiết nghỉ hợp lệ.", "Ngoại lệ thể chất.", "Real 7 môn."],
+    tests: ["Mã tòa cụ thể.", "Liền kề khác tòa bị loại.", "Đổi tòa có tiết nghỉ hợp lệ.", "Thể chất với B cần tiết nghỉ.", "Thể chất A/C ưu tiên tiết nghỉ.", "Real 7 môn."],
     code: [
       "buildingOfRoom + halfDayOf; kiểm tra cuối nghiệm.",
       "sportCourses từ groupOf, truyền vào solve/joint.",

@@ -37,7 +37,8 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Mã tòa cụ thể.
 - [x] Liền kề khác tòa bị loại.
 - [x] Đổi tòa có tiết nghỉ hợp lệ.
-- [x] Ngoại lệ thể chất.
+- [x] Thể chất với B cần tiết nghỉ.
+- [x] Thể chất A/C ưu tiên tiết nghỉ.
 - [x] Real 7 môn.
 
 - [x] Không thực hiện thao tác ghi lên tài khoản (không click Đăng ký/Đổi lịch/Hủy); không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.
@@ -63,4 +64,4 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, phần cố ý để lại cho task khác:
 
 -
-- Solo: bỏ qua PR/GitHub review. Chuyển sang mã tòa cụ thể A1/A6/B1/B2/C1/C2; chỉ đổi tòa khi có ít nhất một tiết nghỉ giữa hai lớp liền kề. Thể chất tối đa một buổi, A/C. Kiểm chứng thật 7 môn vẫn tạo được lịch hợp lệ; 27 test solver. Phát hành v0.5.1.
+- Solo: bỏ qua PR/GitHub review. Mã tòa cụ thể; đổi tòa cần ≥1 tiết nghỉ; thể chất tối đa 1 buổi, không liền kề B (có tiết nghỉ thì được), ưu tiên tiết nghỉ khi gần A/C. Real 7 môn hợp lệ; 29 test solver. Phát hành v0.5.2.
