@@ -37,6 +37,11 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 5. Nhấn **Mở trang đăng ký Vimaru** để tự đăng ký trên web. Ứng dụng chỉ gợi ý lịch, không tự đăng ký.
 6. Muốn xếp lịch cho nhiều người, dùng tab **Xếp lịch nhóm**.
 
+## Hiệu năng & bộ nhớ
+- Cache section ghi theo lô; tải section xếp hàng theo tài khoản.
+- Cửa sổ ẩn tài khoản phụ đóng sau mỗi lần đọc.
+- Gallery giới hạn 48 khung giờ; auto-update kiểm tra trễ.
+
 ## 2. Công nghệ (đã chốt – xem QĐ-02)
 
 Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của Electron để đọc dữ liệu · bộ giải CSP thuần TypeScript · lưu JSON trong `userData` · đóng gói `electron-builder` (NSIS/portable, AppImage/deb).

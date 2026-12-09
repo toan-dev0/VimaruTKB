@@ -64,3 +64,4 @@ Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, ph
 
 - Solo: bỏ qua PR/GitHub. Bộ giải joint: sinh nghiệm cơ bản + ghim biến thể chung cho từng người, coordinate ascent nhiều khởi đầu, điểm = fullShared*1000 + coAttendance. Tài khoản thêm vào nhóm dùng phiên trong RAM (không ghi cookie/mật khẩu ra đĩa), lấy tên từ topbar Vimaru, ô bận riêng. Xoá dữ liệu cục bộ xoá cả profile/accounts. Kiểm chứng thật: tài khoản hiện tại hiện tên 'Nguyễn Lê Toàn', 7 môn mặc định, xếp lịch 1 người hợp lệ; E2E fixture 2 tài khoản xanh và tối ưu môn chung. Squash merge cục bộ.
 - (fix UX) Lưới của từng tài khoản trong tab Học chung cũng chỉ hiện tên học phần; bảng chi tiết của từng người có đủ mã/tên/lịch/phòng/GV.
+- (tối ưu) Tài khoản phụ đóng cửa sổ Chromium ẩn sau mỗi lần đọc section/GV; giảm bộ nhớ khi nhóm nhiều tài khoản.

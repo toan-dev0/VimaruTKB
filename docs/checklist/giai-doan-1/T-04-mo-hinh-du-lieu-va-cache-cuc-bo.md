@@ -59,3 +59,4 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, phần cố ý để lại cho task khác:
 
 - Solo: bỏ qua PR/GitHub. Cache JSON trong userData/data, ghi atomic, schemaVersion + fetchedAt, stale sau 6 giờ, version cũ/hỏng bị bỏ qua an toàn, đọc offline. Squash merge cục bộ.
+- (tối ưu) Thêm setSectionsMany để ghi section nhiều môn trong một lần; tránh O(n²) đọc/ghi JSON khi prefetch lớp.

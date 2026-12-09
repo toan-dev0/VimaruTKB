@@ -75,6 +75,14 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 3. Tab **Chọn môn đăng ký** → tích môn; tab **Xếp thời khóa biểu** → đánh dấu thời gian bận → **Tạo thời khóa biểu**.
 4. Xuất phiếu Excel (CSV), lịch (.ics), ảnh; nhấn **Mở trang đăng ký Vimaru**.
 
+## Hiệu năng & bộ nhớ
+
+- Section của nhiều môn được ghi cache **một lần theo lô**, tránh đọc/ghi lại toàn bộ JSON mỗi môn.
+- Việc tải section được **xếp hàng theo tài khoản**, không chạy song song giữa tự-tải nền và bấm tạo lịch.
+- Tài khoản thêm trong nhóm **đóng cửa sổ Chromium ẩn** sau mỗi lần đọc; chỉ giữ phiên trong RAM.
+- Thư viện khung giờ giới hạn tối đa **48 phương án** để tránh phình DOM/bộ nhớ.
+- Cửa sổ cập nhật kiểm tra trễ sau khởi động, không chặn đăng nhập hay tải dữ liệu.
+
 ## Dữ liệu & bảo mật
 
 - Dữ liệu lưu trong `app.getPath('userData')/data` dạng JSON có `schemaVersion` + thời điểm tải; đọc được offline và đánh dấu `stale` sau 6 giờ.
