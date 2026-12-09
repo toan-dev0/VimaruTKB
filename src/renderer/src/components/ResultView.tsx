@@ -4,6 +4,54 @@ import type { Block } from '@shared/types'
 import type { SectionChoice, Solution } from '@services/solver'
 import TimetableGrid from './TimetableGrid'
 
+interface DetailRow {
+  key: string
+  courseCode: string
+  courseName: string
+  sectionLabel: string
+  type: string
+  blocks: Block[]
+  teacher?: string
+}
+
+function detailRows(solution: Solution, courseNames: Record<string, string>): DetailRow[] {
+  const rows: DetailRow[] = []
+  for (const assignment of solution.assignments) {
+    const section = assignment.section
+    const components = section.components ?? []
+    const chosen = components.filter(
+      (component) => !component.cohort || component.cohort === assignment.cohort
+    )
+    const selected = chosen.length > 0 ? chosen : null
+    if (!selected) {
+      rows.push({
+        key: `${assignment.courseCode}-${assignment.sectionId}`,
+        courseCode: assignment.courseCode,
+        courseName: courseNames[assignment.courseCode] ?? '',
+        sectionLabel: `${assignment.sectionId}${assignment.cohort ? `.${assignment.cohort}` : ''}`,
+        type: assignment.cohort ? 'Thực hành' : 'Học phần',
+        blocks: assignment.blocks,
+        teacher: section.teacher
+      })
+      continue
+    }
+    const hasCohort = selected.some((component) => Boolean(component.cohort))
+    for (const component of selected) {
+      const componentBlocks = component.blocks.length > 0 ? component.blocks : assignment.blocks
+      rows.push({
+        key: `${assignment.courseCode}-${component.name}`,
+        courseCode: assignment.courseCode,
+        courseName: courseNames[assignment.courseCode] ?? '',
+        sectionLabel: component.name,
+        type: component.cohort ? 'Thực hành' : hasCohort ? 'Lý thuyết' : 'Học phần',
+        blocks: componentBlocks,
+        teacher: component.teacher ?? section.teacher
+      })
+    }
+  }
+  return rows
+}
+
 export interface ResultDetailsProps {
   solution: Solution
   blocked?: Block[]
@@ -53,6 +101,7 @@ export function ResultDetails({
   title = 'Thời khóa biểu tuần'
 }: ResultDetailsProps): React.JSX.Element {
   const violations = countViolations(solution, blocked)
+  const rows = detailRows(solution, courseNames)
   return (
     <div className="result-details">
       <h3>{title}</h3>
@@ -76,27 +125,24 @@ export function ResultDetails({
             <th>Mã môn học</th>
             <th>Tên môn học</th>
             <th>Mã lớp</th>
+            <th>Loại lớp</th>
             <th>Thời gian</th>
             <th>Phòng</th>
             <th>Giảng viên</th>
           </tr>
         </thead>
         <tbody>
-          {solution.assignments.map((assignment) => (
-            <tr key={`${assignment.courseCode}-${assignment.sectionId}-${assignment.cohort ?? ''}`}>
-              <td>{assignment.courseCode}</td>
-              <td>{courseNames[assignment.courseCode] ?? ''}</td>
+          {rows.map((row) => (
+            <tr key={row.key}>
+              <td>{row.courseCode}</td>
+              <td>{row.courseName}</td>
+              <td>{row.sectionLabel}</td>
+              <td>{row.type}</td>
+              <td>{formatBlocks(row.blocks)}</td>
               <td>
-                {assignment.sectionId}
-                {assignment.cohort ? `.${assignment.cohort}` : ''}
+                {[...new Set(row.blocks.map((block) => block.room).filter(Boolean))].join(', ')}
               </td>
-              <td>{formatBlocks(assignment.blocks)}</td>
-              <td>
-                {[...new Set(assignment.blocks.map((block) => block.room).filter(Boolean))].join(
-                  ', '
-                )}
-              </td>
-              <td>{assignment.section.teacher ?? ''}</td>
+              <td>{row.teacher ?? ''}</td>
             </tr>
           ))}
         </tbody>
@@ -209,7 +255,6 @@ export function ResultActions({
     </div>
   )
 }
-
 
 export interface AlternativesPanelProps {
   solution: Solution

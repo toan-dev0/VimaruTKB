@@ -1,6 +1,6 @@
 {
   "name": "vimaru-tkb",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "VIMARU TKB – app desktop lập thời khóa biểu đăng ký học phần (read-only)",
   "main": "./out/main/index.js",
   "author": "VIMARU TKB",

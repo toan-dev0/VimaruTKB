@@ -12,7 +12,9 @@ const section: Section = {
   name: 'N04',
   cohorts: ['TH1'],
   blocks,
-  components: [{ name: 'N04', blocks, full: false }],
+  components: [
+    { name: 'N04.TH1', cohort: 'TH1', blocks, teacher: 'Nguyễn Vương Thịnh', full: false }
+  ],
   teacher: 'Nguyễn Vương Thịnh',
   capacity: 40,
   enrolled: 7,
@@ -237,7 +239,8 @@ describe('UC-07 tạo thời khóa biểu', () => {
       ...section,
       id: 'N05',
       name: 'N05',
-      teacher: 'Giảng viên B'
+      teacher: 'Giảng viên B',
+      components: [{ name: 'N05.TH1', cohort: 'TH1', blocks, teacher: 'Giảng viên B', full: false }]
     }
     ;(window as unknown as { api: AppApi }).api.getSectionAlternatives = vi.fn(async () => ({
       ok: true,

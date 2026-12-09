@@ -25,12 +25,32 @@ export default function TimetableGrid({
   const blockedSet = new Set(blocked.flatMap((b) => b.periods.map((p) => cellKey(b.day, p))))
   const placed = new Map<string, { label: string; title: string }>()
   for (const assignment of placements) {
-    const label = courseNames[assignment.courseCode] ?? assignment.courseCode
-    const title = `${label} · ${assignment.sectionId}${
-      assignment.cohort ? `.${assignment.cohort}` : ''
-    }`
-    for (const block of assignment.blocks) {
-      for (const period of block.periods) placed.set(cellKey(block.day, period), { label, title })
+    const name = courseNames[assignment.courseCode] ?? assignment.courseCode
+    const components = (assignment.section.components ?? []).filter(
+      (component) => !component.cohort || component.cohort === assignment.cohort
+    )
+    const entries =
+      components.length > 0
+        ? components.map((component) => ({
+            label: component.cohort ? `${name} (${component.cohort})` : name,
+            title: `${name} · ${component.name}`,
+            blocks: component.blocks.length > 0 ? component.blocks : assignment.blocks
+          }))
+        : [
+            {
+              label: assignment.cohort ? `${name} (${assignment.cohort})` : name,
+              title: `${name} · ${assignment.sectionId}${
+                assignment.cohort ? `.${assignment.cohort}` : ''
+              }`,
+              blocks: assignment.blocks
+            }
+          ]
+    for (const entry of entries) {
+      for (const block of entry.blocks) {
+        for (const period of block.periods) {
+          placed.set(cellKey(block.day, period), { label: entry.label, title: entry.title })
+        }
+      }
     }
   }
 

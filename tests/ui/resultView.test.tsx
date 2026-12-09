@@ -11,7 +11,9 @@ const section: Section = {
   name: 'N04',
   cohorts: ['TH1'],
   blocks,
-  components: [{ name: 'N04', blocks, full: false }],
+  components: [
+    { name: 'N04.TH1', cohort: 'TH1', blocks, teacher: 'Nguyễn Vương Thịnh', full: false }
+  ],
   teacher: 'Nguyễn Vương Thịnh',
   capacity: 40,
   enrolled: 7,
@@ -26,9 +28,7 @@ const solution: Solution = {
 
 describe('UC-09 hiển thị kết quả', () => {
   it('render TKB bằng tên môn và bảng chi tiết khớp nghiệm', () => {
-    render(
-      <ResultView solution={solution} courseNames={{ '17209': 'Lý thuyết đồ thị' }} />
-    )
+    render(<ResultView solution={solution} courseNames={{ '17209': 'Lý thuyết đồ thị' }} />)
     expect(screen.getByText('Thời khóa biểu tuần')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Thứ 3 tiết 6' })).toHaveTextContent(
       'Lý thuyết đồ thị'
@@ -36,10 +36,51 @@ describe('UC-09 hiển thị kết quả', () => {
     expect(screen.getByRole('button', { name: 'Thứ 3 tiết 7' })).toHaveTextContent(
       'Lý thuyết đồ thị'
     )
-    expect(screen.getByRole('cell', { name: 'N04.TH1' })).toBeInTheDocument()
+    expect(document.querySelector('table.result-table')?.textContent).toContain('N04.TH1')
     expect(document.querySelector('table.result-table')?.textContent).toContain('Lý thuyết đồ thị')
     expect(screen.getByText('312-A4')).toBeInTheDocument()
     expect(screen.getByText('Nguyễn Vương Thịnh')).toBeInTheDocument()
+  })
+
+  it('tách dòng Lý thuyết và Thực hành với thời gian riêng', () => {
+    const ltBlocks = [{ day: 3, periods: [6, 7], room: '312-A4' }]
+    const thBlocks = [{ day: 2, periods: [2, 3], room: '317-A4' }]
+    const bundle: Section = {
+      id: 'N04',
+      courseCode: '17209',
+      name: 'N04',
+      cohorts: ['TH1'],
+      blocks: [...ltBlocks, ...thBlocks],
+      components: [
+        { name: 'N04', blocks: ltBlocks, teacher: 'GV Lý Thuyết', full: false },
+        { name: 'N04.TH1', cohort: 'TH1', blocks: thBlocks, teacher: 'GV Thực Hành', full: false }
+      ],
+      teacher: 'GV Lý Thuyết',
+      full: false
+    }
+    const mixed: Solution = {
+      assignments: [
+        {
+          courseCode: '17209',
+          sectionId: 'N04',
+          cohort: 'TH1',
+          section: bundle,
+          blocks: [...ltBlocks, ...thBlocks]
+        }
+      ],
+      score: 100,
+      signature: '17209:N04.TH1'
+    }
+    render(<ResultView solution={mixed} courseNames={{ '17209': 'Lý thuyết đồ thị' }} />)
+    const table = document.querySelector('table.result-table') as HTMLElement
+    expect(table.textContent).toContain('N04')
+    expect(table.textContent).toContain('Lý thuyết')
+    expect(table.textContent).toContain('Thực hành')
+    expect(table.textContent).toContain('N04.TH1')
+    expect(table.textContent).toContain('312-A4')
+    expect(table.textContent).toContain('317-A4')
+    expect(table.textContent).toContain('GV Lý Thuyết')
+    expect(table.textContent).toContain('GV Thực Hành')
   })
 
   it('trạng thái rỗng khi chưa có nghiệm', () => {
