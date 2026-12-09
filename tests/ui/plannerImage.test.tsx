@@ -109,7 +109,7 @@ describe('UC-11 xuất ảnh lưới TKB', () => {
     render(<Planner selectedCourses={['17209']} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
-    await screen.findByText('A1')
+    await screen.findByText('Thông tin lớp học')
     fireEvent.click(screen.getByRole('button', { name: 'Xuất ảnh thời khóa biểu' }))
     await waitFor(() => expect(exportImage).toHaveBeenCalled())
     const rect = exportImage.mock.calls[0]?.[0]
@@ -122,5 +122,36 @@ describe('UC-11 xuất ảnh lưới TKB', () => {
       })
     )
     expect(await screen.findByRole('status')).toHaveTextContent('/tmp/tkb.png')
+  })
+
+  it('không đưa chữ Bận vào ảnh xuất và khôi phục lại sau khi xuất', async () => {
+    let busyTextDuringExport = true
+    const exportImage = vi.fn(async () => {
+      busyTextDuringExport = screen.queryAllByText('Bận').length > 0
+      return { ok: true, path: '/tmp/tkb.png' }
+    })
+    setApi(exportImage)
+    const api = (window as unknown as { api: AppApi }).api
+    api.getBlocked = vi.fn(async () => [{ day: 4, periods: [5] }])
+    api.runSolver = vi.fn(async () => ({
+      ok: true,
+      result: { solutions: [solution], exhausted: true }
+    }))
+    render(<Planner selectedCourses={['17209']} />)
+
+    await screen.findByRole('button', { name: 'Thứ 4 tiết 5' })
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Thứ 4 tiết 5' })).toHaveTextContent('Bận')
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
+    await screen.findByText('Thông tin lớp học')
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất ảnh thời khóa biểu' }))
+    await waitFor(() => expect(exportImage).toHaveBeenCalled())
+
+    expect(busyTextDuringExport).toBe(false)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Thứ 4 tiết 5' })).toHaveTextContent('Bận')
+    )
   })
 })

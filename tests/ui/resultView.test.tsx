@@ -38,8 +38,11 @@ describe('UC-09 hiển thị kết quả', () => {
     )
     expect(document.querySelector('table.result-table')?.textContent).toContain('N04.TH1')
     expect(document.querySelector('table.result-table')?.textContent).toContain('Lý thuyết đồ thị')
-    expect(screen.getByText('312-A4')).toBeInTheDocument()
+    expect(document.querySelector('table.result-table')?.textContent).toContain('312-A4')
     expect(screen.getByText('Nguyễn Vương Thịnh')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Thứ – Tiết – Phòng' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Loại lớp' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Phòng' })).not.toBeInTheDocument()
   })
 
   it('tách dòng Lý thuyết và Thực hành với thời gian riêng', () => {
@@ -74,10 +77,9 @@ describe('UC-09 hiển thị kết quả', () => {
     render(<ResultView solution={mixed} courseNames={{ '17209': 'Lý thuyết đồ thị' }} />)
     const table = document.querySelector('table.result-table') as HTMLElement
     expect(table.textContent).toContain('N04')
-    expect(table.textContent).toContain('Lý thuyết')
-    expect(table.textContent).toContain('Thực hành')
     expect(table.textContent).toContain('N04.TH1')
-    expect(table.textContent).toContain('312-A4')
+    expect(table.textContent).toContain('Thứ 3 tiết 6,7 – 312-A4')
+    expect(table.textContent).toContain('Thứ 2 tiết 2,3 – 317-A4')
     expect(table.textContent).toContain('317-A4')
     expect(table.textContent).toContain('GV Lý Thuyết')
     expect(table.textContent).toContain('GV Thực Hành')

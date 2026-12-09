@@ -9,7 +9,6 @@ interface DetailRow {
   courseCode: string
   courseName: string
   sectionLabel: string
-  type: string
   blocks: Block[]
   teacher?: string
 }
@@ -29,13 +28,11 @@ function detailRows(solution: Solution, courseNames: Record<string, string>): De
         courseCode: assignment.courseCode,
         courseName: courseNames[assignment.courseCode] ?? '',
         sectionLabel: `${assignment.sectionId}${assignment.cohort ? `.${assignment.cohort}` : ''}`,
-        type: assignment.cohort ? 'Thực hành' : 'Học phần',
         blocks: assignment.blocks,
         teacher: section.teacher
       })
       continue
     }
-    const hasCohort = selected.some((component) => Boolean(component.cohort))
     for (const component of selected) {
       const componentBlocks = component.blocks.length > 0 ? component.blocks : assignment.blocks
       rows.push({
@@ -43,7 +40,6 @@ function detailRows(solution: Solution, courseNames: Record<string, string>): De
         courseCode: assignment.courseCode,
         courseName: courseNames[assignment.courseCode] ?? '',
         sectionLabel: component.name,
-        type: component.cohort ? 'Thực hành' : hasCohort ? 'Lý thuyết' : 'Học phần',
         blocks: componentBlocks,
         teacher: component.teacher ?? section.teacher
       })
@@ -125,9 +121,7 @@ export function ResultDetails({
             <th>Mã môn học</th>
             <th>Tên môn học</th>
             <th>Mã lớp</th>
-            <th>Loại lớp</th>
-            <th>Thời gian</th>
-            <th>Phòng</th>
+            <th>Thứ – Tiết – Phòng</th>
             <th>Giảng viên</th>
           </tr>
         </thead>
@@ -137,11 +131,7 @@ export function ResultDetails({
               <td>{row.courseCode}</td>
               <td>{row.courseName}</td>
               <td>{row.sectionLabel}</td>
-              <td>{row.type}</td>
               <td>{formatBlocks(row.blocks)}</td>
-              <td>
-                {[...new Set(row.blocks.map((block) => block.room).filter(Boolean))].join(', ')}
-              </td>
               <td>{row.teacher ?? ''}</td>
             </tr>
           ))}

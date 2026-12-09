@@ -457,13 +457,19 @@ export const tasks = [
     main: [
       "Sinh file .ics từ các block (thứ, tiết → giờ ước lượng).",
       "Xuất ảnh/PDF lưới TKB.",
+      "Ảnh lưới không hiển thị chữ hoặc đánh dấu ô thời gian bận.",
     ],
     alt: ["Chưa cấu hình giờ tiết chính xác: dùng bảng giờ mặc định, cho chỉnh."],
-    accept: [".ics mở được trong ứng dụng lịch phổ biến.", "Ảnh/PDF đúng thời khóa biểu."],
-    tests: [".ics hợp lệ (parse lại khớp).", "Xuất ảnh thành công."],
+    accept: [
+      ".ics mở được trong ứng dụng lịch phổ biến.",
+      "Ảnh/PDF đúng thời khóa biểu.",
+      "Ảnh/PDF không có chữ hoặc đánh dấu ô bận của người dùng.",
+    ],
+    tests: [".ics hợp lệ (parse lại khớp).", "Xuất ảnh thành công.", "Ảnh không chứa đánh dấu bận."],
     code: [
       "Hàm sinh `.ics` chuẩn RFC 5545.",
       "Xuất ảnh/PDF từ component lưới.",
+      "Tạm ẩn đánh dấu bận khi chụp ảnh.",
     ],
   },
   {
@@ -939,8 +945,8 @@ export const tasks = [
     pre: ["Có Section.components.", "Có lưới và bảng chi tiết."],
     main: [
       "Bảng chi tiết mỗi thành phần LT/TH một dòng.",
-      "Cột Loại lớp: Lý thuyết / Thực hành / Học phần.",
-      "Thời gian, phòng, giảng viên lấy theo từng thành phần.",
+      "Cột Thứ – Tiết – Phòng gộp thời gian và phòng của từng thành phần.",
+      "Giảng viên lấy theo từng thành phần; không có cột Loại lớp và Phòng riêng.",
       "Lưới giữ tên môn cho LT, thêm (TH1) cho ô thực hành.",
       "Áp dụng cả kết quả cá nhân và dữ liệu thật.",
     ],
@@ -951,6 +957,7 @@ export const tasks = [
     ],
     accept: [
       "Bảng có đủ dòng LT và TH với thời gian riêng.",
+      "Bảng không có cột Loại lớp và Phòng riêng; cột Thứ – Tiết – Phòng đủ thông tin.",
       "Lưới phân biệt ô TH bằng (TH1).",
       "Không thay đổi logic xếp lịch.",
       "Có test UI và kiểm chứng dữ liệu thật.",
@@ -959,7 +966,7 @@ export const tasks = [
     code: [
       "detailRows từ Section.components.",
       "TimetableGrid map block theo component.",
-      "Cột Loại lớp.",
+      "Cột Thứ – Tiết – Phòng (gộp thời gian và phòng).",
       "Test UI/real.",
     ],
   },

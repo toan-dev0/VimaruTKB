@@ -30,8 +30,8 @@ Mọi học phần hiển thị đầy đủ thời gian Lý thuyết và Thực
 ## Luồng chính
 
 1. Bảng chi tiết mỗi thành phần LT/TH một dòng.
-2. Cột Loại lớp: Lý thuyết / Thực hành / Học phần.
-3. Thời gian, phòng, giảng viên lấy theo từng thành phần.
+2. Cột Thứ – Tiết – Phòng gộp thời gian và phòng của từng thành phần.
+3. Giảng viên lấy theo từng thành phần; không có cột Loại lớp và Phòng riêng.
 4. Lưới giữ tên môn cho LT, thêm (TH1) cho ô thực hành.
 5. Áp dụng cả kết quả cá nhân và dữ liệu thật.
 
@@ -44,6 +44,7 @@ Mọi học phần hiển thị đầy đủ thời gian Lý thuyết và Thực
 ## Tiêu chí nghiệm thu
 
 - [ ] Bảng có đủ dòng LT và TH với thời gian riêng.
+- [ ] Bảng không có cột Loại lớp và Phòng riêng; cột Thứ – Tiết – Phòng đủ thông tin.
 - [ ] Lưới phân biệt ô TH bằng (TH1).
 - [ ] Không thay đổi logic xếp lịch.
 - [ ] Có test UI và kiểm chứng dữ liệu thật.

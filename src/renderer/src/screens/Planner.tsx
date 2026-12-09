@@ -32,6 +32,7 @@ export default function Planner({
   const [alternativesBusy, setAlternativesBusy] = useState(false)
   const [alternativesError, setAlternativesError] = useState<string | null>(null)
   const [imageNotice, setImageNotice] = useState<string | null>(null)
+  const [capturingImage, setCapturingImage] = useState(false)
   const gridRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -132,8 +133,16 @@ export default function Planner({
       setImageNotice('Không tìm thấy vùng thời khóa biểu để xuất ảnh.')
       return
     }
-    const rect = element.getBoundingClientRect()
+    setCapturingImage(true)
     try {
+      await new Promise<void>((resolve) => {
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        } else {
+          setTimeout(resolve, 0)
+        }
+      })
+      const rect = element.getBoundingClientRect()
       const result = await window.api.exportImage({
         x: rect.x,
         y: rect.y,
@@ -145,6 +154,8 @@ export default function Planner({
       setImageNotice(result.ok ? `Đã lưu ảnh: ${result.path ?? ''}` : (result.message ?? ''))
     } catch {
       setImageNotice('Không xuất được ảnh thời khóa biểu.')
+    } finally {
+      setCapturingImage(false)
     }
   }
 
@@ -368,7 +379,7 @@ export default function Planner({
         <button
           type="button"
           onClick={() => void exportImage()}
-          disabled={!solution}
+          disabled={!solution || capturingImage}
           title={
             solution ? 'Ảnh gồm thời khóa biểu và bảng chi tiết' : 'Hãy tạo thời khóa biểu trước'
           }
@@ -410,7 +421,7 @@ export default function Planner({
       <div ref={gridRef} className="capture-area">
         <h3>Thời khóa biểu tuần</h3>
         <TimetableGrid
-          blocked={blocked}
+          blocked={capturingImage ? [] : blocked}
           placements={solution?.assignments ?? []}
           courseNames={courseNames}
           onToggle={toggle}
@@ -418,7 +429,7 @@ export default function Planner({
         {solution && (
           <ResultDetails
             solution={solution}
-            blocked={blocked}
+            blocked={capturingImage ? [] : blocked}
             showGrid={false}
             courseNames={courseNames}
             title="Thông tin lớp học"

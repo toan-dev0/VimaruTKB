@@ -110,7 +110,7 @@ describe('UC-07 tạo thời khóa biểu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
     await waitFor(() => expect(runSolver).toHaveBeenCalled())
 
-    expect(await screen.findByText('312-A4')).toBeInTheDocument()
+    expect(await screen.findByText(/312-A4/)).toBeInTheDocument()
     expect(screen.getByText('Nguyễn Vương Thịnh')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Xuất ảnh thời khóa biểu' })).toBeEnabled()
     expect(screen.getByText('N04.TH1')).toBeInTheDocument()

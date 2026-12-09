@@ -112,12 +112,12 @@ describe('UC-19 thư viện khung giờ', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
     expect(await screen.findByText('Các khung giờ có thể chọn (2)')).toBeInTheDocument()
-    expect(await screen.findByText('312-A4')).toBeInTheDocument()
+    expect(await screen.findByText(/312-A4/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Tạo phương án khác' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Phương án 2/ }))
-    expect(await screen.findByText('311-A4')).toBeInTheDocument()
-    expect(screen.queryByText('312-A4')).not.toBeInTheDocument()
+    expect(await screen.findByText(/311-A4/)).toBeInTheDocument()
+    expect(screen.queryByText(/312-A4/)).not.toBeInTheDocument()
   })
 
   it('vẫn chọn được khung giờ khác khi danh sách có phân trang', async () => {
