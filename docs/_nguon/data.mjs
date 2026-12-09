@@ -891,11 +891,48 @@ export const tasks = [
       "Cập nhật test/README.",
     ],
   },
+  {
+    id: "UC-22", slug: "sinh-tat-ca-khung-gio-va-doi-lop", phase: 2, module: "C", type: "MỚI",
+    title: "Sinh tất cả khung giờ & đổi lớp cùng giờ",
+    path: "src/services/solver, src/renderer/src/components/PlanGallery.tsx, AlternativesPanel, Planner.tsx", actors: "Người dùng",
+    artifact: "Một lần tạo ra mọi khung giờ; bỏ nút tạo thêm; chọn lớp thay thế cùng thời gian",
+    data: "distinctLayouts tối đa 5000; sectionAlternatives theo layout; phân trang 24 thẻ",
+    deps: ["UC-19"], usedBy: "—",
+    desc: "Bấm Tạo một lần sinh toàn bộ khung giờ khác nhau; người dùng chọn trực tiếp và có thể đổi sang lớp khác cùng khung giờ.",
+    pre: ["UC-19 xong.", "Có dữ liệu section/giảng viên."],
+    main: [
+      "Tạo một lần, solver trả tất cả khung giờ (tối đa an toàn 5000).",
+      "Gallery phân trang 24 thẻ, không cần nút Tạo phương án khác.",
+      "Chọn thẻ đổi ngay TKB và bảng chi tiết.",
+      "Với layout đang chọn, tải danh sách lớp khác cùng thời gian.",
+      "Chọn lớp thay thế để đổi GV/phòng mà giữ nguyên khung giờ.",
+    ],
+    alt: [
+      "Nhiều khung giờ: phân trang trong gallery.",
+      "Không có lớp thay thế: ẩn mục đổi lớp.",
+      "Lớp thay thế vi phạm tòa/ô bận: không hiển thị.",
+    ],
+    accept: [
+      "Không còn nút Tạo phương án khác.",
+      "Tất cả khung giờ sinh trong một lần; gallery phân trang.",
+      "Đổi lớp cùng giờ cập nhật TKB và bảng chi tiết.",
+      "Lớp thay thế tôn trọng tòa, ô bận, giảng viên tránh, lớp đầy.",
+      "Có test solver/UI/E2E và kiểm chứng dữ liệu thật.",
+    ],
+    tests: ["Tất cả layout.", "Phân trang gallery.", "Đổi lớp cùng giờ.", "Lọc alternative.", "Real 268 khung giờ."],
+    code: [
+      "solve max 5000/time 2500, distinctLayouts.",
+      "PlanGallery phân trang 24.",
+      "IPC solve:alternatives + sectionAlternatives.",
+      "AlternativesPanel chọn lớp thay thế.",
+      "Bỏ generateAnother/MAX_GALLERY.",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
-  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18", "UC-19", "UC-20", "UC-21",
+  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18", "UC-19", "UC-20", "UC-21", "UC-22",
 ];

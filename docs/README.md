@@ -15,7 +15,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 1. Đăng nhập Vimaru (read-only) và tải chương trình đào tạo + danh sách lớp học phần theo học kỳ.
 2. Cho người dùng **tích các ô (thứ/tiết) muốn nghỉ** trên lưới thời khóa biểu.
 3. Cho người dùng **chọn các môn** cần đăng ký (môn bắt buộc + môn thể thao như điền kinh).
-4. **Tự tạo thời khóa biểu** hợp lệ (tôn trọng ô nghỉ, không trùng lịch), có nút **“Tạo phương án khác”**.
+4. **Tự tạo thời khóa biểu** hợp lệ (tôn trọng ô nghỉ, không trùng lịch), sinh toàn bộ khung giờ để chọn.
 5. **Xuất phiếu gợi ý** (mã lớp, lịch, phòng, giảng viên) và mở trang đăng ký để người dùng tự ĐK.
 6. **Xếp lịch nhóm**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
 7. **Chọn giảng viên mong muốn / không mong muốn** theo từng môn; giảng viên bị loại trừ không được xếp nếu còn lớp khác, giảng viên mong muốn được ưu tiên.
@@ -23,10 +23,11 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 9. **Ủng hộ phát triển**: nút Ủng hộ cố định ở header, modal QR cục bộ; chỉ nhắc sau 3 lần tạo TKB thành công, cooldown 10 phút, có thể tắt nhắc.
 10. **Tự động cập nhật** bản mới từ GitHub Releases mỗi lần mở app; có banner khởi động lại và kiểm tra thủ công trong Cài đặt.
 11. **Giao diện thân thiện**: đăng nhập nêu rõ tài khoản dktt.vimaru.edu.vn, cam kết bảo mật, hướng dẫn nhanh và nhãn nút dễ hiểu cho người không chuyên.
-12. **Thư viện khung giờ**: nhiều phương án khác bố cục được xem trước và chọn ngay; “Tạo phương án khác” không lặp lại khung giờ cũ.
+12. **Thư viện khung giờ**: nhiều phương án khác bố cục được xem trước và chọn ngay; không cần bấm tạo thêm.
 13. **Chọn môn xuyên học kỳ**: giữ lựa chọn khi chuyển kỳ, hiển thị môn đã chọn theo học kỳ và xếp chung một thời khóa biểu.
 14. **Quy tắc tòa**: mã tòa cụ thể A1/A6/B1/B2/C1/C2; hai lớp liền kề phải cùng tòa, đổi tòa cần ít nhất một tiết nghỉ; thể chất tối đa một buổi, không liền kề B, ưu tiên tiết nghỉ gần A/C.
 15. **Đổi tài khoản**: Cài đặt có nút đăng nhập bằng tài khoản khác, xoá phiên cũ và quay về đăng nhập.
+16. **Sinh tất cả khung giờ**: một lần tạo ra toàn bộ bố cục, phân trang thư viện; chọn lớp khác cùng giờ để đổi giảng viên/phòng.
 
 **Không làm:** tự động đăng ký/hủy, gửi dữ liệu ra ngoài, backend/cloud.
 
@@ -54,7 +55,7 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | --- | --- |
 | [`QUY_TAC_DA_CHOT.md`](QUY_TAC_DA_CHOT.md) | Các quyết định đã chốt (QĐ-01 → QĐ-14). **Ưu tiên cao nhất** |
 | [`WORKFLOW.md`](WORKFLOW.md) | Quy trình hằng ngày B1 → B6, nhánh git, lệnh build/test |
-| [`spec/README.md`](spec/README.md) | Bảng 30 task theo thứ tự phụ thuộc + 4 đợt |
+| [`spec/README.md`](spec/README.md) | Bảng 31 task theo thứ tự phụ thuộc + 4 đợt |
 | [`spec/giai-doan-1..4/`](spec/) | Đặc tả từng task (mô tả, luồng, tiêu chí nghiệm thu, test tối thiểu) |
 | [`checklist/README.md`](checklist/README.md) | Checklist làm việc theo task |
 | [`checklist/giai-doan-1..4/`](checklist/) | Checklist B1 → B6 cho từng task |
