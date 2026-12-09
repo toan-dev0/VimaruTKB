@@ -79,6 +79,11 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
   await expect(page.getByRole('button', { name: 'Đổi lịch', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Hủy đăng ký', exact: true })).toHaveCount(0)
 
+  // Cài đặt: đăng nhập bằng tài khoản khác quay về màn hình đăng nhập
+  await page.getByRole('button', { name: 'Cài đặt' }).click()
+  await page.getByRole('button', { name: 'Đăng nhập bằng tài khoản khác' }).click()
+  await expect(page.getByRole('button', { name: 'Đăng nhập Vimaru' })).toBeVisible()
+
   // Không gọi mạng thật
   expect(externalRequests).toEqual([])
 

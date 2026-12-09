@@ -88,6 +88,11 @@ export class SettingsService {
     }
   }
 
+  /** Xoá mật khẩu đã nhớ (giữ bật/tắt Ghi nhớ đăng nhập). */
+  async forgetCredentials(): Promise<void> {
+    await rm(this.credentialsPath(), { force: true })
+  }
+
   /** Xoá dữ liệu tạm, phiên, thời gian bận, cài đặt và mục bảo mật (không lưu mật khẩu dạng văn bản thuần). */
   async clearAll(): Promise<void> {
     const target =

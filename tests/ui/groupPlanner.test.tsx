@@ -88,6 +88,7 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     login: vi.fn(async () => ({ ok: true })),
     restoreSession: vi.fn(async () => true),
     autoLogin: vi.fn(async () => ({ ok: false })),
+    switchAccount: vi.fn(async () => ({ ok: true })),
     getSemester: vi.fn(async () => ({ cache: null, stale: false })),
     refreshSemester: vi.fn(async () => ({ ok: true, view: { cache: null, stale: false } })),
     getBlocked: vi.fn(async () => []),

@@ -45,6 +45,23 @@ export default function App(): React.JSX.Element {
     }
   }, [])
 
+  async function switchAccount(): Promise<{ ok: boolean; message?: string }> {
+    try {
+      const result = (await window.api?.switchAccount()) ?? { ok: false }
+      if (result.ok) {
+        setAuthNotice('Đã đăng xuất. Vui lòng đăng nhập bằng tài khoản khác.')
+        setLoggedIn(false)
+        setDataReady(false)
+        setSelectedCourses([])
+        setBootstrapError(null)
+        setBootstrapNotice(null)
+      }
+      return result
+    } catch {
+      return { ok: false, message: 'Không kết nối được với ứng dụng để đổi tài khoản.' }
+    }
+  }
+
   useEffect(() => {
     const unsubscribe = window.api?.onAuthExpired?.(() => {
       setAuthNotice('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
@@ -286,7 +303,7 @@ export default function App(): React.JSX.Element {
             ) : tab === 'group' ? (
               <GroupPlanner />
             ) : (
-              <Settings />
+              <Settings onSwitchAccount={switchAccount} />
             )}
           </>
         )}

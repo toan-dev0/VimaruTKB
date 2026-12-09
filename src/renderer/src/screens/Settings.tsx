@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { SettingsView, UpdateStatus } from '@shared/ipc'
 
-export default function Settings(): React.JSX.Element {
+export interface SettingsProps {
+  onSwitchAccount?: () => Promise<{ ok: boolean; message?: string }>
+}
+
+export default function Settings({ onSwitchAccount }: SettingsProps): React.JSX.Element {
   const [view, setView] = useState<SettingsView | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [isError, setIsError] = useState(false)
@@ -9,6 +13,8 @@ export default function Settings(): React.JSX.Element {
   const [version, setVersion] = useState('')
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({ state: 'idle' })
   const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [switching, setSwitching] = useState(false)
+  const [switchError, setSwitchError] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -82,6 +88,20 @@ export default function Settings(): React.JSX.Element {
       setMessage('Không xoá được dữ liệu trên máy này.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function switchAccount(): Promise<void> {
+    if (!onSwitchAccount) return
+    setSwitching(true)
+    setSwitchError(null)
+    try {
+      const result = await onSwitchAccount()
+      if (!result.ok) setSwitchError(result.message ?? 'Không đăng xuất được tài khoản hiện tại.')
+    } catch {
+      setSwitchError('Không kết nối được với ứng dụng để đổi tài khoản.')
+    } finally {
+      setSwitching(false)
     }
   }
 
@@ -159,6 +179,28 @@ export default function Settings(): React.JSX.Element {
         {message && (
           <p className={isError ? 'notice error' : 'notice success'} role="status">
             {message}
+          </p>
+        )}
+      </section>
+
+      <section className="card wide" aria-labelledby="account-title">
+        <h2 id="account-title">Tài khoản</h2>
+        <p className="muted">
+          Đăng xuất tài khoản Vimaru hiện tại và quay lại màn hình đăng nhập để dùng tài khoản khác.
+          Dữ liệu tạm của kỳ hiện tại vẫn được giữ.
+        </p>
+        <div className="toolbar">
+          <button
+            type="button"
+            onClick={() => void switchAccount()}
+            disabled={switching || !onSwitchAccount}
+          >
+            {switching ? 'Đang đăng xuất…' : 'Đăng nhập bằng tài khoản khác'}
+          </button>
+        </div>
+        {switchError && (
+          <p className="notice error" role="alert">
+            {switchError}
           </p>
         )}
       </section>

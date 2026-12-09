@@ -34,6 +34,7 @@ function installApi(overrides: Record<string, unknown> = {}): void {
     })),
     clearData: vi.fn(async () => ({ ok: true })),
     autoLogin: vi.fn(async () => ({ ok: false })),
+    switchAccount: vi.fn(async () => ({ ok: true })),
     listAccounts: vi.fn(async () => ({ accounts: [] })),
     addAccount: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     removeAccount: vi.fn(async () => true),

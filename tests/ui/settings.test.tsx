@@ -10,6 +10,7 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     login: vi.fn(async () => ({ ok: true })),
     restoreSession: vi.fn(async () => true),
     autoLogin: vi.fn(async () => ({ ok: false })),
+    switchAccount: vi.fn(async () => ({ ok: true })),
     listAccounts: vi.fn(async () => ({ accounts: [] })),
     addAccount: vi.fn(async () => ({ ok: false, message: 'e2e' })),
     removeAccount: vi.fn(async () => true),

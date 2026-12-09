@@ -20,6 +20,7 @@ export const IpcChannels = {
   settingsSetRemember: 'settings:set-remember',
   dataClear: 'data:clear',
   authAuto: 'auth:auto',
+  authSwitch: 'auth:switch',
   accountsList: 'accounts:list',
   accountsAdd: 'accounts:add',
   accountsRemove: 'accounts:remove',
@@ -231,6 +232,7 @@ export interface AppApi {
   setRememberLogin: (enabled: boolean) => Promise<SettingsView>
   clearData: () => Promise<ClearResult>
   autoLogin: () => Promise<LoginResult>
+  switchAccount: () => Promise<{ ok: boolean; message?: string }>
   listAccounts: () => Promise<AccountsListResult>
   addAccount: (credentials: LoginCredentials) => Promise<AddAccountResult>
   removeAccount: (accountId: string) => Promise<boolean>

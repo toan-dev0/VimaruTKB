@@ -438,6 +438,20 @@ export function registerIpc(): void {
     }
   })
 
+  ipcMain.handle(
+    IpcChannels.authSwitch,
+    async (): Promise<{ ok: boolean; message?: string }> => {
+      try {
+        await getSessionStore().clear()
+        await getSettingsService().forgetCredentials()
+        await getAccountManager().closeAll()
+        return { ok: true }
+      } catch {
+        return { ok: false, message: 'Không đăng xuất được tài khoản hiện tại.' }
+      }
+    }
+  )
+
   ipcMain.handle(IpcChannels.accountsList, async (): Promise<AccountsListResult> => {
     return getAccountManager().list()
   })

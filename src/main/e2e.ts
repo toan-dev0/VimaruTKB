@@ -53,6 +53,7 @@ export function registerFixtureIpc(): void {
   ipcMain.handle(IpcChannels.authLogin, async () => ({ ok: true }))
   ipcMain.handle(IpcChannels.authRestore, async () => true)
   ipcMain.handle(IpcChannels.authAuto, async () => ({ ok: true }))
+  ipcMain.handle(IpcChannels.authSwitch, async () => ({ ok: true }))
   ipcMain.handle(IpcChannels.semesterGet, async () => ({ cache, stale: false }))
   ipcMain.handle(IpcChannels.semesterRefresh, async () => ({
     ok: true,
@@ -285,5 +286,4 @@ export function registerFixtureIpc(): void {
   ipcMain.handle(IpcChannels.updateGet, async () => ({ state: 'latest' }))
   ipcMain.handle(IpcChannels.updateCheck, async () => ({ state: 'latest' }))
   ipcMain.handle(IpcChannels.updateInstall, async () => undefined)
-
 }

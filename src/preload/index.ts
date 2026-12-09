@@ -34,6 +34,7 @@ const api: AppApi = {
     ipcRenderer.invoke(IpcChannels.settingsSetRemember, enabled),
   clearData: () => ipcRenderer.invoke(IpcChannels.dataClear),
   autoLogin: () => ipcRenderer.invoke(IpcChannels.authAuto),
+  switchAccount: () => ipcRenderer.invoke(IpcChannels.authSwitch),
   listAccounts: () => ipcRenderer.invoke(IpcChannels.accountsList),
   addAccount: (credentials: LoginCredentials) =>
     ipcRenderer.invoke(IpcChannels.accountsAdd, credentials),
