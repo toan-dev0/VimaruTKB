@@ -34,6 +34,7 @@ class FakeBrowser implements SectionsBrowser {
     if (this.failOpen && expression.includes('querySelectorAll')) {
       throw new Error('không thấy nút xem lớp')
     }
+    if (expression.includes('Lọc lớp không trùng thời gian')) return false as unknown as T
     if (expression.includes('!!document.querySelector')) return false as unknown as T
     if (expression.includes('outerHTML')) return MODAL_HTML as unknown as T
     return true as unknown as T

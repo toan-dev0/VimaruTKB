@@ -220,6 +220,30 @@ export const MODAL_HTML_SCRIPT = `(function(){const m=document.querySelector(${J
   MODAL_ROOT_SELECTOR
 )});return m?m.outerHTML:''})()`
 
+export const CONFLICT_FILTER_TEXT = 'Lọc lớp không trùng thời gian'
+
+const DISABLE_CONFLICT_FILTER_SCRIPT =
+  '(function(){' +
+  'var m=document.querySelector(' + JSON.stringify(MODAL_ROOT_SELECTOR) + ');' +
+  'if(!m)return false;' +
+  'var hint=Array.prototype.slice.call(m.querySelectorAll("span,div")).find(function(el){return (el.textContent||"").indexOf(' + JSON.stringify(CONFLICT_FILTER_TEXT) + ')>=0});' +
+  'var container=hint&&hint.parentElement?hint.parentElement:m;' +
+  'var input=container.querySelector("input[type=checkbox]")||m.querySelector("input[type=checkbox]");' +
+  'if(!input)return false;' +
+  'if(input.checked){input.click();return true}' +
+  'return false;' +
+  '})()'
+
+/** Tắt bộ lọc mặc định "Lọc lớp không trùng thời gian" để lấy đủ lớp/giảng viên. */
+async function disableConflictFilter(session: SectionsReadSession): Promise<void> {
+  try {
+    const clicked = await session.eval<boolean>(DISABLE_CONFLICT_FILTER_SCRIPT)
+    if (clicked) await sleep(350)
+  } catch {
+    // Không có bộ lọc/không bấm được: vẫn tiếp tục đọc dữ liệu hiện có.
+  }
+}
+
 export type SectionsReadSession = Pick<BrowserSession, 'waitFor' | 'eval'>
 
 /** Chỉ mở modal xem lớp của một môn; tuyệt đối không bấm Đăng ký/Đổi lịch/Hủy. */
@@ -247,6 +271,7 @@ export async function openCourseModal(
     await session.eval<boolean>(script)
     await session.waitFor(COURSE_MODAL_SELECTOR)
     await waitForModalCourse(session, courseCode)
+    await disableConflictFilter(session)
   } catch (error) {
     throw new AutomationError(
       'structure',

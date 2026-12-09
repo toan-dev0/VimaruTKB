@@ -80,6 +80,7 @@ describe('UC-03 mở modal chỉ xem', () => {
     const session: SectionsReadSession = {
       async eval<T>(expression: string) {
         scripts.push(expression)
+        if (expression.includes('Lọc lớp không trùng thời gian')) return false as unknown as T
         if (expression.includes('!!document.querySelector')) return false as unknown as T
         if (expression.includes('outerHTML')) return SECTIONS_HTML as unknown as T
         return true as T
