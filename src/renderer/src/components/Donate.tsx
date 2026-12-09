@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import donateQr from '../assets/donate-qr.jpg'
+import donateQr from '../assets/donate-qr.webp'
 
 export interface DonateButtonProps {
   onOpen: () => void

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { DAYS, PERIODS } from '@shared/time'
 import { solutionLayoutKey, type Solution } from '@services/solver'
 
@@ -37,10 +37,18 @@ export default function PlanGallery({
     setPage(0)
   }, [solutions.length])
 
-  if (solutions.length <= 1) return null
   const pageCount = Math.max(1, Math.ceil(solutions.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount - 1)
-  const visible = solutions.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)
+  const visible = useMemo(() => {
+    const start = currentPage * PAGE_SIZE
+    return solutions.slice(start, start + PAGE_SIZE).map((solution, offset) => ({
+      solution,
+      index: start + offset,
+      cells: occupiedCells(solution),
+      days: daysText(solution)
+    }))
+  }, [solutions, currentPage])
+  if (solutions.length <= 1) return null
 
   return (
     <section className="plan-gallery" aria-labelledby="plan-gallery-title">
@@ -49,9 +57,7 @@ export default function PlanGallery({
         <span className="muted small">Mỗi phương án có khung giờ khác nhau</span>
       </div>
       <div className="plan-gallery-list">
-        {visible.map((solution, offset) => {
-          const index = currentPage * PAGE_SIZE + offset
-          const cells = occupiedCells(solution)
+        {visible.map(({ solution, index, cells, days }) => {
           const active = index === selectedIndex
           return (
             <button
@@ -59,7 +65,7 @@ export default function PlanGallery({
               type="button"
               className={`plan-card ${active ? 'selected' : ''}`}
               aria-pressed={active}
-              aria-label={`Phương án ${index + 1}: ${daysText(solution)}`}
+              aria-label={`Phương án ${index + 1}: ${days}`}
               onClick={() => onSelect(index)}
             >
               <div className="plan-card-title">Phương án {index + 1}</div>
@@ -73,7 +79,7 @@ export default function PlanGallery({
                   ))
                 )}
               </div>
-              <div className="plan-card-meta">{daysText(solution)}</div>
+              <div className="plan-card-meta">{days}</div>
               <div className="plan-card-meta">{solution.assignments.length} môn học</div>
             </button>
           )

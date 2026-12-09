@@ -28,6 +28,8 @@ function sanitizeRegId(regId: string): string {
  * - Version cũ/hỏng: bỏ qua an toàn, UI yêu cầu tải lại.
  */
 export class CurriculumCache {
+  private readonly memory = new Map<string, SemesterCache>()
+
   constructor(private readonly baseDir: string) {}
 
   private currentPath(): string {
@@ -47,16 +49,24 @@ export class CurriculumCache {
   }
 
   async save(cache: SemesterCache): Promise<void> {
-    await this.writeAtomic(this.currentPath(), cache)
-    await this.writeAtomic(this.archivePath(cache.regId), cache)
+    const current = this.currentPath()
+    const archive = this.archivePath(cache.regId)
+    await this.writeAtomic(current, cache)
+    await this.writeAtomic(archive, cache)
+    // Lần đọc kế tiếp lấy bản vừa ghi; không giữ bản cũ trong bộ nhớ.
+    this.memory.delete(current)
+    this.memory.delete(archive)
   }
 
   private async read(path: string): Promise<SemesterCache | null> {
+    const cached = this.memory.get(path)
+    if (cached) return cached
     try {
       const raw = await readFile(path, 'utf8')
       const parsed = JSON.parse(raw) as Partial<CacheEnvelope>
       if (parsed.schemaVersion !== CACHE_SCHEMA_VERSION) return null
       if (!isSemesterCache(parsed.data)) return null
+      this.memory.set(path, parsed.data)
       return parsed.data
     } catch {
       return null
@@ -85,6 +95,7 @@ export class CurriculumCache {
   }
 
   async clear(): Promise<void> {
+    this.memory.clear()
     await rm(this.currentPath(), { force: true })
     try {
       const files = await readdir(this.baseDir)

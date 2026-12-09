@@ -13,6 +13,7 @@ import { AccountManager } from './accounts/manager'
 
 let browserSession: BrowserSession | null = null
 let accountManager: AccountManager | null = null
+let curriculumCache: CurriculumCache | null = null
 
 export function getBrowserSession(): BrowserSession {
   if (!browserSession) browserSession = new BrowserSession(new ElectronDriver())
@@ -32,7 +33,8 @@ export function getLoginService(): LoginService {
 }
 
 export function getCurriculumCache(): CurriculumCache {
-  return new CurriculumCache(getDataDir())
+  if (!curriculumCache) curriculumCache = new CurriculumCache(getDataDir())
+  return curriculumCache
 }
 
 export function getSemesterService(): SemesterService {

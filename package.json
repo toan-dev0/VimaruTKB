@@ -1,6 +1,6 @@
 {
   "name": "vimaru-tkb",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "description": "VIMARU TKB – app desktop lập thời khóa biểu đăng ký học phần (read-only)",
   "main": "./out/main/index.js",
   "author": "VIMARU TKB",
@@ -20,18 +20,17 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "electron-vite build && playwright test",
-    "dist:linux": "electron-vite build && electron-builder --linux",
-    "dist:win": "electron-vite build && electron-builder --win",
-    "dist:publish:linux": "electron-vite build && electron-builder --linux --publish always",
-    "dist:publish:win": "electron-vite build && electron-builder --win --publish always",
+    "clean:dist": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "dist:linux": "npm run clean:dist && electron-vite build && electron-builder --linux",
+    "dist:win": "npm run clean:dist && electron-vite build && electron-builder --win",
+    "dist:publish:linux": "npm run clean:dist && electron-vite build && electron-builder --linux --publish always",
+    "dist:publish:win": "npm run clean:dist && electron-vite build && electron-builder --win --publish always",
     "release:patch": "npm version patch && git push origin main && git push origin --tags",
     "release:minor": "npm version minor && git push origin main && git push origin --tags",
     "release:major": "npm version major && git push origin main && git push origin --tags"
   },
   "dependencies": {
-    "electron-updater": "^6.8.11",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -51,6 +50,8 @@
     "globals": "^16.5.0",
     "jsdom": "^31.0.1",
     "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^7.3.8",

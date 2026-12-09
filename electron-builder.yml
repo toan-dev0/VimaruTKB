@@ -8,6 +8,10 @@ directories:
 
 asar: true
 
+electronLanguages:
+  - vi
+  - en-US
+
 files:
   - out/**/*
   - package.json
