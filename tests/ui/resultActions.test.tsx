@@ -38,6 +38,8 @@ function installApi(overrides: Record<string, unknown> = {}): void {
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
     solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
+    getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     ...overrides
   }
 }

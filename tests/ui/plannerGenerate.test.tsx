@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Planner from '@renderer/screens/Planner'
-import type { AppApi } from '@shared/ipc'
+import type { AppApi, SolvePayload } from '@shared/ipc'
 import type { Section } from '@shared/types'
 import type { Solution } from '@services/solver'
 
@@ -53,6 +53,8 @@ function setApi(runSolver: AppApi['runSolver']): void {
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
     solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
+    getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} }))
   }
   ;(window as unknown as { api: AppApi }).api = api
 }
@@ -104,6 +106,42 @@ describe('UC-07 tạo thời khóa biểu', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Phiên đăng nhập đã hết hạn.')
+  })
+
+  it('gửi giáo viên mong muốn/không mong muốn vào bộ giải', async () => {
+    const runSolver = vi.fn(async (_payload: SolvePayload) => ({
+      ok: true,
+      result: { solutions: [solution], exhausted: true }
+    }))
+    setApi(runSolver)
+    ;(window as unknown as { api: AppApi }).api.getTeacherOptions = vi.fn(async () => ({
+      ok: true,
+      options: { '17209': ['GV A', 'GV B'] }
+    }))
+    render(<Planner selectedCourses={['17209']} />)
+
+    fireEvent.click(screen.getByText('Giáo viên mong muốn / không mong muốn'))
+    fireEvent.click(screen.getByRole('button', { name: 'Tải danh sách giáo viên' }))
+    const chip = await screen.findByRole('button', { name: /GV B/ })
+    fireEvent.click(chip)
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
+    await waitFor(() =>
+      expect(runSolver).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          teacherPreferences: { '17209': { prefer: ['GV B'], avoid: [] } }
+        })
+      )
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /GV B/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
+    await waitFor(() =>
+      expect(runSolver).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          teacherPreferences: { '17209': { prefer: [], avoid: ['GV B'] } }
+        })
+      )
+    )
   })
 
   it('nhắc chọn môn khi chưa chọn môn nào', async () => {

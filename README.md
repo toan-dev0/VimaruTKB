@@ -14,6 +14,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 8. Mở thẳng trang `registration/{regId}/courses` bằng trình duyệt mặc định để người dùng tự đăng ký.
 9. Cài đặt nhớ đăng nhập (OS keyring) và xoá dữ liệu cục bộ.
 10. **Học chung nhiều tài khoản**: thêm tài khoản, chọn môn/ô bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
+11. **Chọn giáo viên mong muốn / không mong muốn** theo từng môn: GV bị tránh không được xếp nếu còn lớp khác; GV mong muốn được ưu tiên. Áp dụng cho cả lịch cá nhân và học chung.
 
 > App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
 > Tài khoản thêm vào nhóm **chỉ tồn tại trong phiên chạy hiện tại** (không lưu mật khẩu). Đóng app thì thêm lại.

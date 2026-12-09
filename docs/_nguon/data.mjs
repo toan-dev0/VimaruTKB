@@ -590,11 +590,48 @@ export const tasks = [
       "Test unit/UI/E2E và kiểm chứng dữ liệu thật.",
     ],
   },
+  {
+    id: "UC-14", slug: "chon-giao-vien-mong-muon", phase: 4, module: "C", type: "MỚI",
+    title: "Chọn giáo viên mong muốn / không mong muốn khi xếp lịch",
+    path: "src/shared/teacherPrefs.ts, src/services/solver, src/services/joint, src/renderer/src/screens/Planner.tsx, GroupPlanner.tsx", actors: "Sinh viên / nhóm",
+    artifact: "Bảng chọn GV theo từng môn; teacherPreferences trong solve/joint",
+    data: "Danh sách GV lấy từ lớp học phần; prefer/avoid theo môn và theo tài khoản",
+    deps: ["UC-07", "UC-13"], usedBy: "—",
+    desc: "Cho phép chọn giáo viên mong muốn hoặc không mong muốn cho từng môn, rồi đưa ràng buộc này vào bộ giải cá nhân và bộ giải học chung.",
+    pre: ["UC-07 và UC-13 xong.", "Có dữ liệu lớp học phần kèm giảng viên."],
+    main: [
+      "Tải danh sách giáo viên của các môn đã chọn (từ cache hoặc modal read-only).",
+      "Với mỗi môn, người dùng chọn GV mong muốn / không mong muốn.",
+      "Bộ giải loại lớp có GV không mong muốn; ưu tiên lớp có GV mong muốn.",
+      "Áp dụng tương tự cho từng tài khoản trong tab Học chung.",
+      "Hiển thị TKB và bảng chi tiết kèm GV đã chọn.",
+    ],
+    alt: [
+      "GV không mong muốn làm vô nghiệm: báo rõ và gợi ý bỏ lựa chọn đó.",
+      "Không tải được danh sách GV: báo lỗi, vẫn xếp lịch không ưu tiên GV.",
+      "GV mong muốn không có lịch phù hợp: dùng lớp khác, ghi rõ trong kết quả.",
+    ],
+    accept: [
+      "Chọn được GV mong muốn/không mong muốn theo từng môn.",
+      "Lớp có GV không mong muốn không xuất hiện trong TKB nếu còn phương án.",
+      "GV mong muốn được ưu tiên khi không vi phạm ràng buộc.",
+      "Học chung vẫn tối ưu môn chung và tôn trọng lựa chọn GV từng người.",
+      "Có test unit/UI và kiểm chứng dữ liệu thật.",
+    ],
+    tests: ["Ẩn GV bị tránh.", "Ưu tiên GV mong muốn.", "Vô nghiệm do GV bị tránh.", "UI chọn GV.", "Joint tôn trọng prefer/avoid."],
+    code: [
+      "Kiểu TeacherPreferences + hàm chuẩn hoá/toggle dùng chung.",
+      "Solver: lọc avoid, cộng điểm prefer.",
+      "Joint: truyền teacherPreferences từng người.",
+      "IPC tải danh sách GV theo môn/tài khoản có kiểm tra dữ liệu.",
+      "UI chip GV trong Planner và từng tài khoản Học chung.",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
-  "UC-13",
+  "UC-13", "UC-14",
 ];

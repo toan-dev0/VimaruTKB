@@ -55,6 +55,8 @@ function setApi(runSolver: AppApi['runSolver']): void {
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
     solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
+    getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
+    getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} }))
   }
   ;(window as unknown as { api: AppApi }).api = api
 }
@@ -95,7 +97,8 @@ describe('UC-08 tạo phương án khác', () => {
       expect(runSolver).toHaveBeenLastCalledWith({
         courses: ['17209'],
         blocked: [],
-        exclude: [first.signature]
+        exclude: [first.signature],
+        teacherPreferences: {}
       })
     })
     expect(await screen.findByText('311-A4')).toBeInTheDocument()

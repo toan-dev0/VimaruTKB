@@ -40,6 +40,9 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
 
   // Tạo thời khóa biểu
   await page.getByRole('button', { name: 'Lập thời khóa biểu' }).click()
+  await page.getByText('Giáo viên mong muốn / không mong muốn').click()
+  await page.getByRole('button', { name: 'Tải danh sách giáo viên' }).click()
+  await page.getByRole('button', { name: /Nguyễn Vương Thịnh/ }).click()
   await page.getByRole('button', { name: 'Tạo thời khóa biểu' }).click()
   const resultTable = page.locator('table.result-table')
   await expect(resultTable).toContainText('N04.TH1')

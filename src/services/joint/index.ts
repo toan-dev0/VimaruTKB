@@ -1,5 +1,5 @@
 import { overlapsAny } from '@shared/time'
-import type { Block, CourseStatus, Section } from '@shared/types'
+import type { Block, CourseStatus, Section, TeacherPreferences } from '@shared/types'
 import { sectionVariants, solve, variantKey, type Solution } from '@services/solver'
 
 export interface JointUserInput {
@@ -9,6 +9,7 @@ export interface JointUserInput {
   sections: Record<string, Section[]>
   blocked: Block[]
   status?: Record<string, CourseStatus>
+  teacherPreferences?: TeacherPreferences
 }
 
 export interface JointOptions {
@@ -120,6 +121,7 @@ function generateCandidates(
     sections: user.sections,
     blocked: user.blocked,
     status: user.status,
+    teacherPreferences: user.teacherPreferences,
     maxSolutions: options.solverMaxSolutions,
     timeLimitMs: options.solverTimeMs
   }

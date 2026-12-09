@@ -12,6 +12,7 @@ import { loadCurriculum } from '../vimaru/curriculum'
 import { SectionsService } from '../vimaru/sectionsService'
 import { ProfileStore, readStudentProfile } from './profile'
 import { solveJoint, type JointUserInput } from '@services/joint'
+import { sanitizeTeacherPreferences } from '@shared/teacherPrefs'
 import type {
   AccountInfo,
   AccountsListResult,
@@ -19,7 +20,8 @@ import type {
   EnsureAccountResult,
   JointSolvePayload,
   JointSolveResponse,
-  LoginCredentials
+  LoginCredentials,
+  TeacherOptionsResult
 } from '@shared/ipc'
 import type { Block, CourseStatus, Section, SemesterCourses } from '@shared/types'
 
@@ -321,13 +323,7 @@ export class AccountManager {
       try {
         await this.ensureData(entry)
         const known = new Set(entry.semesters.flatMap((semester) => semester.courses.map((c) => c.code)))
-        const courses = [
-          ...new Set(
-            (request.courses ?? []).filter(
-              (code): code is string => typeof code === 'string' && SAFE_CODE.test(code) && known.has(code)
-            )
-          )
-        ]
+        const courses = this.normalizeCourses(request.courses, known)
         if (courses.length === 0) {
           return {
             ok: false,
@@ -356,7 +352,11 @@ export class AccountManager {
           courses,
           sections,
           blocked: sanitizeBlocked(request.blocked),
-          status
+          status,
+          teacherPreferences: sanitizeTeacherPreferences(
+            request.teacherPreferences,
+            new Set(courses)
+          )
         })
       } catch (error) {
         return {
@@ -381,6 +381,53 @@ export class AccountManager {
       courseName: courseNames[course.courseCode]
     }))
     return { ok: true, plan: result.plan }
+  }
+
+  private normalizeCourses(value: unknown, known: Set<string>): string[] {
+    if (!Array.isArray(value)) return []
+    return [
+      ...new Set(
+        value.filter(
+          (code): code is string =>
+            typeof code === 'string' && SAFE_CODE.test(code) && known.has(code)
+        )
+      )
+    ]
+  }
+
+  async teacherOptions(id: string, coursesInput: unknown): Promise<TeacherOptionsResult> {
+    if (!SAFE_ACCOUNT_ID.test(id)) {
+      return { ok: false, options: {}, message: 'Mã tài khoản không hợp lệ.' }
+    }
+    const entry = id === 'current' ? await this.ensureCurrent() : this.accounts.get(id)
+    if (!entry) return { ok: false, options: {}, message: 'Không tìm thấy tài khoản trong nhóm.' }
+    try {
+      await this.ensureData(entry)
+      const known = new Set(
+        entry.semesters.flatMap((semester) => semester.courses.map((course) => course.code))
+      )
+      const courses = this.normalizeCourses(coursesInput, known)
+      if (courses.length === 0) return { ok: true, options: {} }
+      const sections = await new SectionsService(
+        entry.cache,
+        entry.session,
+        entry.sessionStore
+      ).loadForCourses(courses)
+      const options: Record<string, string[]> = {}
+      for (const code of courses) {
+        const teachers = new Set<string>()
+        for (const section of sections[code] ?? []) {
+          if (section.teacher?.trim()) teachers.add(section.teacher.trim())
+          for (const component of section.components) {
+            if (component.teacher?.trim()) teachers.add(component.teacher.trim())
+          }
+        }
+        options[code] = [...teachers].sort((a, b) => a.localeCompare(b, 'vi'))
+      }
+      return { ok: true, options }
+    } catch (error) {
+      return { ok: false, options: {}, message: `${entry.name}: ${errorMessage(error)}` }
+    }
   }
 
   async closeAll(): Promise<void> {

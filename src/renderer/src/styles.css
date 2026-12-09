@@ -394,3 +394,55 @@ button:disabled {
 .shared-list li {
   margin: 6px 0;
 }
+
+.teacher-panel {
+  margin: 12px 0;
+  border: 1px solid #d4dae4;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #fbfcfe;
+}
+
+.teacher-panel > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.teacher-courses {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.teacher-course-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.teacher-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.teacher-chip {
+  background: #eef1f6;
+  color: #1c2330;
+  border: 1px solid #d4dae4;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.teacher-chip.prefer {
+  background: #d7f0e0;
+  color: #145c33;
+  border-color: #9fd4b4;
+}
+
+.teacher-chip.avoid {
+  background: #f7d4d0;
+  color: #7a1c12;
+  border-color: #e2a39d;
+}

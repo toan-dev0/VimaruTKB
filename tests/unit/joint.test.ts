@@ -105,6 +105,26 @@ describe('UC-13 bộ giải học chung', () => {
     }
   })
 
+  it('tôn trọng giáo viên mong muốn/không mong muốn của từng người', () => {
+    const sharedSections = {
+      A: [
+        section('N01', 'A', [blk(2, [1])]),
+        section('N02', 'A', [blk(3, [1])])
+      ]
+    }
+    sharedSections.A[0]!.teacher = 'GV X'
+    sharedSections.A[1]!.teacher = 'GV Y'
+    const result = solveJoint([
+      user('u1', 'An', ['A'], sharedSections),
+      { ...user('u2', 'Bình', ['A'], sharedSections), teacherPreferences: { A: { prefer: [], avoid: ['GV X'] } } }
+    ])
+    expect(result.ok).toBe(true)
+    const plan = result.plan!
+    expect(plan.users[1]?.solution.assignments[0]?.sectionId).toBe('N02')
+    expect(plan.shared[0]?.sectionId).toBe('N02')
+    expect(plan.shared[0]?.userNames).toHaveLength(2)
+  })
+
   it(
     'chạy trong thời gian hợp lý với 3 người × 7 môn',
     () => {

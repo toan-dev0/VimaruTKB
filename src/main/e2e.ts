@@ -12,6 +12,7 @@ import { parseSections } from './vimaru/sections'
 import { buildReceipt, sanitizeReceiptBlocks, type ReceiptAssignment } from './export/receipt'
 import { buildIcs } from './export/ics'
 import { sanitizeBlocked } from './store/blocked'
+import { sanitizeTeacherPreferences } from '@shared/teacherPrefs'
 import { solveJoint } from '@services/joint'
 import type { AccountInfo, JointSolvePayload } from '@shared/ipc'
 
@@ -118,6 +119,10 @@ export function registerFixtureIpc(): void {
       blocked: sanitizeBlocked(payload.blocked),
       status,
       exclude: payload.exclude ?? [],
+      teacherPreferences: sanitizeTeacherPreferences(
+        payload.teacherPreferences,
+        new Set(payload.courses)
+      ),
       exclusiveGroups: [...groups.values()]
     })
     return { ok: true, result }
@@ -171,7 +176,11 @@ export function registerFixtureIpc(): void {
       courses: request.courses,
       sections: cache.sections,
       blocked: sanitizeBlocked(request.blocked),
-      status
+      status,
+      teacherPreferences: sanitizeTeacherPreferences(
+        request.teacherPreferences,
+        new Set(request.courses)
+      )
     }))
     const result = solveJoint(users)
     if (!result.ok || !result.plan) {
@@ -182,6 +191,30 @@ export function registerFixtureIpc(): void {
       courseName: names[course.courseCode]
     }))
     return { ok: true, plan: result.plan }
+  })
+
+
+  function teacherOptionsFor(courses: string[]): Record<string, string[]> {
+    const options: Record<string, string[]> = {}
+    for (const code of courses) {
+      const teachers = new Set<string>()
+      for (const section of cache.sections[code] ?? []) {
+        if (section.teacher?.trim()) teachers.add(section.teacher.trim())
+        for (const component of section.components) {
+          if (component.teacher?.trim()) teachers.add(component.teacher.trim())
+        }
+      }
+      options[code] = [...teachers].sort((a, b) => a.localeCompare(b, 'vi'))
+    }
+    return options
+  }
+  ipcMain.handle(IpcChannels.teacherOptionsGet, async (_event, courses: unknown) => {
+    if (!Array.isArray(courses)) return { ok: false, options: {}, message: 'invalid' }
+    return { ok: true, options: teacherOptionsFor(courses.filter((c): c is string => typeof c === 'string')) }
+  })
+  ipcMain.handle(IpcChannels.accountTeacherOptionsGet, async (_event, payload: { accountId?: unknown; courses?: unknown }) => {
+    if (!payload || !Array.isArray(payload.courses)) return { ok: false, options: {}, message: 'invalid' }
+    return { ok: true, options: teacherOptionsFor(payload.courses.filter((c): c is string => typeof c === 'string')) }
   })
 
 }

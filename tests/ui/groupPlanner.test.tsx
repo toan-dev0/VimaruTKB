@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import GroupPlanner from '@renderer/screens/GroupPlanner'
 import type { AppApi, AccountInfo, JointSolvePayload, JointSolveResponse } from '@shared/ipc'
@@ -80,6 +80,8 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     getAccountBlocked: vi.fn(async () => []),
     saveAccountBlocked: vi.fn(async () => true),
     solveJoint: vi.fn(async () => plan),
+    getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
+    getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     ...overrides
   }
   ;(window as unknown as { api: AppApi }).api = api
@@ -145,6 +147,36 @@ describe('UC-13 màn hình học chung', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Thêm tài khoản' }))
     await waitFor(() => expect(addAccount).toHaveBeenCalledWith({ studentId: 'SV3', password: 'secret' }))
     expect(await screen.findByText('Sinh viên C')).toBeInTheDocument()
+  })
+
+  it('gửi giáo viên mong muốn/không mong muốn của từng tài khoản', async () => {
+    const solveJoint = vi.fn(async (_payload: JointSolvePayload) => plan)
+    setApi({
+      solveJoint,
+      getAccountTeacherOptions: vi.fn(async () => ({
+        ok: true,
+        options: { A1: ['GV A', 'GV B'] }
+      }))
+    })
+    render(<GroupPlanner />)
+    await screen.findByText('Sinh viên A')
+
+    const card = screen.getByText('Sinh viên A').closest('details') as HTMLElement
+    fireEvent.click(within(card).getByText('Giáo viên mong muốn / không mong muốn'))
+    fireEvent.click(within(card).getByRole('button', { name: 'Tải danh sách giáo viên' }))
+    fireEvent.click(await within(card).findByRole('button', { name: /GV A/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch chung' }))
+
+    await waitFor(() =>
+      expect(solveJoint).toHaveBeenLastCalledWith({
+        users: expect.arrayContaining([
+          expect.objectContaining({
+            accountId: 'current',
+            teacherPreferences: { A1: { prefer: ['GV A'], avoid: [] } }
+          })
+        ])
+      })
+    )
   })
 
   it('báo lỗi khi không xếp được lịch chung', async () => {

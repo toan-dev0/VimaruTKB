@@ -9,7 +9,8 @@ import {
   toggleCourseSelection
 } from '../selection'
 import type { AccountInfo } from '@shared/ipc'
-import type { Block, Course, CourseStatus, SemesterCourses } from '@shared/types'
+import type { Block, Course, CourseStatus, SemesterCourses, TeacherPreferences } from '@shared/types'
+import { getTeacherPreference, toggleTeacherState } from '@shared/teacherPrefs'
 import type { JointPlan } from '@services/joint'
 
 const STATUS_LABEL: Record<CourseStatus, string> = {
@@ -31,6 +32,10 @@ export default function GroupPlanner(): React.JSX.Element {
   const [selections, setSelections] = useState<Record<string, string[]>>({})
   const [semesterNames, setSemesterNames] = useState<Record<string, string>>({})
   const [blocked, setBlocked] = useState<Record<string, Block[]>>({})
+  const [teacherOptions, setTeacherOptions] = useState<Record<string, Record<string, string[]>>>({})
+  const [teacherPrefs, setTeacherPrefs] = useState<Record<string, TeacherPreferences>>({})
+  const [teacherBusy, setTeacherBusy] = useState<Record<string, boolean>>({})
+  const [teacherErrors, setTeacherErrors] = useState<Record<string, string | null>>({})
   const [plan, setPlan] = useState<JointPlan | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<string[]>([])
@@ -134,6 +139,34 @@ export default function GroupPlanner(): React.JSX.Element {
       .catch(() => setError('Không lưu được ô bận của tài khoản.'))
   }
 
+  async function loadAccountTeachers(account: AccountInfo): Promise<void> {
+    const courses = selectedFor(account)
+    if (courses.length === 0) {
+      setTeacherErrors((prev) => ({ ...prev, [account.id]: 'Chưa chọn môn cho tài khoản này.' }))
+      return
+    }
+    setTeacherBusy((prev) => ({ ...prev, [account.id]: true }))
+    setTeacherErrors((prev) => ({ ...prev, [account.id]: null }))
+    try {
+      const result = await window.api.getAccountTeacherOptions(account.id, courses)
+      if (!result.ok) {
+        setTeacherErrors((prev) => ({
+          ...prev,
+          [account.id]: result.message ?? 'Không tải được danh sách giáo viên.'
+        }))
+        return
+      }
+      setTeacherOptions((prev) => ({ ...prev, [account.id]: result.options }))
+    } catch {
+      setTeacherErrors((prev) => ({
+        ...prev,
+        [account.id]: 'Không gọi được tiến trình chính để tải giáo viên.'
+      }))
+    } finally {
+      setTeacherBusy((prev) => ({ ...prev, [account.id]: false }))
+    }
+  }
+
   async function addAccount(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
     setAdding(true)
@@ -195,7 +228,8 @@ export default function GroupPlanner(): React.JSX.Element {
         users: accounts.map((account) => ({
           accountId: account.id,
           courses: selectedFor(account),
-          blocked: blocked[account.id] ?? []
+          blocked: blocked[account.id] ?? [],
+          teacherPreferences: teacherPrefs[account.id] ?? {}
         }))
       })
       if (!result.ok || !result.plan) {
@@ -334,6 +368,65 @@ export default function GroupPlanner(): React.JSX.Element {
                   </li>
                 ))}
               </ul>
+
+              <details className="teacher-panel">
+                <summary>Giáo viên mong muốn / không mong muốn</summary>
+                <p className="muted small">
+                  Bấm tên GV để chuyển: mong muốn → không mong muốn → bỏ chọn.
+                </p>
+                <div className="toolbar">
+                  <button
+                    type="button"
+                    onClick={() => void loadAccountTeachers(account)}
+                    disabled={teacherBusy[account.id] ?? false}
+                  >
+                    {teacherBusy[account.id] ? 'Đang tải giáo viên…' : 'Tải danh sách giáo viên'}
+                  </button>
+                </div>
+                {teacherErrors[account.id] && (
+                  <p className="notice error" role="alert">
+                    {teacherErrors[account.id]}
+                  </p>
+                )}
+                <div className="teacher-courses">
+                  {selectedFor(account).map((code) => {
+                    const teachers = teacherOptions[account.id]?.[code] ?? []
+                    if (teachers.length === 0) return null
+                    const preference = getTeacherPreference(teacherPrefs[account.id] ?? {}, code)
+                    return (
+                      <div key={code} className="teacher-course">
+                        <div className="teacher-course-title">{names[code] ?? code}</div>
+                        <div className="teacher-chips">
+                          {teachers.map((teacher) => {
+                            const state = preference.prefer.includes(teacher)
+                              ? 'prefer'
+                              : preference.avoid.includes(teacher)
+                                ? 'avoid'
+                                : ''
+                            return (
+                              <button
+                                key={teacher}
+                                type="button"
+                                className={`teacher-chip ${state}`}
+                                onClick={() => {
+                                  setTeacherPrefs((prev) => ({
+                                    ...prev,
+                                    [account.id]: toggleTeacherState(prev[account.id] ?? {}, code, teacher)
+                                  }))
+                                  setPlan(null)
+                                }}
+                              >
+                                {teacher}
+                                {state === 'prefer' ? ' ✓' : state === 'avoid' ? ' ✕' : ''}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </details>
 
               <p className="muted small">Ô không muốn học của {account.name}</p>
               <TimetableGrid

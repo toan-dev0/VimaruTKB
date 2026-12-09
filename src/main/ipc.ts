@@ -18,7 +18,8 @@ import {
   type EnsureAccountResult,
   type AccountBlockedPayload,
   type JointSolvePayload,
-  type JointSolveResponse
+  type JointSolveResponse,
+  type TeacherOptionsResult
 } from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
 import {
@@ -34,6 +35,7 @@ import {
 import { AUTOMATION_PARTITION } from './automation/electronDriver'
 import { registerFixtureIpc } from './e2e'
 import { sanitizeBlocked } from './store/blocked'
+import { sanitizeTeacherPreferences } from '@shared/teacherPrefs'
 import type { Block, CourseStatus } from '@shared/types'
 import { groupOf } from '@shared/courseGroups'
 import { solve } from '@services/solver'
@@ -209,6 +211,10 @@ export function registerIpc(): void {
         blocked,
         status,
         exclude,
+        teacherPreferences: sanitizeTeacherPreferences(
+          candidate.teacherPreferences,
+          new Set(courses)
+        ),
         exclusiveGroups: [...groups.values()]
       })
       return { ok: true, result }
@@ -449,6 +455,39 @@ export function registerIpc(): void {
         return await getAccountManager().solveJoint(candidate as JointSolvePayload)
       } catch (error) {
         return { ok: false, message: describeError(error) }
+      }
+    }
+  )
+
+
+  ipcMain.handle(
+    IpcChannels.teacherOptionsGet,
+    async (_event, courses: unknown): Promise<TeacherOptionsResult> => {
+      if (!Array.isArray(courses)) {
+        return { ok: false, options: {}, message: 'Danh sách môn không hợp lệ.' }
+      }
+      try {
+        return await getAccountManager().teacherOptions('current', courses)
+      } catch (error) {
+        return { ok: false, options: {}, message: describeError(error) }
+      }
+    }
+  )
+
+  ipcMain.handle(
+    IpcChannels.accountTeacherOptionsGet,
+    async (_event, payload: unknown): Promise<TeacherOptionsResult> => {
+      if (!payload || typeof payload !== 'object') {
+        return { ok: false, options: {}, message: 'Dữ liệu không hợp lệ.' }
+      }
+      const candidate = payload as { accountId?: unknown; courses?: unknown }
+      if (typeof candidate.accountId !== 'string' || !Array.isArray(candidate.courses)) {
+        return { ok: false, options: {}, message: 'Dữ liệu không hợp lệ.' }
+      }
+      try {
+        return await getAccountManager().teacherOptions(candidate.accountId, candidate.courses)
+      } catch (error) {
+        return { ok: false, options: {}, message: describeError(error) }
       }
     }
   )

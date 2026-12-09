@@ -1,4 +1,4 @@
-import type { Block, CourseStatus, Section } from '@shared/types'
+import type { Block, CourseStatus, Section, TeacherPreferences } from '@shared/types'
 import { overlaps, overlapsAny } from '@shared/time'
 
 export interface SectionVariant {
@@ -25,6 +25,8 @@ export interface SolveInput {
   exclude?: string[]
   /** Ghim lớp cho môn, dạng `sectionId` hoặc `sectionId.COHORT`. */
   fixed?: Record<string, string>
+  /** Giáo viên mong muốn / không mong muốn theo môn. */
+  teacherPreferences?: TeacherPreferences
   maxSolutions?: number
   timeLimitMs?: number
 }
@@ -56,6 +58,18 @@ export const DEFAULT_TIME_LIMIT_MS = 900
 /** Sinh các biến thể của một lớp: Lý thuyết + đúng một cohort TH (nếu có). */
 export function variantKey(variant: Pick<SectionVariant, 'sectionId' | 'cohort'>): string {
   return `${variant.sectionId}${variant.cohort ? `.${variant.cohort}` : ''}`
+}
+
+/** Tên các giảng viên thực sự tham gia biến thể lớp (LT + cohort được chọn). */
+export function variantTeachers(variant: SectionVariant): string[] {
+  const chosen = variant.section.components.filter(
+    (component) => !component.cohort || component.cohort === variant.cohort
+  )
+  const names = chosen
+    .map((component) => component.teacher?.trim())
+    .filter((name): name is string => Boolean(name))
+  if (names.length === 0 && variant.section.teacher?.trim()) names.push(variant.section.teacher.trim())
+  return [...new Set(names)]
 }
 
 export function sectionVariants(section: Section): SectionVariant[] {
@@ -112,7 +126,10 @@ function hasSelfOverlap(blocks: Block[]): boolean {
   return false
 }
 
-function computeScore(assignments: PlacedSection[]): number {
+function computeScore(
+  assignments: PlacedSection[],
+  teacherPreferences?: TeacherPreferences
+): number {
   const byDay = new Map<number, number[]>()
   let lateCount = 0
   for (const assignment of assignments) {
@@ -131,7 +148,21 @@ function computeScore(assignments: PlacedSection[]): number {
     const last = sorted[sorted.length - 1] as number
     gaps += last - first + 1 - sorted.length
   }
-  return byDay.size * 100 + gaps * 10 + lateCount * 5
+  let teacherBonus = 0
+  for (const assignment of assignments) {
+    const preferred = teacherPreferences?.[assignment.courseCode]?.prefer ?? []
+    if (preferred.length === 0) continue
+    const teachers = variantTeachers({
+      courseCode: assignment.courseCode,
+      sectionId: assignment.sectionId,
+      cohort: assignment.cohort,
+      section: assignment.section,
+      blocks: assignment.blocks,
+      full: false
+    })
+    if (teachers.some((teacher) => preferred.includes(teacher))) teacherBonus -= 120
+  }
+  return byDay.size * 100 + gaps * 10 + lateCount * 5 + teacherBonus
 }
 
 function signatureOf(assignments: PlacedSection[]): string {
@@ -169,6 +200,7 @@ export function solve(input: SolveInput): SolveResult {
     const sections = input.sections[code] ?? []
     const candidates: Candidate[] = []
     const fixedKey = input.fixed?.[code]
+    const avoid = new Set(input.teacherPreferences?.[code]?.avoid ?? [])
     for (const section of sections) {
       for (const variant of sectionVariants(section)) {
         if (fixedKey && variantKey(variant) !== fixedKey) continue
@@ -176,6 +208,10 @@ export function solve(input: SolveInput): SolveResult {
         if (variant.blocks.length > 0 && hasSelfOverlap(variant.blocks)) continue
         if (variant.blocks.length > 0 && variant.blocks.some((block) => overlapsAny(block, blocked))) {
           continue
+        }
+        if (avoid.size > 0) {
+          const teachers = variantTeachers(variant)
+          if (teachers.some((teacher) => avoid.has(teacher))) continue
         }
         candidates.push({ courseCode: code, section, variant })
       }
@@ -191,11 +227,19 @@ export function solve(input: SolveInput): SolveResult {
     if (!eligible(course)) continue
     const candidates = variantsFor(course)
     if (candidates.length === 0) {
+      const avoiding = (input.teacherPreferences?.[course]?.avoid.length ?? 0) > 0
       return {
         solutions: [],
         exhausted: true,
-        reason: `Môn ${course} không có lớp hợp lệ (đầy, trùng ô bận hoặc chưa có dữ liệu lớp).`,
-        suggestions: ['Bỏ bớt ô bận', 'Làm mới dữ liệu lớp', 'Bỏ chọn môn này']
+        reason: `Môn ${course} không có lớp hợp lệ (đầy, trùng ô bận${
+          avoiding ? ', bị loại bởi giáo viên không mong muốn' : ''
+        } hoặc chưa có dữ liệu lớp).`,
+        suggestions: [
+          'Bỏ bớt ô bận',
+          'Làm mới dữ liệu lớp',
+          ...(avoiding ? ['Bỏ giáo viên không mong muốn'] : []),
+          'Bỏ chọn môn này'
+        ]
       }
     }
     variables.push({ label: course, candidates })
@@ -255,7 +299,11 @@ export function solve(input: SolveInput): SolveResult {
         }))
       const signature = signatureOf(assignments)
       if (!exclude.has(signature)) {
-        found.push({ assignments, score: computeScore(assignments), signature })
+        found.push({
+          assignments,
+          score: computeScore(assignments, input.teacherPreferences),
+          signature
+        })
       }
       return
     }

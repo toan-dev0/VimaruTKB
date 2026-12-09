@@ -12,6 +12,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 4. **Tự tạo thời khóa biểu** hợp lệ (tôn trọng ô nghỉ, không trùng lịch), có nút **"Tạo cái khác"**.
 5. **Xuất phiếu gợi ý** (mã lớp, lịch, phòng, GV) và mở trang đăng ký để người dùng tự ĐK.
 6. **Học chung nhiều tài khoản**: thêm tài khoản, chọn môn/ô bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
+7. **Chọn giáo viên mong muốn / không mong muốn** theo từng môn; GV bị tránh bị loại khỏi lịch, GV mong muốn được ưu tiên.
 
 **Không làm:** tự động đăng ký/hủy, gửi dữ liệu ra ngoài, backend/cloud.
 
@@ -25,7 +26,7 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | --- | --- |
 | [`QUY_TAC_DA_CHOT.md`](QUY_TAC_DA_CHOT.md) | Các quyết định đã chốt (QĐ-01 → QĐ-14). **Ưu tiên cao nhất** |
 | [`WORKFLOW.md`](WORKFLOW.md) | Quy trình hằng ngày B1 → B6, nhánh git, lệnh build/test |
-| [`spec/README.md`](spec/README.md) | Bảng 22 task theo thứ tự phụ thuộc + 4 đợt |
+| [`spec/README.md`](spec/README.md) | Bảng 23 task theo thứ tự phụ thuộc + 4 đợt |
 | [`spec/giai-doan-1..4/`](spec/) | Đặc tả từng task (mô tả, luồng, tiêu chí nghiệm thu, test tối thiểu) |
 | [`checklist/README.md`](checklist/README.md) | Checklist làm việc theo task |
 | [`checklist/giai-doan-1..4/`](checklist/) | Checklist B1 → B6 cho từng task |
@@ -39,7 +40,7 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | 1 | Nền tảng & đọc dữ liệu (read-only) | App khung Electron; đăng nhập; tải & cache chương trình + lớp học phần | T-01, T-02, T-03, UC-01 → UC-04, T-04, T-05 |
 | 2 | Lập thời khóa biểu | Solver CSP; lưới tích ô nghỉ; chọn môn; tạo & đổi phương án | T-06, UC-05 → UC-09 |
 | 3 | Hoàn thiện & phát hành | Xuất phiếu/.ics; cài đặt; làm mới/lỗi; đóng gói Win/Linux; E2E | UC-10, UC-11, UC-12, T-07, T-08, T-09 |
-| 4 | Học chung nhiều tài khoản | Quản lý nhiều phiên; chọn môn/ô bận từng người; xếp lịch chung tối đa môn học chung | UC-13 |
+| 4 | Học chung & giáo viên | Quản lý nhiều phiên; chọn môn/ô bận từng người; xếp lịch chung tối đa môn học chung; chọn GV mong muốn/không mong muốn | UC-13, UC-14 |
 
 Phân hệ: **A. Nền tảng · B. Đọc dữ liệu Vimaru · C. Lập thời khóa biểu · D. Xuất & phát hành · E. Cài đặt.**
 

@@ -1,4 +1,4 @@
-import type { Block, SemesterCache, SemesterCourses } from './types'
+import type { Block, SemesterCache, SemesterCourses, TeacherPreferences } from './types'
 import type { SolveResult } from '../services/solver'
 import type { JointPlan } from '../services/joint'
 
@@ -26,7 +26,9 @@ export const IpcChannels = {
   accountsEnsure: 'accounts:ensure',
   accountBlockedGet: 'account:blocked:get',
   accountBlockedSave: 'account:blocked:save',
-  jointSolve: 'joint:solve'
+  jointSolve: 'joint:solve',
+  teacherOptionsGet: 'teachers:options',
+  accountTeacherOptionsGet: 'account:teachers:options'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -56,6 +58,7 @@ export interface SolvePayload {
   courses: string[]
   blocked: Block[]
   exclude?: string[]
+  teacherPreferences?: TeacherPreferences
 }
 
 export interface SolveResponse {
@@ -130,6 +133,7 @@ export interface JointSolveUserPayload {
   accountId: string
   courses: string[]
   blocked: Block[]
+  teacherPreferences?: TeacherPreferences
 }
 
 export interface JointSolvePayload {
@@ -141,6 +145,12 @@ export interface JointSolveResponse {
   plan?: JointPlan
   message?: string
   suggestions?: string[]
+}
+
+export interface TeacherOptionsResult {
+  ok: boolean
+  options: Record<string, string[]>
+  message?: string
 }
 
 export interface SettingsView {
@@ -178,4 +188,9 @@ export interface AppApi {
   getAccountBlocked: (accountId: string) => Promise<Block[]>
   saveAccountBlocked: (payload: AccountBlockedPayload) => Promise<boolean>
   solveJoint: (payload: JointSolvePayload) => Promise<JointSolveResponse>
+  getTeacherOptions: (courses: string[]) => Promise<TeacherOptionsResult>
+  getAccountTeacherOptions: (
+    accountId: string,
+    courses: string[]
+  ) => Promise<TeacherOptionsResult>
 }

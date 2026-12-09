@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
 import { ResultActions, ResultDetails } from '../components/ResultView'
-import type { Block } from '@shared/types'
+import type { Block, TeacherPreferences } from '@shared/types'
+import { getTeacherPreference, toggleTeacherState } from '@shared/teacherPrefs'
 import type { SolveResult, Solution } from '@services/solver'
 
 export interface PlannerProps {
@@ -16,6 +17,10 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
   const [busy, setBusy] = useState(false)
   const [regId, setRegId] = useState<string | null>(null)
   const [courseNames, setCourseNames] = useState<Record<string, string>>({})
+  const [teacherOptions, setTeacherOptions] = useState<Record<string, string[]>>({})
+  const [teacherPrefs, setTeacherPrefs] = useState<TeacherPreferences>({})
+  const [teacherBusy, setTeacherBusy] = useState(false)
+  const [teacherError, setTeacherError] = useState<string | null>(null)
   const [imageNotice, setImageNotice] = useState<string | null>(null)
   const gridRef = useRef<HTMLDivElement | null>(null)
 
@@ -43,6 +48,42 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
       alive = false
     }
   }, [])
+
+  const selectedKey = selectedCourses.join('|')
+
+  useEffect(() => {
+    setTeacherOptions({})
+    setTeacherError(null)
+    const codes = selectedKey ? selectedKey.split('|') : []
+    setTeacherPrefs((prev) => {
+      const next: TeacherPreferences = {}
+      for (const code of codes) {
+        if (prev[code]) next[code] = prev[code]
+      }
+      return next
+    })
+  }, [selectedKey])
+
+  async function loadTeachers(): Promise<void> {
+    if (selectedCourses.length === 0) {
+      setTeacherError('Chưa chọn môn. Hãy chọn môn trước khi tải giáo viên.')
+      return
+    }
+    setTeacherBusy(true)
+    setTeacherError(null)
+    try {
+      const result = await window.api.getTeacherOptions(selectedCourses)
+      if (!result.ok) {
+        setTeacherError(result.message ?? 'Không tải được danh sách giáo viên.')
+        return
+      }
+      setTeacherOptions(result.options)
+    } catch {
+      setTeacherError('Không gọi được tiến trình chính để tải giáo viên.')
+    } finally {
+      setTeacherBusy(false)
+    }
+  }
 
   function persist(cells: Block[]): void {
     setBlocked(cells)
@@ -86,7 +127,12 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
     setBusy(true)
     setError(null)
     try {
-      const response = await window.api.runSolver({ courses: selectedCourses, blocked, exclude })
+      const response = await window.api.runSolver({
+        courses: selectedCourses,
+        blocked,
+        exclude,
+        teacherPreferences: teacherPrefs
+      })
       if (!response.ok || !response.result) {
         setError(response.message ?? 'Không tạo được thời khóa biểu.')
         if (!keepOnEmpty) setResult(null)
@@ -133,6 +179,65 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
         Chạm vào ô (thứ/tiết) để đánh dấu bận/nghỉ. Các ô này sẽ được tôn trọng khi tạo thời khóa
         biểu.
       </p>
+
+      <details className="teacher-panel">
+        <summary>Giáo viên mong muốn / không mong muốn</summary>
+        <p className="muted small">
+          Bấm tên giảng viên để chuyển: mong muốn → không mong muốn → bỏ chọn. Giáo viên bị tránh sẽ
+          không được xếp nếu còn lớp khác.
+        </p>
+        <div className="toolbar">
+          <button type="button" onClick={() => void loadTeachers()} disabled={teacherBusy}>
+            {teacherBusy ? 'Đang tải giáo viên…' : 'Tải danh sách giáo viên'}
+          </button>
+        </div>
+        {teacherError && (
+          <p className="notice error" role="alert">
+            {teacherError}
+          </p>
+        )}
+        <div className="teacher-courses">
+          {selectedCourses.map((code) => {
+            const teachers = teacherOptions[code] ?? []
+            if (teachers.length === 0) return null
+            const preference = getTeacherPreference(teacherPrefs, code)
+            return (
+              <div key={code} className="teacher-course">
+                <div className="teacher-course-title">{courseNames[code] ?? code}</div>
+                <div className="teacher-chips">
+                  {teachers.map((teacher) => {
+                    const state = preference.prefer.includes(teacher)
+                      ? 'prefer'
+                      : preference.avoid.includes(teacher)
+                        ? 'avoid'
+                        : ''
+                    return (
+                      <button
+                        key={teacher}
+                        type="button"
+                        className={`teacher-chip ${state}`}
+                        title={
+                          state === 'prefer'
+                            ? 'Đang mong muốn – bấm để chuyển sang không mong muốn'
+                            : state === 'avoid'
+                              ? 'Đang không mong muốn – bấm để bỏ chọn'
+                              : 'Bấm để chọn mong muốn'
+                        }
+                        onClick={() =>
+                          setTeacherPrefs((prev) => toggleTeacherState(prev, code, teacher))
+                        }
+                      >
+                        {teacher}
+                        {state === 'prefer' ? ' ✓' : state === 'avoid' ? ' ✕' : ''}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </details>
 
       <div className="toolbar">
         <button type="button" onClick={generate} disabled={busy}>

@@ -57,3 +57,11 @@ export interface CacheEnvelope {
   schemaVersion: number
   data: SemesterCache
 }
+
+/** Lựa chọn giảng viên theo môn (tên giảng viên từ dữ liệu lớp). */
+export interface TeacherPreference {
+  prefer: string[]
+  avoid: string[]
+}
+
+export type TeacherPreferences = Record<string, TeacherPreference>

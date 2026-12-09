@@ -44,7 +44,11 @@ const api: AppApi = {
     ipcRenderer.invoke(IpcChannels.accountBlockedGet, accountId),
   saveAccountBlocked: (payload: AccountBlockedPayload) =>
     ipcRenderer.invoke(IpcChannels.accountBlockedSave, payload),
-  solveJoint: (payload: JointSolvePayload) => ipcRenderer.invoke(IpcChannels.jointSolve, payload)
+  solveJoint: (payload: JointSolvePayload) => ipcRenderer.invoke(IpcChannels.jointSolve, payload),
+  getTeacherOptions: (courses: string[]) =>
+    ipcRenderer.invoke(IpcChannels.teacherOptionsGet, courses),
+  getAccountTeacherOptions: (accountId: string, courses: string[]) =>
+    ipcRenderer.invoke(IpcChannels.accountTeacherOptionsGet, { accountId, courses })
 }
 
 contextBridge.exposeInMainWorld('api', api)

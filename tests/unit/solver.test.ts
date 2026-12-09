@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sectionVariants, solve, variantKey } from '@services/solver'
+import { sectionVariants, solve, variantKey, variantTeachers } from '@services/solver'
 import type { Block, Section } from '@shared/types'
 
 const blk = (day: number, periods: number[], room?: string): Block => ({ day, periods, room })
@@ -96,6 +96,84 @@ describe('T-06 solver ràng buộc cứng', () => {
     })
     expect(result.solutions).toHaveLength(0)
     expect(result.reason).toContain('A')
+  })
+
+  it('loại lớp có giáo viên không mong muốn', () => {
+    const result = solve({
+      courses: ['A'],
+      sections: {
+        A: [
+          section('N01', 'A', [blk(2, [1])], { teacher: 'GV Bị Tránh' }),
+          section('N02', 'A', [blk(3, [1])], { teacher: 'GV Ổn' })
+        ]
+      },
+      teacherPreferences: { A: { prefer: [], avoid: ['GV Bị Tránh'] } }
+    })
+    expect(result.solutions[0]?.assignments[0]?.sectionId).toBe('N02')
+  })
+
+  it('ưu tiên giáo viên mong muốn khi cùng hợp lệ', () => {
+    const result = solve({
+      courses: ['A'],
+      sections: {
+        A: [
+          section('N01', 'A', [blk(2, [1])], { teacher: 'GV Thường' }),
+          section('N02', 'A', [blk(3, [1])], { teacher: 'GV Mong Muốn' })
+        ]
+      },
+      teacherPreferences: { A: { prefer: ['GV Mong Muốn'], avoid: [] } }
+    })
+    expect(result.solutions[0]?.assignments[0]?.sectionId).toBe('N02')
+  })
+
+  it('ưu tiên GV không làm mất nghiệm khi lớp mong muốn bị chặn', () => {
+    const result = solve({
+      courses: ['A'],
+      sections: {
+        A: [
+          section('N01', 'A', [blk(2, [1])], { teacher: 'GV Thường' }),
+          section('N02', 'A', [blk(3, [1])], { teacher: 'GV Mong Muốn' })
+        ]
+      },
+      blocked: [blk(3, [1])],
+      teacherPreferences: { A: { prefer: ['GV Mong Muốn'], avoid: [] } }
+    })
+    expect(result.solutions[0]?.assignments[0]?.sectionId).toBe('N01')
+  })
+
+  it('vô nghiệm khi chỉ còn lớp của GV bị tránh, báo gợi ý bỏ lựa chọn', () => {
+    const result = solve({
+      courses: ['A'],
+      sections: { A: [section('N01', 'A', [blk(2, [1])], { teacher: 'GV Bị Tránh' })] },
+      teacherPreferences: { A: { prefer: [], avoid: ['GV Bị Tránh'] } }
+    })
+    expect(result.solutions).toHaveLength(0)
+    expect(result.reason).toContain('giáo viên không mong muốn')
+    expect(result.suggestions).toContain('Bỏ giáo viên không mong muốn')
+  })
+
+  it('xét cả giảng viên thành phần TH của bundle', () => {
+    const bundle: Section = {
+      id: 'N04',
+      courseCode: 'A',
+      name: 'N04',
+      cohorts: ['TH1'],
+      blocks: [],
+      components: [
+        { name: 'N04', teacher: 'GV Lý Thuyết', blocks: [blk(3, [1])], full: false },
+        { name: 'N04.TH1', cohort: 'TH1', teacher: 'GV Thực Hành', blocks: [blk(2, [1])], full: false }
+      ],
+      teacher: 'GV Lý Thuyết',
+      full: false
+    }
+    const variant = sectionVariants(bundle)[0]!
+    expect(variantTeachers(variant)).toEqual(['GV Lý Thuyết', 'GV Thực Hành'])
+    const result = solve({
+      courses: ['A'],
+      sections: { A: [bundle] },
+      teacherPreferences: { A: { prefer: [], avoid: ['GV Thực Hành'] } }
+    })
+    expect(result.solutions).toHaveLength(0)
   })
 
   it('loại lớp đã đầy', () => {
