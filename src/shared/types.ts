@@ -18,6 +18,10 @@ export interface Block {
   day: number
   periods: number[]
   room?: string
+  /** Ngày bắt đầu áp dụng (yyyy-mm-dd), lấy từ "Từ ngày ...". */
+  startDate?: string
+  /** Ngày kết thúc áp dụng (yyyy-mm-dd), lấy từ "đến ngày ...". */
+  endDate?: string
 }
 
 export interface SectionComponent {

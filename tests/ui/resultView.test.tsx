@@ -4,7 +4,15 @@ import ResultView from '@renderer/components/ResultView'
 import type { Section } from '@shared/types'
 import type { Solution } from '@services/solver'
 
-const blocks = [{ day: 3, periods: [6, 7], room: '312-A4' }]
+const blocks = [
+  {
+    day: 3,
+    periods: [6, 7],
+    room: '312-A4',
+    startDate: '2026-02-15',
+    endDate: '2026-05-29'
+  }
+]
 const section: Section = {
   id: 'N04',
   courseCode: '17209',
@@ -39,15 +47,35 @@ describe('UC-09 hiển thị kết quả', () => {
     expect(document.querySelector('table.result-table')?.textContent).toContain('N04.TH1')
     expect(document.querySelector('table.result-table')?.textContent).toContain('Lý thuyết đồ thị')
     expect(document.querySelector('table.result-table')?.textContent).toContain('312-A4')
+    expect(document.querySelector('table.result-table')?.textContent).toContain(
+      'Từ 15/02/2026 đến 29/05/2026'
+    )
+    expect(document.querySelector('table.result-table')?.textContent).not.toContain('Thứ 3 tiết')
     expect(screen.getByText('Nguyễn Vương Thịnh')).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'Thứ – Tiết – Phòng' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Thời gian' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Phòng' })).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: 'Loại lớp' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('columnheader', { name: 'Phòng' })).not.toBeInTheDocument()
   })
 
   it('tách dòng Lý thuyết và Thực hành với thời gian riêng', () => {
-    const ltBlocks = [{ day: 3, periods: [6, 7], room: '312-A4' }]
-    const thBlocks = [{ day: 2, periods: [2, 3], room: '317-A4' }]
+    const ltBlocks = [
+      {
+        day: 3,
+        periods: [6, 7],
+        room: '312-A4',
+        startDate: '2026-02-15',
+        endDate: '2026-05-29'
+      }
+    ]
+    const thBlocks = [
+      {
+        day: 2,
+        periods: [2, 3],
+        room: '317-A4',
+        startDate: '2026-04-05',
+        endDate: '2026-05-29'
+      }
+    ]
     const bundle: Section = {
       id: 'N04',
       courseCode: '17209',
@@ -78,8 +106,9 @@ describe('UC-09 hiển thị kết quả', () => {
     const table = document.querySelector('table.result-table') as HTMLElement
     expect(table.textContent).toContain('N04')
     expect(table.textContent).toContain('N04.TH1')
-    expect(table.textContent).toContain('Thứ 3 tiết 6,7 – 312-A4')
-    expect(table.textContent).toContain('Thứ 2 tiết 2,3 – 317-A4')
+    expect(table.textContent).toContain('Từ 15/02/2026 đến 29/05/2026')
+    expect(table.textContent).toContain('Từ 05/04/2026 đến 29/05/2026')
+    expect(table.textContent).toContain('312-A4')
     expect(table.textContent).toContain('317-A4')
     expect(table.textContent).toContain('GV Lý Thuyết')
     expect(table.textContent).toContain('GV Thực Hành')

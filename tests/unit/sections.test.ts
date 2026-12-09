@@ -27,6 +27,19 @@ describe('UC-03 parse lịch', () => {
     expect(blocks[0]).toEqual({ day: 2, periods: [1, 2, 3], room: '101-A1' })
   })
 
+  it('parse khoảng ngày từ ngày đến ngày', () => {
+    const blocks = parseSchedules(
+      'Từ ngày 15/02/2027 đến ngày 29/05/2027 | Thứ 3 - Tiết 6, 7 - Phòng 312-A4'
+    )
+    expect(blocks[0]).toMatchObject({
+      day: 3,
+      periods: [6, 7],
+      room: '312-A4',
+      startDate: '2027-02-15',
+      endDate: '2027-05-29'
+    })
+  })
+
   it('parse đủ hai buổi/tuần của môn thể thao (dòng tiếp nối)', () => {
     const sections = parseSections(SPORT_HTML, '27101')
     expect(sections).toHaveLength(1)
@@ -39,9 +52,7 @@ describe('UC-03 parse lịch', () => {
   })
 
   it('không nuốt buổi thứ hai khi hai lịch nằm cùng chuỗi', () => {
-    const blocks = parseSchedules(
-      'Thứ 3 - Tiết 1, 2 - Phòng Sân 1 Thứ 5 - Tiết 1, 2 - Phòng Sân 2'
-    )
+    const blocks = parseSchedules('Thứ 3 - Tiết 1, 2 - Phòng Sân 1 Thứ 5 - Tiết 1, 2 - Phòng Sân 2')
     expect(blocks).toHaveLength(2)
     expect(blocks.map((b) => b.room)).toEqual(['Sân 1', 'Sân 2'])
   })
@@ -55,6 +66,10 @@ describe('UC-03 bundle và cohort TH1/TH2 (cấu trúc thật)', () => {
     expect(section?.id).toBe('N04')
     expect(section?.components.map((c) => c.name)).toEqual(['N04', 'N04.TH1', 'N04.TH2'])
     expect(section?.blocks).toHaveLength(3)
+    const lt = section?.components.find((c) => c.name === 'N04')
+    const th1 = section?.components.find((c) => c.name === 'N04.TH1')
+    expect(lt?.blocks[0]).toMatchObject({ startDate: '2027-02-15', endDate: '2027-05-29' })
+    expect(th1?.blocks[0]).toMatchObject({ startDate: '2027-04-05', endDate: '2027-05-29' })
   })
 
   it('nhận diện cohort TH1/TH2 là nhóm thay thế', () => {

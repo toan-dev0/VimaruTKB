@@ -69,13 +69,30 @@ export interface ResultViewProps {
   courseNames?: Record<string, string>
 }
 
-function formatBlocks(blocks: Block[]): string {
-  return blocks
-    .map(
-      (block) =>
-        `Thứ ${block.day} tiết ${block.periods.join(',')}${block.room ? ` – ${block.room}` : ''}`
-    )
-    .join('; ')
+function formatIsoDate(value?: string): string {
+  if (!value) return ''
+  const [year, month, day] = value.split('-')
+  if (!year || !month || !day) return value
+  return `${day}/${month}/${year}`
+}
+
+function formatDateRange(blocks: Block[]): string {
+  const seen = new Set<string>()
+  const ranges: string[] = []
+  for (const block of blocks) {
+    if (!block.startDate) continue
+    const range = block.endDate
+      ? `Từ ${formatIsoDate(block.startDate)} đến ${formatIsoDate(block.endDate)}`
+      : `Từ ${formatIsoDate(block.startDate)}`
+    if (seen.has(range)) continue
+    seen.add(range)
+    ranges.push(range)
+  }
+  return ranges.join('; ')
+}
+
+function roomsOf(blocks: Block[]): string {
+  return [...new Set(blocks.map((block) => block.room).filter(Boolean))].join(', ')
 }
 
 function countViolations(solution: Solution, blocked: Block[]): number {
@@ -121,7 +138,8 @@ export function ResultDetails({
             <th>Mã môn học</th>
             <th>Tên môn học</th>
             <th>Mã lớp</th>
-            <th>Thứ – Tiết – Phòng</th>
+            <th>Thời gian</th>
+            <th>Phòng</th>
             <th>Giảng viên</th>
           </tr>
         </thead>
@@ -131,7 +149,8 @@ export function ResultDetails({
               <td>{row.courseCode}</td>
               <td>{row.courseName}</td>
               <td>{row.sectionLabel}</td>
-              <td>{formatBlocks(row.blocks)}</td>
+              <td>{formatDateRange(row.blocks)}</td>
+              <td>{roomsOf(row.blocks)}</td>
               <td>{row.teacher ?? ''}</td>
             </tr>
           ))}

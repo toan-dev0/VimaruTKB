@@ -26,6 +26,21 @@ describe('T-05 parse lịch', () => {
       'Từ ngày 15/02/2027<br>Thứ 3 - Tiết 1, 2 - Phòng Sân 1<br>Thứ 5 - Tiết 1, 2 - Phòng Sân 2'
     )
     expect(blocks.map((b) => b.day)).toEqual([3, 5])
+    expect(blocks.map((b) => b.startDate)).toEqual(['2027-02-15', '2027-02-15'])
+    expect(blocks.map((b) => b.endDate)).toEqual([undefined, undefined])
+  })
+
+  it('parse khoảng ngày từ ngày đến ngày', () => {
+    const blocks = parseLichAll(
+      'Từ ngày 15/02/2027 đến ngày 29/05/2027 | Thứ 3 - Tiết 6, 7 - Phòng 312-A4'
+    )
+    expect(blocks[0]).toMatchObject({
+      day: 3,
+      periods: [6, 7],
+      room: '312-A4',
+      startDate: '2027-02-15',
+      endDate: '2027-05-29'
+    })
   })
 
   it('parse danh sách tiết có khoảng và số lẻ', () => {

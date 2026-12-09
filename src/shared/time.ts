@@ -8,6 +8,16 @@ export const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
 const SCHEDULE_PATTERN =
   /Thứ\s*(\d)\s*[-–—:]\s*Tiết\s*([0-9,\s\-–]+?)\s*[-–—]\s*Phòng\s*([^|<]+?)(?=\s*Thứ\s*\d|\s*\||\s*$)/gi
 
+const DATE_RANGE_PATTERN =
+  /Từ\s+ngày\s+(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s*(?:đến|tới)\s*ngày\s*(\d{1,2})\/(\d{1,2})\/(\d{4}))?/gi
+
+function isoDate(day: string, month: string, year: string): string | null {
+  const dayNumber = Number(day)
+  const monthNumber = Number(month)
+  if (monthNumber < 1 || monthNumber > 12 || dayNumber < 1 || dayNumber > 31) return null
+  return `${year}-${String(monthNumber).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`
+}
+
 export function parsePeriodList(raw: string): number[] {
   const periods = new Set<number>()
   const tokens = raw.split(/[,\s]+/).filter(Boolean)
@@ -30,13 +40,28 @@ export function parseLichAll(text: string): Block[] {
   const normalized = text
     .replace(/<br\s*\/?>/gi, ' | ')
     .replace(/<\/(?:div|p|li|tr|td|span)>/gi, ' | ')
+  const dateRanges = [...normalized.matchAll(DATE_RANGE_PATTERN)]
+    .map((match) => {
+      const startDate = isoDate(match[1] ?? '', match[2] ?? '', match[3] ?? '')
+      const endDate = match[4] ? isoDate(match[4], match[5] ?? '', match[6] ?? '') : null
+      return { index: match.index ?? 0, startDate, endDate }
+    })
+    .filter((range): range is { index: number; startDate: string; endDate: string | null } =>
+      Boolean(range.startDate)
+    )
   const blocks: Block[] = []
   for (const match of normalized.matchAll(SCHEDULE_PATTERN)) {
     const day = Number(match[1])
     const periods = parsePeriodList(match[2] ?? '')
     const room = (match[3] ?? '').trim()
     if (!Number.isFinite(day) || periods.length === 0) continue
-    blocks.push({ day, periods, room: room || undefined })
+    const block: Block = { day, periods, room: room || undefined }
+    const range = dateRanges.filter((item) => item.index <= (match.index ?? 0)).at(-1)
+    if (range) {
+      block.startDate = range.startDate
+      if (range.endDate) block.endDate = range.endDate
+    }
+    blocks.push(block)
   }
   return blocks
 }

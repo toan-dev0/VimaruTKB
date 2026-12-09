@@ -175,7 +175,8 @@ export function parseSections(html: string, courseCode = ''): Section[] {
     const scheduleText =
       columns && cells[columns.schedule] !== undefined
         ? (cells[columns.schedule] ?? '')
-        : (cells.find((cell) => /Thứ\s*\d/i.test(cell)) ?? (cells.length === 1 ? (cells[0] ?? '') : ''))
+        : (cells.find((cell) => /Thứ\s*\d/i.test(cell)) ??
+          (cells.length === 1 ? (cells[0] ?? '') : ''))
     const extra = parseSchedules(scheduleText)
     if (extra.length > 0) {
       current.blocks = dedupeBlocks([...current.blocks, ...extra])
@@ -195,9 +196,7 @@ export function parseSections(html: string, courseCode = ''): Section[] {
       full: row.full
     }))
     const main = groupRows.find((row) => !row.cohort) ?? groupRows[0]
-    const cohorts = [
-      ...new Set(groupRows.map((row) => row.cohort).filter((c): c is string => !!c))
-    ]
+    const cohorts = [...new Set(groupRows.map((row) => row.cohort).filter((c): c is string => !!c))]
     sections.push({
       id: base,
       courseCode,
@@ -224,9 +223,13 @@ export const CONFLICT_FILTER_TEXT = 'Lọc lớp không trùng thời gian'
 
 const DISABLE_CONFLICT_FILTER_SCRIPT =
   '(function(){' +
-  'var m=document.querySelector(' + JSON.stringify(MODAL_ROOT_SELECTOR) + ');' +
+  'var m=document.querySelector(' +
+  JSON.stringify(MODAL_ROOT_SELECTOR) +
+  ');' +
   'if(!m)return false;' +
-  'var hint=Array.prototype.slice.call(m.querySelectorAll("span,div")).find(function(el){return (el.textContent||"").indexOf(' + JSON.stringify(CONFLICT_FILTER_TEXT) + ')>=0});' +
+  'var hint=Array.prototype.slice.call(m.querySelectorAll("span,div")).find(function(el){return (el.textContent||"").indexOf(' +
+  JSON.stringify(CONFLICT_FILTER_TEXT) +
+  ')>=0});' +
   'var container=hint&&hint.parentElement?hint.parentElement:m;' +
   'var input=container.querySelector("input[type=checkbox]")||m.querySelector("input[type=checkbox]");' +
   'if(!input)return false;' +
@@ -291,7 +294,10 @@ function sectionsFingerprint(sections: Section[]): string {
             (component) =>
               `${component.name}[` +
               component.blocks
-                .map((block) => `${block.day}/${block.periods.join(',')}/${block.room ?? ''}`)
+                .map(
+                  (block) =>
+                    `${block.day}/${block.periods.join(',')}/${block.room ?? ''}/${block.startDate ?? ''}/${block.endDate ?? ''}`
+                )
                 .join('+') +
               ']'
           )
@@ -345,9 +351,7 @@ export async function loadSections(
 export const CLOSE_MODAL_SCRIPT = `(function(){const b=document.querySelector('.blazored-modal-close, .modal.show .close, [data-dismiss="modal"]');if(b){b.click();return true}return false})()`
 
 export const MODAL_PRESENT_SCRIPT =
-  '(function(){return !!document.querySelector(' +
-  JSON.stringify(MODAL_ROOT_SELECTOR) +
-  ')})()'
+  '(function(){return !!document.querySelector(' + JSON.stringify(MODAL_ROOT_SELECTOR) + ')})()'
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -367,9 +371,7 @@ async function waitForModalClosed(
 }
 
 /** Đóng modal danh sách lớp (chỉ đóng cửa sổ xem, không thao tác ghi) và chờ đóng hẳn. */
-export async function closeCourseModal(
-  session: Pick<BrowserSession, 'eval'>
-): Promise<void> {
+export async function closeCourseModal(session: Pick<BrowserSession, 'eval'>): Promise<void> {
   try {
     await session.eval<boolean>(CLOSE_MODAL_SCRIPT)
   } catch {
