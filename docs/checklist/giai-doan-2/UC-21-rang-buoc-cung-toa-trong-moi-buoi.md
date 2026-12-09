@@ -1,4 +1,4 @@
-# Checklist UC-21: Ràng buộc cùng tòa trong mỗi buổi sáng/chiều
+# Checklist UC-21: Đổi tòa cần tiết nghỉ trong mỗi buổi sáng/chiều
 
 | | |
 | --- | --- |
@@ -34,9 +34,9 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 
 Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của spec:
 
-- [x] Nhận diện tòa.
-- [x] Khác tòa cùng buổi bị loại.
-- [x] Cùng tòa/khác buổi hợp lệ.
+- [x] Mã tòa cụ thể.
+- [x] Liền kề khác tòa bị loại.
+- [x] Đổi tòa có tiết nghỉ hợp lệ.
 - [x] Ngoại lệ thể chất.
 - [x] Real 7 môn.
 
@@ -53,7 +53,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 
 ## B6. Mở pull request
 
-- [x] Tiêu đề PR: `UC-21: Ràng buộc cùng tòa trong mỗi buổi sáng/chiều`.
+- [x] Tiêu đề PR: `UC-21: Đổi tòa cần tiết nghỉ trong mỗi buổi sáng/chiều`.
 - [x] Mô tả PR theo mẫu: link tới file checklist này, thay đổi chính, cách kiểm thử, tiêu chí nghiệm thu.
 - [x] File checklist này nằm trong PR, các mục B1 → B5 đã tick.
 - [x] Cập nhật tình trạng sang "Chờ review" và dán link PR.
@@ -63,4 +63,4 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, phần cố ý để lại cho task khác:
 
 -
-- Solo: bỏ qua PR/GitHub review. buildingOfRoom nhận A/B/C từ phòng; mỗi buổi sáng/chiều chỉ một tòa cho môn không thể chất; thể chất tối đa 1 buổi, được cùng A/C không cùng B; sportCourses truyền vào solve/joint; UI ghi rõ. Kiểm chứng thật 7 môn vẫn có lịch hợp lệ; 25 test solver + full test; E2E xanh. Phát hành v0.5.0.
+- Solo: bỏ qua PR/GitHub review. Chuyển sang mã tòa cụ thể A1/A6/B1/B2/C1/C2; chỉ đổi tòa khi có ít nhất một tiết nghỉ giữa hai lớp liền kề. Thể chất tối đa một buổi, A/C. Kiểm chứng thật 7 môn vẫn tạo được lịch hợp lệ; 27 test solver. Phát hành v0.5.1.

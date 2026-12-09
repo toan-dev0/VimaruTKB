@@ -1,4 +1,4 @@
-# UC-21: Ràng buộc cùng tòa trong mỗi buổi sáng/chiều
+# UC-21: Đổi tòa cần tiết nghỉ trong mỗi buổi sáng/chiều
 
 | | |
 | --- | --- |
@@ -7,8 +7,8 @@
 | Tác nhân | Người dùng |
 | Loại | MỚI |
 | Đợt | 2 – Lập thời khóa biểu (solver & UI) |
-| Màn hình / IPC | Không xếp môn không thể chất khác tòa trong cùng buổi; thể chất được đi cùng A/C |
-| Dữ liệu | buildingOfRoom từ phòng thật; sportCourses theo nhóm môn |
+| Màn hình / IPC | Tòa cụ thể A1/A6/B1/B2/C1/C2; đổi tòa phải có tiết nghỉ; thể chất tối đa 1 buổi, A/C |
+| Dữ liệu | buildingOfRoom trả mã tòa cụ thể; sportCourses theo nhóm môn |
 
 ## Phụ thuộc
 
@@ -19,7 +19,7 @@
 
 ## Mô tả
 
-Tránh việc trong cùng buổi sáng/chiều phải di chuyển giữa các tòa A/B/C; môn thể chất có ngoại lệ được đi cùng tòa A hoặc C.
+Trong mỗi buổi sáng/chiều, hai lớp liền kề phải cùng tòa; được đổi sang tòa khác nếu có ít nhất một tiết nghỉ. Tòa dùng mã cụ thể A1, A6, B1, B2, C1, C2…; thể chất có ngoại lệ A/C.
 
 ## Điều kiện trước
 
@@ -28,10 +28,10 @@ Tránh việc trong cùng buổi sáng/chiều phải di chuyển giữa các t�
 
 ## Luồng chính
 
-1. Trích tòa A/B/C từ phòng (312-A4, 204A4, 310-B5, 304C2).
-2. Trong mỗi buổi sáng/chiều, các môn không thể chất phải cùng tòa.
-3. Môn thể chất được đi cùng tòa A/C, không đi cùng B.
-4. Tối đa một buổi thể chất trong cùng buổi.
+1. Trích mã tòa cụ thể từ phòng (A4, A3, B5, C2, ...).
+2. Hai lớp liền kề trong cùng buổi phải cùng tòa.
+3. Đổi tòa chỉ hợp lệ khi có ít nhất một tiết nghỉ giữa hai lớp.
+4. Môn thể chất tối đa một buổi, được đi cùng tòa A/C, không đi cùng B.
 5. Solver cá nhân và xếp lịch nhóm đều áp dụng; UI ghi rõ quy tắc.
 
 ## Luồng thay thế / ngoại lệ
@@ -42,7 +42,8 @@ Tránh việc trong cùng buổi sáng/chiều phải di chuyển giữa các t�
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Không có hai môn không thể chất khác tòa trong cùng buổi.
+- [ ] Không có hai lớp liền kề khác tòa trong cùng buổi.
+- [ ] Đổi tòa có tiết nghỉ hợp lệ; đổi tòa liền kề bị loại.
 - [ ] Thể chất + A/C hợp lệ; thể chất + B bị loại.
 - [ ] Lịch 7 môn thật vẫn tạo được.
 - [ ] Joint solver tôn trọng quy tắc.
@@ -52,9 +53,9 @@ Tránh việc trong cùng buổi sáng/chiều phải di chuyển giữa các t�
 
 Mỗi dòng dưới đây cần ít nhất một test:
 
-- [ ] Nhận diện tòa.
-- [ ] Khác tòa cùng buổi bị loại.
-- [ ] Cùng tòa/khác buổi hợp lệ.
+- [ ] Mã tòa cụ thể.
+- [ ] Liền kề khác tòa bị loại.
+- [ ] Đổi tòa có tiết nghỉ hợp lệ.
 - [ ] Ngoại lệ thể chất.
 - [ ] Real 7 môn.
 
