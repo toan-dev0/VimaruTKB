@@ -58,3 +58,4 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, phần cố ý để lại cho task khác:
 
 - Solo: bỏ qua PR/GitHub. Theo dõi chữ ký nghiệm đã xem, gửi exclude vào solver; hết nghiệm báo rõ và giữ phương án hiện tại; solver có timeLimit. Squash merge cục bộ.
+- (nâng cấp UC-19) Thay vì chỉ loại chữ ký nghiệm, solver gộp theo layoutKey (khung giờ) và Planner hiển thị thư viện khung giờ; Tạo phương án khác chỉ thêm bố cục chưa hiển thị.

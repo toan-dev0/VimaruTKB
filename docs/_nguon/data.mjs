@@ -777,11 +777,48 @@ export const tasks = [
       "Cập nhật test UI/E2E và README.",
     ],
   },
+  {
+    id: "UC-19", slug: "thu-vien-khung-gio-va-phuong-an-khac", phase: 2, module: "C", type: "MỚI",
+    title: "Thư viện khung giờ & tạo phương án khác không lặp bố cục",
+    path: "src/services/solver, src/renderer/src/components/PlanGallery.tsx, Planner.tsx", actors: "Người dùng",
+    artifact: "Nhiều khung giờ hiển thị cùng lúc; nút Tạo phương án khác chỉ thêm khung giờ mới",
+    data: "layoutKey (các ô thứ/tiết) tách khỏi mã lớp/GV/phòng",
+    deps: ["UC-08", "UC-09"], usedBy: "—",
+    desc: "Tránh việc bấm Tạo phương án khác nhiều lần mà thời khóa biểu trông như cũ; gộp nghiệm theo bố cục thời gian và cho người dùng chọn trực tiếp giữa nhiều khung giờ.",
+    pre: ["UC-08/UC-09 xong.", "Solver trả nhiều nghiệm."],
+    main: [
+      "Tính layoutKey từ các ô thứ/tiết, bỏ qua mã lớp/GV/phòng.",
+      "Solver distinctLayouts chỉ giữ nghiệm tốt nhất cho mỗi khung giờ.",
+      "Planner hiện dải thẻ xem trước các khung giờ; bấm thẻ đổi ngay TKB.",
+      "Tạo phương án khác chỉ thêm khung giờ chưa hiển thị.",
+      "Hết khung giờ báo rõ, giữ phương án hiện tại.",
+    ],
+    alt: [
+      "Cùng khung giờ nhưng khác lớp: chỉ giữ một đại diện tốt nhất.",
+      "Hết khung giờ: không lặp lại bố cục cũ, báo đã hết.",
+      "Nhiều phương án: cuộn ngang trong dải thẻ.",
+    ],
+    accept: [
+      "Mỗi lần bấm tạo khác phải thấy khung giờ khác.",
+      "Hiển thị được nhiều khung giờ cùng lúc, chọn bằng một lần bấm.",
+      "Thẻ xem trước phản ánh đúng bố cục thời gian.",
+      "Không ảnh hưởng xuất phiếu/ảnh và đếm ủng hộ.",
+      "Có test solver/UI và kiểm chứng dữ liệu thật.",
+    ],
+    tests: ["Gộp layout.", "Loại layout đã xem.", "Gallery chọn.", "Tạo thêm không lặp.", "Real 12/24 thẻ."],
+    code: [
+      "layoutKeyOf/solutionLayoutKey; distinctLayouts + excludeLayoutKeys.",
+      "PlanGallery mini timetable + chọn phương án.",
+      "Planner ghép nghiệm khi tải thêm.",
+      "IPC/giải mã payload; fixture E2E.",
+      "Cập nhật tài liệu/README.",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
-  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18",
+  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18", "UC-19",
 ];

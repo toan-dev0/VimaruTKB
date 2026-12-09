@@ -23,6 +23,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 9. **Ủng hộ phát triển**: nút Ủng hộ cố định ở header, modal QR cục bộ; chỉ nhắc sau 3 lần tạo TKB thành công, cooldown 10 phút, có thể tắt nhắc.
 10. **Tự động cập nhật** bản mới từ GitHub Releases mỗi lần mở app; có banner khởi động lại và kiểm tra thủ công trong Cài đặt.
 11. **Giao diện thân thiện**: đăng nhập nêu rõ tài khoản dktt.vimaru.edu.vn, cam kết bảo mật, hướng dẫn nhanh và nhãn nút dễ hiểu cho người không chuyên.
+12. **Thư viện khung giờ**: nhiều phương án khác bố cục được xem trước và chọn ngay; “Tạo phương án khác” không lặp lại khung giờ cũ.
 
 **Không làm:** tự động đăng ký/hủy, gửi dữ liệu ra ngoài, backend/cloud.
 
@@ -45,7 +46,7 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | --- | --- |
 | [`QUY_TAC_DA_CHOT.md`](QUY_TAC_DA_CHOT.md) | Các quyết định đã chốt (QĐ-01 → QĐ-14). **Ưu tiên cao nhất** |
 | [`WORKFLOW.md`](WORKFLOW.md) | Quy trình hằng ngày B1 → B6, nhánh git, lệnh build/test |
-| [`spec/README.md`](spec/README.md) | Bảng 27 task theo thứ tự phụ thuộc + 4 đợt |
+| [`spec/README.md`](spec/README.md) | Bảng 28 task theo thứ tự phụ thuộc + 4 đợt |
 | [`spec/giai-doan-1..4/`](spec/) | Đặc tả từng task (mô tả, luồng, tiêu chí nghiệm thu, test tối thiểu) |
 | [`checklist/README.md`](checklist/README.md) | Checklist làm việc theo task |
 | [`checklist/giai-doan-1..4/`](checklist/) | Checklist B1 → B6 cho từng task |
@@ -57,7 +58,7 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | Đợt | Tên | Kết quả bàn giao | Task |
 | --- | --- | --- | --- |
 | 1 | Nền tảng & đọc dữ liệu (read-only) | App khung Electron; đăng nhập; tải & cache chương trình + lớp học phần | T-01, T-02, T-03, UC-01 → UC-04, T-04, T-05 |
-| 2 | Xếp thời khóa biểu | Solver CSP; lưới tích ô nghỉ; chọn môn; tạo & đổi phương án | T-06, UC-05 → UC-09 |
+| 2 | Xếp thời khóa biểu | Solver CSP; lưới tích ô nghỉ; chọn môn; thư viện khung giờ; tạo & đổi phương án | T-06, UC-05 → UC-09, UC-19 |
 | 3 | Hoàn thiện & phát hành | Xuất phiếu/.ics; cài đặt; làm mới/lỗi; đóng gói Win/Linux; E2E | UC-10, UC-11, UC-12, T-07, T-08, T-09 |
 | 4 | Học chung, giảng viên, ủng hộ, cập nhật & UX | Quản lý nhiều phiên; chọn môn/thời gian bận từng người; xếp lịch chung tối đa môn học chung; chọn giảng viên mong muốn/không mong muốn; tự nạp dữ liệu; thanh ủng hộ; tự cập nhật qua GitHub Releases; cải thiện UX cho người không chuyên | UC-13, UC-14, UC-15, UC-16, UC-17, UC-18 |
 

@@ -9,7 +9,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 3. Tải chi tiết lớp học phần (Nxx, Nxx.THn, lịch, phòng, giảng viên, sĩ số); nhận diện bundle Lý thuyết + TH và lớp 2 buổi/tuần.
 4. Lưới thời khóa biểu Thứ 2–7 × tiết 1–10, đánh dấu thời gian bận/nghỉ (lưu cục bộ).
 5. Tab **Chọn môn đăng ký** (mặc định môn bắt buộc; thể thao chọn đúng 1).
-6. Tự tạo thời khóa biểu hợp lệ bằng bộ giải CSP thuần TypeScript; nút **Tạo phương án khác**.
+6. Tự tạo thời khóa biểu hợp lệ bằng bộ giải CSP thuần TypeScript; xem trước nhiều khung giờ và nút **Tạo phương án khác** không lặp bố cục.
 7. Hiển thị kết quả dạng tuần + danh sách lớp (phòng, giảng viên); xuất phiếu CSV/text, `.ics`, ảnh PNG.
 8. Mở thẳng trang `registration/{regId}/courses` bằng trình duyệt mặc định để người dùng tự đăng ký.
 9. Cài đặt nhớ đăng nhập (OS keyring) và xoá dữ liệu cục bộ.
@@ -19,6 +19,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 13. **Ủng hộ phát triển**: nút Ủng hộ cố định ở header, modal QR cục bộ; nhắc sau 3 lần tạo TKB thành công, cooldown 10 phút, có “Không nhắc lại”.
 14. **Tự động cập nhật**: mỗi lần mở bản đóng gói, app kiểm tra GitHub Releases, tự tải bản mới và mời khởi động lại; có kiểm tra thủ công trong Cài đặt.
 15. **Giao diện thân thiện**: đăng nhập ghi rõ tài khoản dktt.vimaru.edu.vn và cam kết bảo mật; có hướng dẫn nhanh, nhãn tab/nút xuất file dễ hiểu cho người không chuyên.
+16. **Thư viện khung giờ**: hiển thị nhiều bố cục thời gian khác nhau để chọn ngay; “Tạo phương án khác” chỉ thêm khung giờ mới, không lặp lại bố cục cũ.
 
 > App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
 > Tài khoản thêm vào nhóm **chỉ tồn tại trong phiên chạy hiện tại** (không lưu mật khẩu). Đóng app thì thêm lại.
