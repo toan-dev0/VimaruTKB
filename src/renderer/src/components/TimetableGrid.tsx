@@ -23,7 +23,7 @@ export default function TimetableGrid({
   onToggle
 }: TimetableGridProps): React.JSX.Element {
   const blockedSet = new Set(blocked.flatMap((b) => b.periods.map((p) => cellKey(b.day, p))))
-  const placed = new Map<string, { label: string; title: string }>()
+  const placed = new Map<string, { label: string; title: string; identity: string }>()
   for (const assignment of placements) {
     const name = courseNames[assignment.courseCode] ?? assignment.courseCode
     const components = (assignment.section.components ?? []).filter(
@@ -47,8 +47,13 @@ export default function TimetableGrid({
           ]
     for (const entry of entries) {
       for (const block of entry.blocks) {
+        const identity = `${entry.title}|${block.day}|${block.periods.join(',')}|${block.room ?? ''}`
         for (const period of block.periods) {
-          placed.set(cellKey(block.day, period), { label: entry.label, title: entry.title })
+          placed.set(cellKey(block.day, period), {
+            label: entry.label,
+            title: entry.title,
+            identity
+          })
         }
       }
     }
@@ -81,12 +86,23 @@ export default function TimetableGrid({
                   const key = cellKey(day, period)
                   const isBlocked = blockedSet.has(key)
                   const placedCell = placed.get(key)
+                  const previous = period > 1 ? placed.get(cellKey(day, period - 1)) : undefined
+                  const next = period < 10 ? placed.get(cellKey(day, period + 1)) : undefined
+                  const isContinuation = Boolean(
+                    placedCell && previous && previous.identity === placedCell.identity
+                  )
+                  const hasContinuation = Boolean(
+                    placedCell && next && next.identity === placedCell.identity
+                  )
                   const label = placedCell?.label
                   const classes = ['cell']
                   if (isBlocked) classes.push('blocked')
                   if (label) classes.push('placed')
+                  const cellClasses = ['cell-slot']
+                  if (isContinuation) cellClasses.push('merged-top')
+                  if (hasContinuation) cellClasses.push('merged-bottom')
                   return (
-                    <td key={day}>
+                    <td key={day} className={cellClasses.join(' ')}>
                       <button
                         type="button"
                         className={classes.join(' ')}
@@ -96,7 +112,7 @@ export default function TimetableGrid({
                         disabled={readOnly}
                         onClick={() => onToggle?.(day, period)}
                       >
-                        {label ?? (isBlocked ? 'Bận' : '')}
+                        {isContinuation ? '' : (label ?? (isBlocked ? 'Bận' : ''))}
                       </button>
                     </td>
                   )

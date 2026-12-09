@@ -458,14 +458,21 @@ export const tasks = [
       "Sinh file .ics từ các block (thứ, tiết → giờ ước lượng).",
       "Xuất ảnh/PDF lưới TKB.",
       "Ảnh lưới không hiển thị chữ hoặc đánh dấu ô thời gian bận.",
+      "Ảnh có tiêu đề, ngày tạo, khung và bảng thông tin rõ ràng; chữ không bị cắt.",
     ],
     alt: ["Chưa cấu hình giờ tiết chính xác: dùng bảng giờ mặc định, cho chỉnh."],
     accept: [
       ".ics mở được trong ứng dụng lịch phổ biến.",
       "Ảnh/PDF đúng thời khóa biểu.",
       "Ảnh/PDF không có chữ hoặc đánh dấu ô bận của người dùng.",
+      "Ảnh có đủ tiêu đề, ngày tạo và khung; không cắt chữ ở mép ảnh.",
     ],
-    tests: [".ics hợp lệ (parse lại khớp).", "Xuất ảnh thành công.", "Ảnh không chứa đánh dấu bận."],
+    tests: [
+      ".ics hợp lệ (parse lại khớp).",
+      "Xuất ảnh thành công.",
+      "Ảnh không chứa đánh dấu bận.",
+      "Bố cục ảnh có tiêu đề/ngày tạo.",
+    ],
     code: [
       "Hàm sinh `.ics` chuẩn RFC 5545.",
       "Xuất ảnh/PDF từ component lưới.",

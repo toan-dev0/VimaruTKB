@@ -41,9 +41,7 @@ describe('UC-09 hiển thị kết quả', () => {
     expect(screen.getByRole('button', { name: 'Thứ 3 tiết 6' })).toHaveTextContent(
       'Lý thuyết đồ thị'
     )
-    expect(screen.getByRole('button', { name: 'Thứ 3 tiết 7' })).toHaveTextContent(
-      'Lý thuyết đồ thị'
-    )
+    expect(screen.getByRole('button', { name: 'Thứ 3 tiết 7' })).toBeEmptyDOMElement()
     expect(document.querySelector('table.result-table')?.textContent).toContain('N04.TH1')
     expect(document.querySelector('table.result-table')?.textContent).toContain('Lý thuyết đồ thị')
     expect(document.querySelector('table.result-table')?.textContent).toContain('312-A4')

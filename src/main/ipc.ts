@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  screen,
   session as electronSession,
   shell,
   type WebContents
@@ -349,8 +350,8 @@ export function registerIpc(): void {
     const capture = {
       x: Math.max(0, Math.floor(area.x as number)),
       y: Math.max(0, Math.floor(area.y as number)),
-      width: Math.min(20000, Math.floor(area.width as number)),
-      height: Math.min(20000, Math.floor(area.height as number))
+      width: Math.min(20000, Math.ceil(area.width as number)),
+      height: Math.min(20000, Math.ceil(area.height as number))
     }
     if (capture.width < 1 || capture.height < 1) {
       return { ok: false, message: 'Vùng xuất ảnh quá nhỏ.' }
@@ -366,6 +367,7 @@ export function registerIpc(): void {
       const alreadyAttached = dbg.isAttached()
       if (!alreadyAttached) dbg.attach('1.3')
       try {
+        const scaleFactor = screen.getDisplayMatching(win.getBounds()).scaleFactor || 1
         const shot = (await dbg.sendCommand('Page.captureScreenshot', {
           format: 'png',
           captureBeyondViewport: true,
@@ -375,7 +377,7 @@ export function registerIpc(): void {
             y: capture.y + scrollY,
             width: capture.width,
             height: capture.height,
-            scale: 1
+            scale: Math.min(2, Math.max(1, scaleFactor))
           }
         })) as { data?: string }
         if (shot.data) png = Buffer.from(shot.data, 'base64')

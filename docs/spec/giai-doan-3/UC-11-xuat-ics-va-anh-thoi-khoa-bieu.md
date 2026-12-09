@@ -29,6 +29,7 @@ Xuất thời khóa biểu để dùng ngoài app: file .ics import vào Google/
 1. Sinh file .ics từ các block (thứ, tiết → giờ ước lượng).
 2. Xuất ảnh/PDF lưới TKB.
 3. Ảnh lưới không hiển thị chữ hoặc đánh dấu ô thời gian bận.
+4. Ảnh có tiêu đề, ngày tạo, khung và bảng thông tin rõ ràng; chữ không bị cắt.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -39,6 +40,7 @@ Xuất thời khóa biểu để dùng ngoài app: file .ics import vào Google/
 - [ ] .ics mở được trong ứng dụng lịch phổ biến.
 - [ ] Ảnh/PDF đúng thời khóa biểu.
 - [ ] Ảnh/PDF không có chữ hoặc đánh dấu ô bận của người dùng.
+- [ ] Ảnh có đủ tiêu đề, ngày tạo và khung; không cắt chữ ở mép ảnh.
 
 ## Test tối thiểu
 
@@ -47,6 +49,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] .ics hợp lệ (parse lại khớp).
 - [ ] Xuất ảnh thành công.
 - [ ] Ảnh không chứa đánh dấu bận.
+- [ ] Bố cục ảnh có tiêu đề/ngày tạo.
 
 ## Định nghĩa hoàn thành
 

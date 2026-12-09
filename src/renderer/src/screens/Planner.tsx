@@ -33,6 +33,7 @@ export default function Planner({
   const [alternativesError, setAlternativesError] = useState<string | null>(null)
   const [imageNotice, setImageNotice] = useState<string | null>(null)
   const [capturingImage, setCapturingImage] = useState(false)
+  const [generatedAt] = useState(() => new Date().toLocaleDateString('vi-VN'))
   const gridRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -85,9 +86,11 @@ export default function Planner({
       setTeacherOptions({})
       return
     }
+    const api = window.api
+    if (!api) return
     let alive = true
     setTeacherBusy(true)
-    window.api
+    api
       .getTeacherOptions(codes)
       .then((result) => {
         if (!alive) return
@@ -223,10 +226,12 @@ export default function Planner({
       setAlternativesError(null)
       return
     }
+    const api = window.api
+    if (!api) return
     let alive = true
     setAlternativesBusy(true)
     setAlternativesError(null)
-    window.api
+    api
       .getSectionAlternatives({
         courses: selectedCoursesRef.current,
         blocked: blockedRef.current,
@@ -419,7 +424,16 @@ export default function Planner({
       )}
 
       <div ref={gridRef} className="capture-area">
-        <h3>Thời khóa biểu tuần</h3>
+        <header className="export-head">
+          <div>
+            <h3>Thời khóa biểu tuần</h3>
+            <p className="export-subtitle">
+              VIMARU TKB · {selectedCourses.length} môn học
+              {selectedSemesterNames.length > 0 ? ` · ${selectedSemesterNames.join(' · ')}` : ''}
+            </p>
+          </div>
+          <span className="export-date">Ngày tạo: {generatedAt}</span>
+        </header>
         <TimetableGrid
           blocked={capturingImage ? [] : blocked}
           placements={solution?.assignments ?? []}
@@ -435,6 +449,10 @@ export default function Planner({
             title="Thông tin lớp học"
           />
         )}
+        <footer className="export-foot">
+          <span>Tạo bởi VIMARU TKB</span>
+          <span>Thời khóa biểu chỉ mang tính gợi ý, bạn tự đăng ký trên Vimaru.</span>
+        </footer>
       </div>
 
       {solution && (

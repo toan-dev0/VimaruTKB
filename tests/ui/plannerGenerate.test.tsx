@@ -116,6 +116,11 @@ describe('UC-07 tạo thời khóa biểu', () => {
     expect(screen.getByText('N04.TH1')).toBeInTheDocument()
     expect(document.querySelector('.capture-area table.result-table')).not.toBeNull()
     expect(document.querySelector('.capture-area .result-actions')).toBeNull()
+    expect(document.querySelector('.capture-area .export-head h3')).toHaveTextContent(
+      'Thời khóa biểu tuần'
+    )
+    expect(document.querySelector('.capture-area .export-date')).toHaveTextContent('Ngày tạo:')
+    expect(document.querySelector('.capture-area .export-foot')).toHaveTextContent('VIMARU TKB')
   })
 
   it('vô nghiệm có thông báo và gợi ý nới ràng buộc', async () => {
