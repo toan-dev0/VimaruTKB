@@ -21,7 +21,8 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 15. **Giao diện thân thiện**: đăng nhập ghi rõ tài khoản dktt.vimaru.edu.vn và cam kết bảo mật; có hướng dẫn nhanh, nhãn tab/nút xuất file dễ hiểu cho người không chuyên.
 16. **Thư viện khung giờ**: hiển thị nhiều bố cục thời gian khác nhau để chọn ngay; “Tạo phương án khác” chỉ thêm khung giờ mới, không lặp lại bố cục cũ.
 17. **Chọn môn xuyên học kỳ**: giữ môn đã chọn khi chuyển học kỳ, xem lại theo từng kỳ và xếp chung một thời khóa biểu.
-18. **Ràng buộc cùng tòa**: mỗi buổi sáng/chiều, các môn không thể chất phải cùng tòa A/B/C; lớp thể chất được đi cùng tòa A hoặc C.
+18. **Quy tắc tòa**: mã tòa cụ thể (A1, A6, B1, B2, C1, C2…). Hai lớp liền kề phải cùng tòa; đổi tòa cần ít nhất một tiết nghỉ. Thể chất tối đa một buổi, không liền kề B, ưu tiên tiết nghỉ khi gần A/C.
+19. **Đổi tài khoản**: Cài đặt có nút **Đăng nhập bằng tài khoản khác**, xoá phiên/mật khẩu đã nhớ của tài khoản cũ và quay về màn hình đăng nhập.
 
 > App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
 > Tài khoản thêm vào nhóm **chỉ tồn tại trong phiên chạy hiện tại** (không lưu mật khẩu). Đóng app thì thêm lại.

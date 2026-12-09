@@ -66,3 +66,4 @@ Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, ph
 - Solo: bỏ qua PR/GitHub review. Đã rà soát toàn bộ text: Login nêu rõ tài khoản dktt.vimaru.edu.vn, cam kết bảo mật, hiện/ẩn mật khẩu; tab Môn học của tôi / Chọn môn đăng ký / Xếp thời khóa biểu / Xếp lịch nhóm; hướng dẫn nhanh trong Cài đặt; nhãn xuất Excel (CSV)/văn bản/lịch (.ics); bảng dùng Mã môn học/Tên môn học/Thời gian. 200 test + 2 E2E xanh. Phát hành v0.2.1 qua quy trình tag/CI.
 - (kiểm chứng phát hành) Đã push main + tag `v0.2.1`; GitHub Actions thành công; release có AppImage/deb/setup/portable và latest*.yml. Chạy app đóng gói 0.2.0 kiểm tra thật: phát hiện `0.2.1`, tải từ 0% → 100% và trạng thái cuối `downloaded` sau ~32 giây.
 - (bản vá 0.2.2) Đồng bộ thuật ngữ “Ghi nhớ đăng nhập” giữa màn hình đăng nhập và Cài đặt.
+- (bổ sung) Cài đặt có mục Tài khoản và nút “Đăng nhập bằng tài khoản khác”; xoá phiên/mật khẩu đã nhớ của tài khoản cũ, quay về màn hình đăng nhập; dữ liệu tạm được giữ.
