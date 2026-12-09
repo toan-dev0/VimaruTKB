@@ -851,11 +851,48 @@ export const tasks = [
       "Cập nhật test UI/E2E, README.",
     ],
   },
+  {
+    id: "UC-21", slug: "rang-buoc-cung-toa-trong-moi-buoi", phase: 2, module: "C", type: "MỚI",
+    title: "Ràng buộc cùng tòa trong mỗi buổi sáng/chiều",
+    path: "src/services/solver, src/shared/courseGroups, manager/ipc, Planner.tsx", actors: "Người dùng",
+    artifact: "Không xếp môn không thể chất khác tòa trong cùng buổi; thể chất được đi cùng A/C",
+    data: "buildingOfRoom từ phòng thật; sportCourses theo nhóm môn",
+    deps: ["UC-07", "UC-19"], usedBy: "—",
+    desc: "Tránh việc trong cùng buổi sáng/chiều phải di chuyển giữa các tòa A/B/C; môn thể chất có ngoại lệ được đi cùng tòa A hoặc C.",
+    pre: ["Solver/Planner đã có.", "Có tên phòng thật."],
+    main: [
+      "Trích tòa A/B/C từ phòng (312-A4, 204A4, 310-B5, 304C2).",
+      "Trong mỗi buổi sáng/chiều, các môn không thể chất phải cùng tòa.",
+      "Môn thể chất được đi cùng tòa A/C, không đi cùng B.",
+      "Tối đa một buổi thể chất trong cùng buổi.",
+      "Solver cá nhân và xếp lịch nhóm đều áp dụng; UI ghi rõ quy tắc.",
+    ],
+    alt: [
+      "Tòa khác nhau nhưng khác buổi sáng/chiều: hợp lệ.",
+      "Phòng không xác định tòa: bỏ qua ràng buộc cho lớp đó.",
+      "Không có lịch thỏa: gợi ý chọn lớp cùng tòa.",
+    ],
+    accept: [
+      "Không có hai môn không thể chất khác tòa trong cùng buổi.",
+      "Thể chất + A/C hợp lệ; thể chất + B bị loại.",
+      "Lịch 7 môn thật vẫn tạo được.",
+      "Joint solver tôn trọng quy tắc.",
+      "Có test unit/UI và ghi chú tài liệu.",
+    ],
+    tests: ["Nhận diện tòa.", "Khác tòa cùng buổi bị loại.", "Cùng tòa/khác buổi hợp lệ.", "Ngoại lệ thể chất.", "Real 7 môn."],
+    code: [
+      "buildingOfRoom + halfDayOf; kiểm tra cuối nghiệm.",
+      "sportCourses từ groupOf, truyền vào solve/joint.",
+      "UI note quy tắc tòa.",
+      "Suggestion chọn lớp cùng tòa.",
+      "Cập nhật test/README.",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
-  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18", "UC-19", "UC-20",
+  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18", "UC-19", "UC-20", "UC-21",
 ];
