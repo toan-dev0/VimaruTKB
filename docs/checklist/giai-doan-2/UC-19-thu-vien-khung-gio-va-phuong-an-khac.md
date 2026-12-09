@@ -64,3 +64,4 @@ Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, ph
 
 -
 - Solo: bỏ qua PR/GitHub review. Solver thêm layoutKey, distinctLayouts, excludeLayoutKeys; Planner hiện PlanGallery 12 thẻ, chọn ngay; Tạo phương án khác chỉ thêm khung giờ mới. Đã kiểm chứng thật: 12 thẻ ban đầu, chọn thẻ 2 đổi lịch, bấm thêm thành 24 thẻ, không lặp bố cục. 203 test + 2 E2E xanh. Phát hành v0.3.0.
+- (kiểm chứng phát hành) Đã push main + tag `v0.3.0`; GitHub Actions thành công; release có AppImage/deb/setup/portable + latest*.yml. Bản đóng gói 0.2.2 phát hiện và tải xong 0.3.0 sau ~32 giây.
