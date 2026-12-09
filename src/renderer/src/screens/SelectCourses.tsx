@@ -1,13 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { SemesterView } from '@shared/ipc'
 import type { Course, CourseStatus } from '@shared/types'
-import {
-  defaultSelectedForSemester,
-  groupOf,
-  isSelectable,
-  SPORTS_GROUP,
-  toggleCourseSelection
-} from '../selection'
+import { groupOf, isSelectable, SPORTS_GROUP, toggleCourseSelection } from '../selection'
 
 const STATUS_LABEL: Record<CourseStatus, string> = {
   passed: 'Đã đạt',
@@ -27,7 +21,6 @@ export default function SelectCourses({
   const [view, setView] = useState<SemesterView>({ cache: null, stale: false })
   const [semesterName, setSemesterName] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const previousSemester = useRef<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -44,33 +37,52 @@ export default function SelectCourses({
     }
   }, [])
 
-  const semesters = view.cache?.semesters ?? []
+  const semesters = useMemo(() => view.cache?.semesters ?? [], [view.cache])
   const semester = semesters.find((item) => item.name === semesterName) ?? semesters[0]
   const courses: Course[] = semester?.courses ?? []
-
-  useEffect(() => {
-    if (!semester) return
-    if (previousSemester.current && previousSemester.current !== semester.name) {
-      onChange(defaultSelectedForSemester(semester))
-    }
-    previousSemester.current = semester.name
-  }, [semester, onChange])
-
+  const allCourses = useMemo(() => semesters.flatMap((item) => item.courses), [semesters])
   const selectedSet = useMemo(() => new Set(selected), [selected])
-  const selectedCount = courses.filter((course) => selectedSet.has(course.code)).length
-  const sportsSelected = courses.filter(
-    (course) => groupOf(course) === SPORTS_GROUP && selectedSet.has(course.code)
-  )
+
+  const selectedDetails = useMemo(() => {
+    const byCode = new Map<string, { course: Course; semesterNames: Set<string> }>()
+    for (const item of semesters) {
+      for (const course of item.courses) {
+        if (!selectedSet.has(course.code)) continue
+        const entry = byCode.get(course.code) ?? { course, semesterNames: new Set<string>() }
+        entry.semesterNames.add(item.name)
+        byCode.set(course.code, entry)
+      }
+    }
+    return [...byCode.values()].sort((a, b) => a.course.name.localeCompare(b.course.name, 'vi'))
+  }, [semesters, selectedSet])
+
+  const sportsSelected = useMemo(() => {
+    const byCode = new Map<string, Course>()
+    for (const course of allCourses) {
+      if (groupOf(course) === SPORTS_GROUP && selectedSet.has(course.code)) {
+        byCode.set(course.code, course)
+      }
+    }
+    return [...byCode.values()]
+  }, [allCourses, selectedSet])
 
   function toggle(course: Course): void {
-    onChange(toggleCourseSelection(course, selected, courses))
+    onChange(toggleCourseSelection(course, selected, allCourses))
+  }
+
+  function remove(code: string): void {
+    onChange(selected.filter((item) => item !== code))
+  }
+
+  function clearAll(): void {
+    onChange([])
   }
 
   return (
     <section className="card wide" aria-labelledby="select-title">
       <div className="section-head">
         <h2 id="select-title">Chọn môn đăng ký</h2>
-        <span className="muted">Đã chọn {selectedCount} môn học</span>
+        <span className="muted">Đã chọn {selectedDetails.length} môn học</span>
       </div>
 
       {error && (
@@ -84,28 +96,67 @@ export default function SelectCourses({
       )}
 
       <p className="muted">
-        Tích các môn bạn muốn xếp lịch. Môn đã đạt hoặc không đủ điều kiện sẽ bị khoá; môn thể thao
-        chỉ chọn một.
+        Bạn có thể chọn môn từ nhiều học kỳ; lựa chọn được giữ khi chuyển kỳ. Môn đã đạt hoặc không
+        đủ điều kiện sẽ bị khoá; môn thể thao chỉ chọn một.
       </p>
 
-      {semesters.length > 0 && (
-        <div className="toolbar">
-          <label htmlFor="select-semester">Học kỳ</label>
-          <select
-            id="select-semester"
-            value={semester?.name ?? ''}
-            onChange={(event) => setSemesterName(event.target.value)}
-          >
-            {semesters.map((item) => (
-              <option key={item.name} value={item.name}>
-                {item.name}
-              </option>
+      {selectedDetails.length > 0 && (
+        <section className="selected-courses" aria-labelledby="selected-title">
+          <div className="section-head">
+            <h3 id="selected-title">Môn đã chọn ({selectedDetails.length})</h3>
+            <button type="button" className="link-button" onClick={clearAll}>
+              Bỏ tất cả
+            </button>
+          </div>
+          <div className="selected-chips">
+            {selectedDetails.map(({ course, semesterNames }) => (
+              <span key={course.code} className="selected-chip">
+                <span>
+                  <strong>{course.name}</strong>
+                  <span className="selected-semester">
+                    {semesterNames.size > 0 ? [...semesterNames].join(', ') : course.semester}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Bỏ chọn ${course.name}`}
+                  onClick={() => remove(course.code)}
+                >
+                  ×
+                </button>
+              </span>
             ))}
-          </select>
+          </div>
+        </section>
+      )}
+
+      {semesters.length > 0 && (
+        <>
+          <div className="semester-tabs" role="tablist" aria-label="Chọn học kỳ">
+            {semesters.map((item) => {
+              const count = item.courses.filter((course) => selectedSet.has(course.code)).length
+              const active = item.name === semester?.name
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`semester-tab ${active ? 'active' : ''}`}
+                  onClick={() => setSemesterName(item.name)}
+                >
+                  <span>{item.name}</span>
+                  <span className="semester-tab-count">
+                    {count > 0 ? `Đã chọn ${count}` : `${item.courses.length} môn`}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
           {sportsSelected.length > 0 && (
-            <span className="muted">Thể thao: {sportsSelected[0]?.name}</span>
+            <p className="muted small">Thể thao đã chọn: {sportsSelected[0]?.name}</p>
           )}
-        </div>
+        </>
       )}
 
       <ul className="course-list">

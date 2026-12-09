@@ -113,21 +113,16 @@ export default function GroupPlanner(): React.JSX.Element {
   }
 
   function changeSemester(account: AccountInfo, name: string): void {
-    const semester = account.semesters.find((item) => item.name === name)
     setSemesterNames((prev) => ({ ...prev, [account.id]: name }))
-    if (semester) {
-      const defaults = defaultSelectedForSemester(semester)
-      setSelections((prev) => ({ ...prev, [account.id]: defaults }))
-      if (defaults.length > 0) void loadAccountTeachers(account, defaults)
-    }
     setPlan(null)
   }
 
   function toggleCourse(account: AccountInfo, course: Course): void {
     const semester = currentSemester(account)
     if (!semester) return
+    const allCourses = account.semesters.flatMap((item) => item.courses)
     setSelections((prev) => {
-      const next = toggleCourseSelection(course, prev[account.id] ?? [], semester.courses)
+      const next = toggleCourseSelection(course, prev[account.id] ?? [], allCourses)
       if (next.length > 0) void loadAccountTeachers(account, next)
       return { ...prev, [account.id]: next }
     })
@@ -272,8 +267,9 @@ export default function GroupPlanner(): React.JSX.Element {
         </button>
       </div>
       <p className="muted">
-        Thêm tài khoản của từng người, chọn môn và thời gian bận. Ứng dụng sẽ xếp lịch hợp lệ cho
-        tất cả thành viên và ưu tiên các môn mọi người được học cùng lớp.
+        Thêm tài khoản của từng người, chọn môn và thời gian bận. Mỗi người có thể chọn môn từ nhiều
+        học kỳ; lựa chọn được giữ khi chuyển kỳ. Ứng dụng sẽ xếp lịch hợp lệ cho tất cả thành viên
+        và ưu tiên các môn mọi người được học cùng lớp.
       </p>
 
       <form className="add-account-form" onSubmit={addAccount}>
@@ -317,6 +313,7 @@ export default function GroupPlanner(): React.JSX.Element {
           const semester = currentSemester(account)
           const courses = semester?.courses ?? []
           const chosen = new Set(selectedFor(account))
+          const chosenCount = chosen.size
           const sport = courses.find(
             (course) => groupOf(course) === SPORTS_GROUP && chosen.has(course.code)
           )
@@ -329,10 +326,7 @@ export default function GroupPlanner(): React.JSX.Element {
               <summary>
                 <strong>{account.name}</strong>
                 {account.studentId && <span className="muted"> · {account.studentId}</span>}
-                <span className="muted">
-                  {' '}
-                  · đã chọn {courses.filter((course) => chosen.has(course.code)).length} môn học
-                </span>
+                <span className="muted"> · đã chọn {chosenCount} môn học</span>
                 {!account.current && (
                   <button
                     type="button"

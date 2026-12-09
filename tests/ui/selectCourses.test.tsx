@@ -50,6 +50,18 @@ const cache: SemesterCache = {
           semester: 'HỌC KỲ 4'
         }
       ]
+    },
+    {
+      name: 'HỌC KỲ 8',
+      courses: [
+        {
+          code: '17801',
+          name: 'Đồ án tốt nghiệp',
+          credits: 4,
+          status: 'open',
+          semester: 'HỌC KỲ 8'
+        }
+      ]
     }
   ],
   sections: {}
@@ -135,8 +147,7 @@ describe('UC-06 màn hình chọn môn', () => {
   it('render checklist, mặc định tick môn bắt buộc, khoá môn không hợp lệ', async () => {
     setApi()
     render(<Harness />)
-    expect(await screen.findByText('Lý thuyết đồ thị')).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Chọn môn Lý thuyết đồ thị' })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Chọn môn Lý thuyết đồ thị' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Chọn môn Kỹ thuật bơi lội' })).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Chọn môn Anh văn cơ bản 3' })).toBeDisabled()
     expect(screen.getByRole('checkbox', { name: 'Chọn môn Thực tập tốt nghiệp' })).toBeDisabled()
@@ -152,6 +163,20 @@ describe('UC-06 màn hình chọn môn', () => {
     fireEvent.click(sports2)
     await waitFor(() => expect(sports2).toBeChecked())
     expect(sports1).not.toBeChecked()
+  })
+
+  it('giữ môn đã chọn khi chuyển sang học kỳ khác và chọn thêm', async () => {
+    setApi()
+    render(<Harness />)
+    await screen.findByRole('checkbox', { name: 'Chọn môn Lý thuyết đồ thị' })
+
+    fireEvent.click(screen.getByRole('tab', { name: /HỌC KỲ 8/ }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Chọn môn Đồ án tốt nghiệp' }))
+
+    expect(screen.getByText('Môn đã chọn (2)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: /HỌC KỲ 4/ }))
+    expect(screen.getByRole('checkbox', { name: 'Chọn môn Lý thuyết đồ thị' })).toBeChecked()
+    expect(screen.getByLabelText('Bỏ chọn Đồ án tốt nghiệp')).toBeInTheDocument()
   })
 
   it('môn không hợp lệ không tick được', async () => {

@@ -23,6 +23,7 @@ export default function Planner({
   const [busy, setBusy] = useState(false)
   const [regId, setRegId] = useState<string | null>(null)
   const [courseNames, setCourseNames] = useState<Record<string, string>>({})
+  const [courseSemesters, setCourseSemesters] = useState<Record<string, string[]>>({})
   const [teacherOptions, setTeacherOptions] = useState<Record<string, string[]>>({})
   const [teacherPrefs, setTeacherPrefs] = useState<TeacherPreferences>({})
   const [teacherBusy, setTeacherBusy] = useState(false)
@@ -45,10 +46,15 @@ export default function Planner({
         if (!alive) return
         setRegId(view.cache?.regId ?? null)
         const names: Record<string, string> = {}
+        const semesterMap: Record<string, string[]> = {}
         for (const semester of view.cache?.semesters ?? []) {
-          for (const course of semester.courses) names[course.code] = course.name
+          for (const course of semester.courses) {
+            names[course.code] = course.name
+            semesterMap[course.code] = [...(semesterMap[course.code] ?? []), semester.name]
+          }
         }
         setCourseNames(names)
+        setCourseSemesters(semesterMap)
       })
       .catch(() => undefined)
     return () => {
@@ -56,6 +62,9 @@ export default function Planner({
     }
   }, [])
 
+  const selectedSemesterNames = [
+    ...new Set(selectedCourses.flatMap((code) => courseSemesters[code] ?? []))
+  ]
   const selectedKey = selectedCourses.join('|')
 
   useEffect(() => {
@@ -206,6 +215,12 @@ export default function Planner({
         <h2 id="planner-title">Xếp thời khóa biểu</h2>
         <span className="muted">Đã chọn {selectedCourses.length} môn học</span>
       </div>
+      {selectedSemesterNames.length > 1 && (
+        <p className="muted small">
+          Bạn đang chọn môn từ {selectedSemesterNames.length} học kỳ:{' '}
+          {selectedSemesterNames.join(', ')}.
+        </p>
+      )}
       <div className="guide-box">
         <strong>Cách xếp lịch:</strong>
         <ol>
