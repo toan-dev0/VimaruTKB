@@ -11,14 +11,14 @@ Bảng phân công: Đã giao
   │  B1. Nhận task, kiểm tra phụ thuộc
   │  B2. Đọc spec, hỏi lại chỗ chưa rõ
   ▼
-Đang làm ─────────── nhánh feature/<mã>-... tách từ dev
+Đang làm ─────────── nhánh feature/<mã>-... tách từ main
   │  B3. Code   B4. Viết test   B5. Tự kiểm
   ▼
-Chờ review ───────── PR vào dev, CI chạy
-  │  B6. Review → squash merge vào dev
+Chờ review ───────── PR vào main, CI chạy
+  │  B6. Review → squash merge vào main
   ▼
-Đã kiểm thử ──────── tester kiểm trên bản dev/build
-  │  Có lỗi → "Lỗi – trả lại dev" → nhánh fix/ → PR → lại B6
+Đã kiểm thử ──────── tester kiểm trên bản main/build
+  │  Có lỗi → "Lỗi – trả lại main" → nhánh fix/ → PR → lại B6
   ▼
 Hoàn thành ───────── smoke test trên Windows và Linux (từ đợt 3)
 ```
@@ -29,12 +29,12 @@ Hoàn thành ───────── smoke test trên Windows và Linux (t�
 
 | Nhánh | Vai trò | Tách từ → merge vào | Cách merge |
 | --- | --- | --- | --- |
-| `dev` | Nhánh chính, mặc định; mọi code merge vào đây | — | — |
-| `feature/<mã>-mo-ta` | Làm một task | `dev` → `dev` | PR, squash merge |
-| `fix/<mã>-mo-ta` | Sửa lỗi tester báo | `dev` → `dev` | PR, squash merge |
-| `chot/QD-xx-mo-ta` | Đổi quy tắc đã chốt hoặc đổi spec (`data.mjs`) | `dev` → `dev` | PR, trưởng nhóm approve |
+| `main` | Nhánh chính, mặc định; mọi code merge vào đây | — | — |
+| `feature/<mã>-mo-ta` | Làm một task | `main` → `main` | PR, squash merge |
+| `fix/<mã>-mo-ta` | Sửa lỗi tester báo | `main` → `main` | PR, squash merge |
+| `chot/QD-xx-mo-ta` | Đổi quy tắc đã chốt hoặc đổi spec (`data.mjs`) | `main` → `main` | PR, trưởng nhóm approve |
 
-- `dev` được bảo vệ: không push thẳng, không force push, không xoá.
+- `main` được bảo vệ: không push thẳng, không force push, không xoá.
 - Mỗi nhánh chỉ làm một task. Tên nhánh chữ thường, không dấu, nối bằng gạch ngang.
 - Commit/PR bắt đầu bằng mã task: `UC-07: thêm nút tạo thời khóa biểu`.
 - Squash merge; xoá nhánh sau khi merge.
@@ -60,7 +60,7 @@ Quy tắc:
 ### B1 – Nhận task
 1. Xem task được giao và tình trạng "Đã giao"; đổi sang "Đang làm", điền Dev/Nhánh.
 2. Kiểm tra cột "Phụ thuộc": mọi task phụ thuộc phải "Đã kiểm thử" hoặc "Hoàn thành". Chưa đủ thì báo người giao.
-3. Tạo nhánh từ `dev` mới nhất.
+3. Tạo nhánh từ `main` mới nhất.
 
 ### B2 – Đọc spec
 Đọc theo thứ tự:
@@ -70,7 +70,7 @@ Quy tắc:
 
 ### B3 – Code
 ```bash
-git switch dev
+git switch main
 git pull
 git switch -c feature/UC-07-tao-thoi-khoa-bieu-tu-dong
 ```
@@ -98,7 +98,7 @@ Quy tắc chính (chi tiết ở QĐ-04, QĐ-06, QĐ-10):
 - [ ] `npm run typecheck` và `npm run lint` sạch.
 - [ ] `npm test` xanh (riêng T-09: `npm run test:e2e`).
 - [ ] Không lộ mật khẩu/secret; không commit dữ liệu thật.
-- [ ] Đã rebase theo `dev` mới nhất.
+- [ ] Đã rebase theo `main` mới nhất.
 
 ### B6 – Pull request và review
 - **Tiêu đề:** `UC-07: Tạo thời khóa biểu tự động`.

@@ -6,7 +6,7 @@
 | Phân hệ | A. Nền tảng (Foundation) |
 | Dev | Solo (một mình) |
 | Nhánh | `feature/UC-17-tu-dong-cap-nhat-khi-mo-app` |
-| PR | Không dùng – solo, squash merge cục bộ vào dev |
+| PR | Không dùng – solo, squash merge cục bộ vào main |
 
 Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit file này cùng code. Mục không áp dụng thì vẫn tick và ghi "(không áp dụng)". Chỉ mở PR khi B1 → B5 đã tick hết. Phần review nằm trong mô tả PR; kết quả kiểm thử ghi trong bảng phân công.
 
@@ -14,7 +14,7 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 
 - [x] Task đã giao cho mình; đổi tình trạng sang "Đang làm", điền Dev và Nhánh ở bảng đầu file này.
 - [x] Các task phụ thuộc đã "Đã kiểm thử" hoặc "Hoàn thành": T-08, UC-16.
-- [x] Tạo nhánh từ `dev` mới nhất: `feature/UC-17-tu-dong-cap-nhat-khi-mo-app`.
+- [x] Tạo nhánh từ `main` mới nhất: `feature/UC-17-tu-dong-cap-nhat-khi-mo-app`.
 
 ## B2. Đọc spec
 
@@ -49,7 +49,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] `npm run typecheck` và `npm run lint` sạch.
 - [x] Test xanh (`npm test`; riêng T-09: `npm run test:e2e`).
 - [x] Không lộ mật khẩu/secret; không commit dữ liệu thật.
-- [x] Đã rebase theo `dev` mới nhất.
+- [x] Đã rebase theo `main` mới nhất.
 
 ## B6. Mở pull request
 
@@ -63,6 +63,6 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, phần cố ý để lại cho task khác:
 
 -
-- Solo: bỏ qua PR/GitHub review. electron-updater 6.8.11, publish GitHub toan-dev0/VimaruTKB; kiểm tra sau 8 giây mỗi lần mở bản đóng gói; tự tải, banner khởi động lại, Settings kiểm tra thủ công. Workflow tag v* build Linux/Windows, upload artifact và tạo release kèm latest*.yml; tên artifact không dấu cách. Version 0.2.0. Đã xác minh local: latest-linux.yml, app-update.yml và electron-updater trong asar. 196 test + 2 E2E xanh. Squash/commit+push + tag v0.2.0.
+- Solo: bỏ qua PR/GitHub review. electron-updater 6.8.11, publish GitHub toan-main0/VimaruTKB; kiểm tra sau 8 giây mỗi lần mở bản đóng gói; tự tải, banner khởi động lại, Settings kiểm tra thủ công. Workflow tag v* build Linux/Windows, upload artifact và tạo release kèm latest*.yml; tên artifact không dấu cách. Version 0.2.0. Đã xác minh local: latest-linux.yml, app-update.yml và electron-updater trong asar. 196 test + 2 E2E xanh. Squash/commit+push + tag v0.2.0.
 - (kiểm chứng phát hành) Đã push main + tag `v0.2.0`; GitHub Actions hoàn tất thành công và tạo release kèm `latest.yml`, `latest-linux.yml`, AppImage, setup/portable Windows. Chạy app đóng gói 0.2.0 gọi `getUpdateStatus` trả `latest`, xác nhận đọc đúng GitHub Release.
 - (fix) Kiểm tra cập nhật ngay khi mở app; bỏ độ trễ 8 giây. Phát hành v0.5.3.

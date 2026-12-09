@@ -8,7 +8,7 @@ Cập nhật: 09/12/2026.
 
 ## 1. Cách thay đổi một quy tắc
 
-1. Mở nhánh `chot/QD-xx-mo-ta` tách từ `dev` (dùng `chot/QD-moi-mo-ta` nếu là quy tắc mới).
+1. Mở nhánh `chot/QD-xx-mo-ta` tách từ `main` (dùng `chot/QD-moi-mo-ta` nếu là quy tắc mới).
 2. Mở PR tiêu đề `QĐ-xx: <nội dung>`; mô tả ghi lý do, ảnh hưởng tới task/code đã có.
 3. **Chỉ merge khi trưởng nhóm approve.**
 4. Trong cùng PR: thêm một dòng vào mục 4 (Lịch sử thay đổi) và sửa các tài liệu liên quan cho khớp.
@@ -97,13 +97,13 @@ Thêm một package native/dịch vụ ngoài danh sách này phải đi theo m�
 - Không hardcode dữ liệu học kỳ/`regId`/mã môn trong UI.
 
 ### QĐ-11. Nhánh git
-- `dev` là nhánh chính và mặc định; mọi code merge vào `dev` qua PR, **squash merge**.
-- `dev` được bảo vệ: không push thẳng, không force push, không xoá.
+- `main` là nhánh chính và mặc định; mọi code merge vào `main` qua PR, **squash merge**.
+- `main` được bảo vệ: không push thẳng, không force push, không xoá.
 - Tên nhánh: `feature/<mã>-mo-ta`, `fix/<mã>-mo-ta`, `chot/QD-xx-mo-ta`.
 - Tiêu đề PR/commit bắt đầu bằng mã task (`UC-07: ...`) hoặc mã quy tắc (`QĐ-xx: ...`).
 
 ### QĐ-12. Trạng thái task và phụ thuộc
-- Tình trạng: Chưa giao → Đã giao → Đang làm → Chờ review → Đang kiểm thử → (Lỗi – trả lại dev) → Đã kiểm thử → Hoàn thành; có thêm "Tạm dừng".
+- Tình trạng: Chưa giao → Đã giao → Đang làm → Chờ review → Đang kiểm thử → (Lỗi – trả lại main) → Đã kiểm thử → Hoàn thành; có thêm "Tạm dừng".
 - Một task chỉ bắt đầu khi mọi task nó phụ thuộc đã "Đã kiểm thử" hoặc "Hoàn thành".
 
 ### QĐ-13. Spec là căn cứ
@@ -123,3 +123,4 @@ Một task chỉ "Hoàn thành" khi đủ cả:
 | Ngày | Mã | Thay đổi | Người duyệt |
 | --- | --- | --- | --- |
 | 09/12/2026 | QĐ-01 → QĐ-14 | Tạo bản đầu cho dự án VIMARU TKB | Trưởng nhóm |
+| 09/12/2026 | QĐ-11 | Đổi nhánh chính từ `dev` sang `main` cho khớp repo và script phát hành | Trưởng nhóm |

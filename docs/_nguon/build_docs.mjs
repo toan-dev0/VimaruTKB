@@ -105,7 +105,7 @@ Cách dùng (WORKFLOW.md mục 3): đổi \`[ ]\` thành \`[x]\` khi xong và co
 
 - [ ] Task đã giao cho mình; đổi tình trạng sang "Đang làm", điền Dev và Nhánh ở bảng đầu file này.
 - [ ] Các task phụ thuộc đã "Đã kiểm thử" hoặc "Hoàn thành": ${t.deps.length ? t.deps.join(", ") : "không có"}.
-- [ ] Tạo nhánh từ \`dev\` mới nhất: \`${branch}\`.
+- [ ] Tạo nhánh từ \`main\` mới nhất: \`${branch}\`.
 
 ## B2. Đọc spec
 
@@ -132,7 +132,7 @@ ${checkbox(t.tests)}
 - [ ] \`npm run typecheck\` và \`npm run lint\` sạch.
 - [ ] Test xanh (\`npm test\`; riêng T-09: \`npm run test:e2e\`).
 - [ ] Không lộ mật khẩu/secret; không commit dữ liệu thật.
-- [ ] Đã rebase theo \`dev\` mới nhất.
+- [ ] Đã rebase theo \`main\` mới nhất.
 
 ## B6. Mở pull request
 

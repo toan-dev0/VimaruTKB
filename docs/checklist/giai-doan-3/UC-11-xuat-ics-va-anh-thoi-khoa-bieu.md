@@ -6,7 +6,7 @@
 | Phân hệ | D. Xuất & phát hành (Output & Release) |
 | Dev | Solo (một mình) |
 | Nhánh | `feature/UC-11-xuat-ics-va-anh-thoi-khoa-bieu` |
-| PR | Không dùng – solo, squash merge cục bộ vào dev |
+| PR | Không dùng – solo, squash merge cục bộ vào main |
 
 Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit file này cùng code. Mục không áp dụng thì vẫn tick và ghi "(không áp dụng)". Chỉ mở PR khi B1 → B5 đã tick hết. Phần review nằm trong mô tả PR; kết quả kiểm thử ghi trong bảng phân công.
 
@@ -14,7 +14,7 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 
 - [x] Task đã giao cho mình; đổi tình trạng sang "Đang làm", điền Dev và Nhánh ở bảng đầu file này.
 - [x] Các task phụ thuộc đã "Đã kiểm thử" hoặc "Hoàn thành": UC-09.
-- [x] Tạo nhánh từ `dev` mới nhất: `feature/UC-11-xuat-ics-va-anh-thoi-khoa-bieu`.
+- [x] Tạo nhánh từ `main` mới nhất: `feature/UC-11-xuat-ics-va-anh-thoi-khoa-bieu`.
 
 ## B2. Đọc spec
 
@@ -43,7 +43,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] `npm run typecheck` và `npm run lint` sạch.
 - [x] Test xanh (`npm test`; riêng T-09: `npm run test:e2e`).
 - [x] Không lộ mật khẩu/secret; không commit dữ liệu thật.
-- [x] Đã rebase theo `dev` mới nhất.
+- [x] Đã rebase theo `main` mới nhất.
 
 ## B6. Mở pull request
 
