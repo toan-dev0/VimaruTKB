@@ -19,7 +19,8 @@ import {
   type AccountBlockedPayload,
   type JointSolvePayload,
   type JointSolveResponse,
-  type TeacherOptionsResult
+  type TeacherOptionsResult,
+  type BootstrapResult
 } from '@shared/ipc'
 import { AutomationError, toAutomationError } from './automation/errors'
 import {
@@ -488,6 +489,20 @@ export function registerIpc(): void {
         return await getAccountManager().teacherOptions(candidate.accountId, candidate.courses)
       } catch (error) {
         return { ok: false, options: {}, message: describeError(error) }
+      }
+    }
+  )
+
+
+  ipcMain.handle(
+    IpcChannels.dataBootstrap,
+    async (_event, options: unknown): Promise<BootstrapResult> => {
+      const refresh =
+        Boolean(options && typeof options === 'object' && (options as { refresh?: unknown }).refresh === true)
+      try {
+        return await getAccountManager().bootstrapCurrent(refresh)
+      } catch (error) {
+        return { ok: false, message: describeError(error) }
       }
     }
   )

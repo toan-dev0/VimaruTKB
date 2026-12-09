@@ -627,11 +627,48 @@ export const tasks = [
       "UI chip GV trong Planner và từng tài khoản Học chung.",
     ],
   },
+  {
+    id: "UC-15", slug: "tu-dong-tai-du-lieu-sau-dang-nhap", phase: 4, module: "B", type: "MỚI",
+    title: "Tự động tải toàn bộ dữ liệu sau đăng nhập",
+    path: "src/main/accounts/manager.ts, src/renderer/src/App.tsx, Planner.tsx, GroupPlanner.tsx", actors: "Sinh viên",
+    artifact: "IPC data:bootstrap; prefetch toàn bộ lớp học kỳ; tự tải danh sách GV",
+    data: "Cache chương trình + sections của học kỳ hiện tại",
+    deps: ["UC-13", "UC-14"], usedBy: "—",
+    desc: "Sau khi đăng nhập (hoặc khôi phục phiên), app tự tải chương trình và toàn bộ lớp/lịch/giảng viên của học kỳ hiện tại; người dùng không phải bấm Tải dữ liệu hay Tải danh sách giảng viên.",
+    pre: ["UC-13 và UC-14 xong.", "Có phiên đăng nhập hợp lệ."],
+    main: [
+      "Đăng nhập/khôi phục phiên xong, app gọi bootstrap tự động.",
+      "Tải chương trình đào tạo và lưu cache.",
+      "Tải toàn bộ danh sách lớp (kèm lịch, GV, sĩ số) của học kỳ hiện tại.",
+      "Hiển thị màn hình chờ có thông báo tiến trình.",
+      "Tự tải danh sách GV cho môn đã chọn; bỏ nút tải thủ công.",
+    ],
+    alt: [
+      "Mạng lỗi: dùng cache cũ + banner cảnh báo, có nút thử lại.",
+      "Phiên hết hạn: yêu cầu đăng nhập lại.",
+      "Một số môn không có lớp: ghi cảnh báo, thử lại khi người dùng chọn môn đó.",
+    ],
+    accept: [
+      "Không cần bấm tải dữ liệu/danh sách GV sau đăng nhập.",
+      "Danh sách GV của môn có lớp được nạp đầy đủ.",
+      "Có màn hình chờ và thông báo lỗi/cảnh báo rõ ràng.",
+      "Áp dụng cho tài khoản chính và tài khoản thêm trong Học chung.",
+      "Có test/E2E và kiểm chứng dữ liệu thật.",
+    ],
+    tests: ["Bootstrap tự động.", "Không còn nút tải.", "GV đầy đủ.", "Lỗi mạng dùng cache.", "Nhóm tự nạp."],
+    code: [
+      "AccountManager.bootstrapCurrent + prefetchEntry + khóa tải sections.",
+      "IPC data:bootstrap có kiểm tra.",
+      "App hiển thị màn hình chờ và tự chuyển sang dữ liệu.",
+      "Planner/GroupPlanner tự gọi teacher options.",
+      "Cache schema mới để bỏ sections cũ thiếu dữ liệu.",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
-  "UC-13", "UC-14",
+  "UC-13", "UC-14", "UC-15",
 ];

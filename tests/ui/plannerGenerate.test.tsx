@@ -54,7 +54,8 @@ function setApi(runSolver: AppApi['runSolver']): void {
     saveAccountBlocked: vi.fn(async () => true),
     solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
-    getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} }))
+    getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
+    bootstrapData: vi.fn(async () => ({ ok: true })),
   }
   ;(window as unknown as { api: AppApi }).api = api
 }
@@ -121,7 +122,6 @@ describe('UC-07 tạo thời khóa biểu', () => {
     render(<Planner selectedCourses={['17209']} />)
 
     fireEvent.click(screen.getByText('Giáo viên mong muốn / không mong muốn'))
-    fireEvent.click(screen.getByRole('button', { name: 'Tải danh sách giáo viên' }))
     const chip = await screen.findByRole('button', { name: /GV B/ })
     fireEvent.click(chip)
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))

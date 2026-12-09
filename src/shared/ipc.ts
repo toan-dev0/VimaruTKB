@@ -28,7 +28,8 @@ export const IpcChannels = {
   accountBlockedSave: 'account:blocked:save',
   jointSolve: 'joint:solve',
   teacherOptionsGet: 'teachers:options',
-  accountTeacherOptionsGet: 'account:teachers:options'
+  accountTeacherOptionsGet: 'account:teachers:options',
+  dataBootstrap: 'data:bootstrap'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -147,6 +148,16 @@ export interface JointSolveResponse {
   suggestions?: string[]
 }
 
+export interface BootstrapResult {
+  ok: boolean
+  account?: AccountInfo
+  total?: number
+  loaded?: number
+  semester?: string
+  message?: string
+  warnings?: string[]
+}
+
 export interface TeacherOptionsResult {
   ok: boolean
   options: Record<string, string[]>
@@ -193,4 +204,5 @@ export interface AppApi {
     accountId: string,
     courses: string[]
   ) => Promise<TeacherOptionsResult>
+  bootstrapData: (options?: { refresh?: boolean }) => Promise<BootstrapResult>
 }

@@ -85,6 +85,8 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
         </p>
       )}
 
+      {!ready && <p className="muted">Đang đọc dữ liệu kỳ học…</p>}
+
       {ready && !view.cache && (
         <p className="muted">
           Chưa có dữ liệu kỳ học. Đăng nhập Vimaru rồi bấm “Tải dữ liệu” để đọc chương trình đào

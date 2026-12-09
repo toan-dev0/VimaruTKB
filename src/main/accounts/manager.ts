@@ -21,7 +21,8 @@ import type {
   JointSolvePayload,
   JointSolveResponse,
   LoginCredentials,
-  TeacherOptionsResult
+  TeacherOptionsResult,
+  BootstrapResult
 } from '@shared/ipc'
 import type { Block, CourseStatus, Section, SemesterCourses } from '@shared/types'
 
@@ -59,6 +60,7 @@ function errorMessage(error: unknown): string {
 
 export class AccountManager {
   private readonly accounts = new Map<string, AccountEntry>()
+  private readonly sectionQueues = new Map<string, Promise<unknown>>()
 
   constructor(private readonly deps: AccountManagerDeps) {}
 
@@ -227,7 +229,14 @@ export class AccountManager {
         semesters: loaded.curriculum.semesters
       }
       this.accounts.set(id, entry)
-      return { ok: true, account: this.info(entry), reused: false }
+      let warning: string | undefined
+      try {
+        const prefetched = await this.prefetchEntry(entry)
+        if (prefetched.warnings.length > 0) warning = prefetched.warnings[0]
+      } catch (error) {
+        warning = errorMessage(error)
+      }
+      return { ok: true, account: this.info(entry), reused: false, message: warning }
     } catch (error) {
       await session.close().catch(() => undefined)
       await rm(accountDir, { recursive: true, force: true }).catch(() => undefined)
@@ -235,8 +244,7 @@ export class AccountManager {
     }
   }
 
-  private async ensureData(entry: AccountEntry): Promise<void> {
-    if (entry.semesters.length > 0) return
+  private async refreshData(entry: AccountEntry): Promise<void> {
     const state = await entry.sessionStore.load()
     if (!state) {
       throw new AutomationError(
@@ -257,6 +265,100 @@ export class AccountManager {
     entry.regId = loaded.regId
     entry.coursesUrl = loaded.coursesUrl
     entry.semesters = loaded.curriculum.semesters
+  }
+
+  private async ensureData(entry: AccountEntry): Promise<void> {
+    if (entry.semesters.length > 0) return
+    await this.refreshData(entry)
+  }
+
+  private withSectionLock<T>(accountId: string, task: () => Promise<T>): Promise<T> {
+    const previous = this.sectionQueues.get(accountId) ?? Promise.resolve()
+    const next = previous.catch(() => undefined).then(task)
+    this.sectionQueues.set(accountId, next)
+    return next.finally(() => {
+      if (this.sectionQueues.get(accountId) === next) this.sectionQueues.delete(accountId)
+    })
+  }
+
+  /** Tải toàn bộ lớp của một học kỳ (mặc định kỳ đầu) vào cache. */
+  async prefetchEntry(
+    entry: AccountEntry,
+    semesterName?: string
+  ): Promise<{ total: number; loaded: number; semester?: string; warnings: string[] }> {
+    return this.withSectionLock(entry.id, async () => {
+      await this.ensureData(entry)
+      const semester =
+        entry.semesters.find((item) => item.name === semesterName) ?? entry.semesters[0]
+      if (!semester) return { total: 0, loaded: 0, warnings: [] }
+      const codes = semester.courses.map((course) => course.code)
+      const sections = await new SectionsService(
+        entry.cache,
+        entry.session,
+        entry.sessionStore
+      ).loadForCourses(codes)
+      const warnings: string[] = []
+      let loaded = 0
+      for (const code of codes) {
+        if ((sections[code]?.length ?? 0) > 0) loaded += 1
+        else warnings.push(`Không tải được danh sách lớp của môn ${code}.`)
+      }
+      return { total: codes.length, loaded, semester: semester.name, warnings }
+    })
+  }
+
+  async bootstrapCurrent(refresh: boolean): Promise<BootstrapResult> {
+    const entry = await this.ensureCurrent()
+    if (!entry) {
+      return { ok: false, message: 'Chưa đăng nhập. Vui lòng đăng nhập lại để tải dữ liệu.' }
+    }
+    const warnings: string[] = []
+    if (refresh) {
+      try {
+        await this.withSectionLock(entry.id, () => this.refreshData(entry))
+      } catch (error) {
+        const cached = await entry.cache.load()
+        if (!cached) {
+          return { ok: false, message: errorMessage(error) }
+        }
+        entry.regId = cached.regId
+        entry.coursesUrl = cached.coursesUrl
+        entry.semesters = cached.semesters
+        warnings.push(errorMessage(error))
+      }
+    } else {
+      try {
+        await this.ensureData(entry)
+      } catch (error) {
+        const cached = await entry.cache.load()
+        if (!cached) return { ok: false, message: errorMessage(error) }
+        entry.regId = cached.regId
+        entry.coursesUrl = cached.coursesUrl
+        entry.semesters = cached.semesters
+        warnings.push(errorMessage(error))
+      }
+    }
+
+    try {
+      const prefetched = await this.prefetchEntry(entry)
+      return {
+        ok: true,
+        account: this.info(entry),
+        total: prefetched.total,
+        loaded: prefetched.loaded,
+        semester: prefetched.semester,
+        warnings: [...warnings, ...prefetched.warnings]
+      }
+    } catch (error) {
+      return {
+        ok: true,
+        account: this.info(entry),
+        total: entry.semesters[0]?.courses.length ?? 0,
+        loaded: 0,
+        semester: entry.semesters[0]?.name,
+        warnings: [...warnings, errorMessage(error)]
+      }
+    }
   }
 
   async ensureAccount(id: string): Promise<EnsureAccountResult> {
@@ -340,11 +442,9 @@ export class AccountManager {
           }
         }
 
-        const sections: Record<string, Section[]> = await new SectionsService(
-          entry.cache,
-          entry.session,
-          entry.sessionStore
-        ).loadForCourses(courses)
+        const sections: Record<string, Section[]> = await this.withSectionLock(entry.id, () =>
+          new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(courses)
+        )
 
         jointUsers.push({
           id: entry.id,
@@ -408,11 +508,9 @@ export class AccountManager {
       )
       const courses = this.normalizeCourses(coursesInput, known)
       if (courses.length === 0) return { ok: true, options: {} }
-      const sections = await new SectionsService(
-        entry.cache,
-        entry.session,
-        entry.sessionStore
-      ).loadForCourses(courses)
+      const sections = await this.withSectionLock(entry.id, () =>
+        new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(courses)
+      )
       const options: Record<string, string[]> = {}
       for (const code of courses) {
         const teachers = new Set<string>()

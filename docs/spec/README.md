@@ -33,3 +33,4 @@ Phân hệ: A. Nền tảng · B. Đọc dữ liệu Vimaru · C. Lập thời k
 | 21 | [T-09](giai-doan-3/T-09-kiem-thu-e2e-read-only.md) | Kiểm thử E2E read-only | 3 | D | MỚI | [UC-07](giai-doan-2/UC-07-tao-thoi-khoa-bieu-tu-dong.md) |
 | 22 | [UC-13](giai-doan-4/UC-13-hoc-chung-nhieu-tai-khoan.md) | Học chung: xếp thời khóa biểu tối ưu cho nhiều tài khoản | 4 | F | MỚI | [UC-07](giai-doan-2/UC-07-tao-thoi-khoa-bieu-tu-dong.md), [UC-09](giai-doan-2/UC-09-hien-thi-ket-qua-thoi-khoa-bieu.md) |
 | 23 | [UC-14](giai-doan-4/UC-14-chon-giao-vien-mong-muon.md) | Chọn giáo viên mong muốn / không mong muốn khi xếp lịch | 4 | C | MỚI | [UC-07](giai-doan-2/UC-07-tao-thoi-khoa-bieu-tu-dong.md), [UC-13](giai-doan-4/UC-13-hoc-chung-nhieu-tai-khoan.md) |
+| 24 | [UC-15](giai-doan-4/UC-15-tu-dong-tai-du-lieu-sau-dang-nhap.md) | Tự động tải toàn bộ dữ liệu sau đăng nhập | 4 | B | MỚI | [UC-13](giai-doan-4/UC-13-hoc-chung-nhieu-tai-khoan.md), [UC-14](giai-doan-4/UC-14-chon-giao-vien-mong-muon.md) |

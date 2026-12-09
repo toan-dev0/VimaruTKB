@@ -52,7 +52,8 @@ function setApi(): void {
     saveAccountBlocked: vi.fn(async () => true),
     solveJoint: vi.fn(async () => ({ ok: false, message: "e2e" })),
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
-    getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} }))
+    getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
+    bootstrapData: vi.fn(async () => ({ ok: true })),
   }
   ;(window as unknown as { api: AppApi }).api = api
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
 import ResultView from '../components/ResultView'
 import {
@@ -36,6 +36,8 @@ export default function GroupPlanner(): React.JSX.Element {
   const [teacherPrefs, setTeacherPrefs] = useState<Record<string, TeacherPreferences>>({})
   const [teacherBusy, setTeacherBusy] = useState<Record<string, boolean>>({})
   const [teacherErrors, setTeacherErrors] = useState<Record<string, string | null>>({})
+  const [teacherLoaded, setTeacherLoaded] = useState<Record<string, string>>({})
+  const loadTeachersRef = useRef<(account: AccountInfo, courses: string[]) => void>(() => undefined)
   const [plan, setPlan] = useState<JointPlan | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<string[]>([])
@@ -71,15 +73,15 @@ export default function GroupPlanner(): React.JSX.Element {
           setBlocked((prev) => ({ ...prev, [resolved.id]: cells }))
           const semester = resolved.semesters[0]
           if (semester) {
+            const defaults = defaultSelectedForSemester(semester)
             setSelections((prev) =>
-              prev[resolved.id] !== undefined
-                ? prev
-                : { ...prev, [resolved.id]: defaultSelectedForSemester(semester) }
+              prev[resolved.id] !== undefined ? prev : { ...prev, [resolved.id]: defaults }
             )
             setSemesterNames((prev) => ({
               ...prev,
               [resolved.id]: prev[resolved.id] ?? semester.name
             }))
+            if (defaults.length > 0) loadTeachersRef.current(resolved, defaults)
           }
         }
         setAccounts(loaded)
@@ -108,10 +110,9 @@ export default function GroupPlanner(): React.JSX.Element {
     const semester = account.semesters.find((item) => item.name === name)
     setSemesterNames((prev) => ({ ...prev, [account.id]: name }))
     if (semester) {
-      setSelections((prev) => ({
-        ...prev,
-        [account.id]: defaultSelectedForSemester(semester)
-      }))
+      const defaults = defaultSelectedForSemester(semester)
+      setSelections((prev) => ({ ...prev, [account.id]: defaults }))
+      if (defaults.length > 0) void loadAccountTeachers(account, defaults)
     }
     setPlan(null)
   }
@@ -119,10 +120,11 @@ export default function GroupPlanner(): React.JSX.Element {
   function toggleCourse(account: AccountInfo, course: Course): void {
     const semester = currentSemester(account)
     if (!semester) return
-    setSelections((prev) => ({
-      ...prev,
-      [account.id]: toggleCourseSelection(course, prev[account.id] ?? [], semester.courses)
-    }))
+    setSelections((prev) => {
+      const next = toggleCourseSelection(course, prev[account.id] ?? [], semester.courses)
+      if (next.length > 0) void loadAccountTeachers(account, next)
+      return { ...prev, [account.id]: next }
+    })
     setPlan(null)
   }
 
@@ -139,12 +141,17 @@ export default function GroupPlanner(): React.JSX.Element {
       .catch(() => setError('Không lưu được ô bận của tài khoản.'))
   }
 
-  async function loadAccountTeachers(account: AccountInfo): Promise<void> {
-    const courses = selectedFor(account)
+  async function loadAccountTeachers(
+    account: AccountInfo,
+    coursesOverride?: string[]
+  ): Promise<void> {
+    const courses = coursesOverride ?? selectedFor(account)
     if (courses.length === 0) {
-      setTeacherErrors((prev) => ({ ...prev, [account.id]: 'Chưa chọn môn cho tài khoản này.' }))
+      setTeacherOptions((prev) => ({ ...prev, [account.id]: {} }))
       return
     }
+    const signature = courses.join('|')
+    if (teacherLoaded[account.id] === signature) return
     setTeacherBusy((prev) => ({ ...prev, [account.id]: true }))
     setTeacherErrors((prev) => ({ ...prev, [account.id]: null }))
     try {
@@ -157,6 +164,7 @@ export default function GroupPlanner(): React.JSX.Element {
         return
       }
       setTeacherOptions((prev) => ({ ...prev, [account.id]: result.options }))
+      setTeacherLoaded((prev) => ({ ...prev, [account.id]: signature }))
     } catch {
       setTeacherErrors((prev) => ({
         ...prev,
@@ -165,6 +173,10 @@ export default function GroupPlanner(): React.JSX.Element {
     } finally {
       setTeacherBusy((prev) => ({ ...prev, [account.id]: false }))
     }
+  }
+
+  loadTeachersRef.current = (account, courses) => {
+    void loadAccountTeachers(account, courses)
   }
 
   async function addAccount(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -184,12 +196,11 @@ export default function GroupPlanner(): React.JSX.Element {
       setAccounts((prev) => upsert(prev, account))
       const semester = account.semesters[0]
       if (semester) {
-        setSelections((prev) => ({
-          ...prev,
-          [account.id]:
-            prev[account.id] ?? defaultSelectedForSemester(semester)
-        }))
+        const defaults =
+          selections[account.id] ?? defaultSelectedForSemester(semester)
+        setSelections((prev) => ({ ...prev, [account.id]: defaults }))
         setSemesterNames((prev) => ({ ...prev, [account.id]: semester.name }))
+        if (defaults.length > 0) void loadAccountTeachers(account, defaults)
       }
       const cells = await window.api.getAccountBlocked(account.id).catch(() => [])
       setBlocked((prev) => ({ ...prev, [account.id]: cells }))
@@ -374,15 +385,9 @@ export default function GroupPlanner(): React.JSX.Element {
                 <p className="muted small">
                   Bấm tên GV để chuyển: mong muốn → không mong muốn → bỏ chọn.
                 </p>
-                <div className="toolbar">
-                  <button
-                    type="button"
-                    onClick={() => void loadAccountTeachers(account)}
-                    disabled={teacherBusy[account.id] ?? false}
-                  >
-                    {teacherBusy[account.id] ? 'Đang tải giáo viên…' : 'Tải danh sách giáo viên'}
-                  </button>
-                </div>
+                {teacherBusy[account.id] && (
+                  <p className="muted small">Đang tải danh sách giáo viên…</p>
+                )}
                 {teacherErrors[account.id] && (
                   <p className="notice error" role="alert">
                     {teacherErrors[account.id]}

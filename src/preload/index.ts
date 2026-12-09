@@ -48,7 +48,9 @@ const api: AppApi = {
   getTeacherOptions: (courses: string[]) =>
     ipcRenderer.invoke(IpcChannels.teacherOptionsGet, courses),
   getAccountTeacherOptions: (accountId: string, courses: string[]) =>
-    ipcRenderer.invoke(IpcChannels.accountTeacherOptionsGet, { accountId, courses })
+    ipcRenderer.invoke(IpcChannels.accountTeacherOptionsGet, { accountId, courses }),
+  bootstrapData: (options?: { refresh?: boolean }) =>
+    ipcRenderer.invoke(IpcChannels.dataBootstrap, options ?? {})
 }
 
 contextBridge.exposeInMainWorld('api', api)

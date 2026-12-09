@@ -82,6 +82,7 @@ function setApi(overrides: Partial<AppApi> = {}): void {
     solveJoint: vi.fn(async () => plan),
     getTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
     getAccountTeacherOptions: vi.fn(async () => ({ ok: true, options: {} })),
+    bootstrapData: vi.fn(async () => ({ ok: true })),
     ...overrides
   }
   ;(window as unknown as { api: AppApi }).api = api
@@ -163,7 +164,6 @@ describe('UC-13 màn hình học chung', () => {
 
     const card = screen.getByText('Sinh viên A').closest('details') as HTMLElement
     fireEvent.click(within(card).getByText('Giáo viên mong muốn / không mong muốn'))
-    fireEvent.click(within(card).getByRole('button', { name: 'Tải danh sách giáo viên' }))
     fireEvent.click(await within(card).findByRole('button', { name: /GV A/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch chung' }))
 

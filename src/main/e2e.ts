@@ -148,6 +148,15 @@ export function registerFixtureIpc(): void {
   ]
   const fixtureBlocked: Record<string, Block[]> = { current: [], 'acct-b': [] }
 
+  ipcMain.handle(IpcChannels.dataBootstrap, async () => ({
+    ok: true,
+    account: fixtureAccounts[0],
+    total: fixtureAccounts[0]?.semesters[0]?.courses.length ?? 0,
+    loaded: fixtureAccounts[0]?.semesters[0]?.courses.length ?? 0,
+    semester: fixtureAccounts[0]?.semesters[0]?.name,
+    warnings: []
+  }))
+
   ipcMain.handle(IpcChannels.accountsList, async () => ({ accounts: fixtureAccounts }))
   ipcMain.handle(IpcChannels.accountsAdd, async () => ({ ok: false, message: 'E2E không thêm tài khoản thật.' }))
   ipcMain.handle(IpcChannels.accountsRemove, async () => false)

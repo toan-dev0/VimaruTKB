@@ -52,8 +52,6 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
   const selectedKey = selectedCourses.join('|')
 
   useEffect(() => {
-    setTeacherOptions({})
-    setTeacherError(null)
     const codes = selectedKey ? selectedKey.split('|') : []
     setTeacherPrefs((prev) => {
       const next: TeacherPreferences = {}
@@ -62,28 +60,33 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
       }
       return next
     })
-  }, [selectedKey])
-
-  async function loadTeachers(): Promise<void> {
-    if (selectedCourses.length === 0) {
-      setTeacherError('Chưa chọn môn. Hãy chọn môn trước khi tải giáo viên.')
+    setTeacherError(null)
+    if (codes.length === 0) {
+      setTeacherOptions({})
       return
     }
+    let alive = true
     setTeacherBusy(true)
-    setTeacherError(null)
-    try {
-      const result = await window.api.getTeacherOptions(selectedCourses)
-      if (!result.ok) {
-        setTeacherError(result.message ?? 'Không tải được danh sách giáo viên.')
-        return
-      }
-      setTeacherOptions(result.options)
-    } catch {
-      setTeacherError('Không gọi được tiến trình chính để tải giáo viên.')
-    } finally {
-      setTeacherBusy(false)
+    window.api
+      .getTeacherOptions(codes)
+      .then((result) => {
+        if (!alive) return
+        if (!result.ok) {
+          setTeacherError(result.message ?? 'Không tải được danh sách giáo viên.')
+          return
+        }
+        setTeacherOptions(result.options)
+      })
+      .catch(() => {
+        if (alive) setTeacherError('Không gọi được tiến trình chính để tải giáo viên.')
+      })
+      .finally(() => {
+        if (alive) setTeacherBusy(false)
+      })
+    return () => {
+      alive = false
     }
-  }
+  }, [selectedKey])
 
   function persist(cells: Block[]): void {
     setBlocked(cells)
@@ -186,11 +189,7 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
           Bấm tên giảng viên để chuyển: mong muốn → không mong muốn → bỏ chọn. Giáo viên bị tránh sẽ
           không được xếp nếu còn lớp khác.
         </p>
-        <div className="toolbar">
-          <button type="button" onClick={() => void loadTeachers()} disabled={teacherBusy}>
-            {teacherBusy ? 'Đang tải giáo viên…' : 'Tải danh sách giáo viên'}
-          </button>
-        </div>
+        {teacherBusy && <p className="muted small">Đang tải danh sách giáo viên…</p>}
         {teacherError && (
           <p className="notice error" role="alert">
             {teacherError}
