@@ -65,7 +65,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
    ```
    Lệnh này chạy `npm version`, commit, tạo tag `vX.Y.Z` rồi push `main` + tag.
 3. GitHub Actions [`.github/workflows/release.yml`](.github/workflows/release.yml) tự build Linux/Windows và tạo GitHub Release kèm `latest*.yml`.
-4. Người dùng bản AppImage/NSIS mở app sẽ được kiểm tra và tự tải bản mới; bấm **Khởi động lại** để áp dụng.
+4. Người dùng bản AppImage/NSIS mở app sẽ được kiểm tra cập nhật ngay khi khởi động và tự tải bản mới; bấm **Khởi động lại** để áp dụng.
 - Bản `deb`/portable không tự cập nhật; cần tải bản mới thủ công.
 - Windows chưa ký số có thể bị SmartScreen cảnh báo.
 
@@ -82,7 +82,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 - Việc tải section được **xếp hàng theo tài khoản**, không chạy song song giữa tự-tải nền và bấm tạo lịch.
 - Tài khoản thêm trong nhóm **đóng cửa sổ Chromium ẩn** sau mỗi lần đọc; chỉ giữ phiên trong RAM.
 - Thư viện khung giờ giới hạn tối đa **48 phương án** để tránh phình DOM/bộ nhớ.
-- Cửa sổ cập nhật kiểm tra trễ sau khởi động, không chặn đăng nhập hay tải dữ liệu.
+- Cập nhật được kiểm tra ngay khi mở app, không chặn đăng nhập hay tải dữ liệu.
 
 ## Dữ liệu & bảo mật
 

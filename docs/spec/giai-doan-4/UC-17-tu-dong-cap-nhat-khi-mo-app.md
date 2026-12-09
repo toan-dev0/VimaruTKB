@@ -28,7 +28,7 @@ Mỗi lần mở bản đóng gói, app kiểm tra GitHub Releases, tự tải b
 
 ## Luồng chính
 
-1. Mở app bản đóng gói: tự kiểm tra cập nhật sau khi cửa sổ ổn định.
+1. Mở app bản đóng gói: tự kiểm tra cập nhật ngay khi khởi động.
 2. Có bản mới: tự tải, hiện banner mời khởi động lại; có thể Để sau.
 3. Settings có phiên bản hiện tại, kiểm tra thủ công và tiến trình tải.
 4. Mỗi bản phát hành: commit, tăng version, tag vX.Y.Z, push main + tag.

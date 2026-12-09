@@ -41,7 +41,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 ## Hiệu năng & bộ nhớ
 - Cache section ghi theo lô; tải section xếp hàng theo tài khoản.
 - Cửa sổ ẩn tài khoản phụ đóng sau mỗi lần đọc.
-- Gallery giới hạn 48 khung giờ; auto-update kiểm tra trễ.
+- Gallery giới hạn 48 khung giờ; auto-update kiểm tra ngay khi mở app.
 
 ## 2. Công nghệ (đã chốt – xem QĐ-02)
 

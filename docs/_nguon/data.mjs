@@ -713,7 +713,7 @@ export const tasks = [
     desc: "Mỗi lần mở bản đóng gói, app kiểm tra GitHub Releases, tự tải bản mới và mời khởi động lại; quy trình phát hành dùng commit + tag + push để GitHub Actions tạo release.",
     pre: ["Đã cấu hình publish GitHub.", "Có workflow release và tài khoản phát hành."],
     main: [
-      "Mở app bản đóng gói: tự kiểm tra cập nhật sau khi cửa sổ ổn định.",
+      "Mở app bản đóng gói: tự kiểm tra cập nhật ngay khi khởi động.",
       "Có bản mới: tự tải, hiện banner mời khởi động lại; có thể Để sau.",
       "Settings có phiên bản hiện tại, kiểm tra thủ công và tiến trình tải.",
       "Mỗi bản phát hành: commit, tăng version, tag vX.Y.Z, push main + tag.",
