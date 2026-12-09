@@ -67,6 +67,8 @@ export interface SolvePayload {
   courses: string[]
   blocked: Block[]
   exclude?: string[]
+  excludeLayoutKeys?: string[]
+  distinctLayouts?: boolean
   teacherPreferences?: TeacherPreferences
 }
 

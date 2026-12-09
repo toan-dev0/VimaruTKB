@@ -23,6 +23,10 @@ export interface SolveInput {
   status?: Record<string, CourseStatus>
   /** Chữ ký nghiệm đã xem (UC-08) để loại trừ. */
   exclude?: string[]
+  /** Khung giờ đã xem: chỉ trả các bố cục thời gian khác. */
+  excludeLayoutKeys?: string[]
+  /** Gộp các nghiệm cùng bố cục thời gian, chỉ giữ nghiệm tốt nhất. */
+  distinctLayouts?: boolean
   /** Ghim lớp cho môn, dạng `sectionId` hoặc `sectionId.COHORT`. */
   fixed?: Record<string, string>
   /** Giảng viên mong muốn / không mong muốn theo môn. */
@@ -43,6 +47,7 @@ export interface Solution {
   assignments: PlacedSection[]
   score: number
   signature: string
+  layoutKey?: string
 }
 
 export interface SolveResult {
@@ -56,6 +61,21 @@ export const DEFAULT_MAX_SOLUTIONS = 60
 export const DEFAULT_TIME_LIMIT_MS = 900
 
 /** Sinh các biến thể của một lớp: Lý thuyết + đúng một cohort TH (nếu có). */
+/** Bố cục thời gian: chỉ các ô thứ/tiết, bỏ qua mã lớp/giảng viên/phòng. */
+export function layoutKeyOf(assignments: PlacedSection[]): string {
+  const cells = new Set<string>()
+  for (const assignment of assignments) {
+    for (const block of assignment.blocks) {
+      for (const period of block.periods) cells.add(`${block.day}-${period}`)
+    }
+  }
+  return [...cells].sort().join('|')
+}
+
+export function solutionLayoutKey(solution: Solution): string {
+  return solution.layoutKey ?? layoutKeyOf(solution.assignments)
+}
+
 export function variantKey(variant: Pick<SectionVariant, 'sectionId' | 'cohort'>): string {
   return `${variant.sectionId}${variant.cohort ? `.${variant.cohort}` : ''}`
 }
@@ -187,6 +207,7 @@ interface Variable {
 export function solve(input: SolveInput): SolveResult {
   const blocked = input.blocked ?? []
   const exclude = new Set(input.exclude ?? [])
+  const excludeLayouts = new Set(input.excludeLayoutKeys ?? [])
   const maxSolutions = input.maxSolutions ?? DEFAULT_MAX_SOLUTIONS
   const timeLimitMs = input.timeLimitMs ?? DEFAULT_TIME_LIMIT_MS
   const startedAt = Date.now()
@@ -276,12 +297,17 @@ export function solve(input: SolveInput): SolveResult {
   variables.sort((a, b) => a.candidates.length - b.candidates.length)
 
   const found: Solution[] = []
+  const foundByLayout = new Map<string, Solution>()
   const used: Block[] = []
   const picked: Array<Candidate | null> = new Array(variables.length).fill(null)
   let timedOut = false
 
+  function solutionCount(): number {
+    return input.distinctLayouts ? foundByLayout.size : found.length
+  }
+
   function reachedLimit(): boolean {
-    if (found.length >= maxSolutions) return true
+    if (solutionCount() >= maxSolutions) return true
     if (Date.now() - startedAt > timeLimitMs) {
       timedOut = true
       return true
@@ -302,12 +328,19 @@ export function solve(input: SolveInput): SolveResult {
           blocks: candidate.variant.blocks
         }))
       const signature = signatureOf(assignments)
-      if (!exclude.has(signature)) {
-        found.push({
-          assignments,
-          score: computeScore(assignments, input.teacherPreferences),
-          signature
-        })
+      const layoutKey = layoutKeyOf(assignments)
+      if (exclude.has(signature) || excludeLayouts.has(layoutKey)) return
+      const solution: Solution = {
+        assignments,
+        score: computeScore(assignments, input.teacherPreferences),
+        signature,
+        layoutKey
+      }
+      if (input.distinctLayouts) {
+        const current = foundByLayout.get(layoutKey)
+        if (!current || solution.score < current.score) foundByLayout.set(layoutKey, solution)
+      } else {
+        found.push(solution)
       }
       return
     }
@@ -327,13 +360,14 @@ export function solve(input: SolveInput): SolveResult {
 
   backtrack(0)
 
-  found.sort((a, b) => a.score - b.score || a.signature.localeCompare(b.signature))
+  const solutions = input.distinctLayouts ? [...foundByLayout.values()] : found
+  solutions.sort((a, b) => a.score - b.score || a.signature.localeCompare(b.signature))
 
-  if (found.length === 0) {
+  if (solutions.length === 0) {
     if (timedOut) {
       return { solutions: [], exhausted: true, reason: 'Đã hết thời gian tìm lịch.', suggestions }
     }
-    if (exclude.size > 0) {
+    if (exclude.size > 0 || excludeLayouts.size > 0) {
       return {
         solutions: [],
         exhausted: true,
@@ -350,5 +384,5 @@ export function solve(input: SolveInput): SolveResult {
     }
   }
 
-  return { solutions: found, exhausted: found.length < maxSolutions }
+  return { solutions, exhausted: solutions.length < maxSolutions }
 }

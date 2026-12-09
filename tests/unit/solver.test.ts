@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { sectionVariants, solve, variantKey, variantTeachers } from '@services/solver'
+import {
+  sectionVariants,
+  solutionLayoutKey,
+  solve,
+  variantKey,
+  variantTeachers
+} from '@services/solver'
 import type { Block, Section } from '@shared/types'
 
 const blk = (day: number, periods: number[], room?: string): Block => ({ day, periods, room })
@@ -183,6 +189,39 @@ describe('T-06 solver ràng buộc cứng', () => {
       teacherPreferences: { A: { prefer: [], avoid: ['GV Thực Hành'] } }
     })
     expect(result.solutions).toHaveLength(0)
+  })
+
+  it('gộp các lớp cùng khung giờ khi distinctLayouts bật', () => {
+    const result = solve({
+      courses: ['A'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1])]), section('N02', 'A', [blk(2, [1])])]
+      },
+      distinctLayouts: true
+    })
+    expect(result.solutions).toHaveLength(1)
+    expect(result.solutions[0] && solutionLayoutKey(result.solutions[0])).toBe('2-1')
+  })
+
+  it('loại khung giờ đã xem khi tạo phương án khác', () => {
+    const sections = {
+      A: [
+        section('N01', 'A', [blk(2, [1])]),
+        section('N02', 'A', [blk(3, [1])]),
+        section('N03', 'A', [blk(2, [1])])
+      ]
+    }
+    const all = solve({ courses: ['A'], sections, distinctLayouts: true, maxSolutions: 12 })
+    expect(all.solutions).toHaveLength(2)
+    const firstKey = solutionLayoutKey(all.solutions[0]!)
+    const next = solve({
+      courses: ['A'],
+      sections,
+      distinctLayouts: true,
+      excludeLayoutKeys: [firstKey]
+    })
+    expect(next.solutions).toHaveLength(1)
+    expect(solutionLayoutKey(next.solutions[0]!)).not.toBe(firstKey)
   })
 
   it('loại lớp đã đầy', () => {

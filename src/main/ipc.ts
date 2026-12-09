@@ -202,6 +202,9 @@ export function registerIpc(): void {
     const exclude = Array.isArray(candidate.exclude)
       ? candidate.exclude.filter((item): item is string => typeof item === 'string')
       : []
+    const excludeLayoutKeys = Array.isArray(candidate.excludeLayoutKeys)
+      ? candidate.excludeLayoutKeys.filter((item): item is string => typeof item === 'string')
+      : []
 
     try {
       const cache = await getCurriculumCache().load()
@@ -229,6 +232,9 @@ export function registerIpc(): void {
         blocked,
         status,
         exclude,
+        excludeLayoutKeys,
+        distinctLayouts: candidate.distinctLayouts === true,
+        maxSolutions: candidate.distinctLayouts === true ? 12 : undefined,
         teacherPreferences: sanitizeTeacherPreferences(
           candidate.teacherPreferences,
           new Set(courses)

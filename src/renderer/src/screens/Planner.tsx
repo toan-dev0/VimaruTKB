@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
 import { ResultActions, ResultDetails } from '../components/ResultView'
+import PlanGallery from '../components/PlanGallery'
+import { solutionLayoutKey } from '@services/solver'
 import type { Block, TeacherPreferences } from '@shared/types'
 import { getTeacherPreference, toggleTeacherState } from '@shared/teacherPrefs'
-import type { SolveResult, Solution } from '@services/solver'
+import type { SolveResult } from '@services/solver'
 
 export interface PlannerProps {
   selectedCourses?: string[]
@@ -16,7 +18,7 @@ export default function Planner({
 }: PlannerProps): React.JSX.Element {
   const [blocked, setBlocked] = useState<Block[]>([])
   const [result, setResult] = useState<SolveResult | null>(null)
-  const [seen, setSeen] = useState<string[]>([])
+  const [selectedIndex, setSelectedIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [regId, setRegId] = useState<string | null>(null)
@@ -135,29 +137,34 @@ export default function Planner({
     }
   }
 
-  async function requestPlan(exclude: string[], keepOnEmpty: boolean): Promise<boolean> {
+  async function requestPlan(excludeLayouts: string[], keepOnEmpty: boolean): Promise<boolean> {
     setBusy(true)
     setError(null)
     try {
       const response = await window.api.runSolver({
         courses: selectedCourses,
         blocked,
-        exclude,
+        exclude: [],
+        excludeLayoutKeys: excludeLayouts,
+        distinctLayouts: true,
         teacherPreferences: teacherPrefs
       })
-      if (!response.ok || !response.result) {
+      const nextResult = response.result
+      if (!response.ok || !nextResult) {
         setError(response.message ?? 'Không tạo được thời khóa biểu.')
         if (!keepOnEmpty) setResult(null)
         return false
       }
-      const next: Solution | undefined = response.result.solutions[0]
-      if (!next) {
-        setError(response.result.reason ?? 'Không còn phương án thời khóa biểu khác.')
-        if (!keepOnEmpty) setResult(response.result)
+      if (nextResult.solutions.length === 0) {
+        setError(nextResult.reason ?? 'Không còn phương án thời khóa biểu khác.')
+        if (!keepOnEmpty) setResult(nextResult)
         return false
       }
-      setResult(response.result)
-      setSeen([...exclude, next.signature])
+      setResult((previous) =>
+        keepOnEmpty && previous
+          ? { ...nextResult, solutions: [...previous.solutions, ...nextResult.solutions] }
+          : nextResult
+      )
       return true
     } catch {
       setError('Không kết nối được với ứng dụng để tạo thời khóa biểu.')
@@ -173,7 +180,7 @@ export default function Planner({
       setError('Chưa chọn môn. Vui lòng chọn môn ở tab “Chọn môn đăng ký”.')
       return
     }
-    setSeen([])
+    setSelectedIndex(0)
     const created = await requestPlan([], false)
     if (!created) return
     try {
@@ -185,10 +192,13 @@ export default function Planner({
   }
 
   async function generateAnother(): Promise<void> {
-    await requestPlan(seen, true)
+    const shown = result?.solutions.map((item) => solutionLayoutKey(item)) ?? []
+    const previousLength = result?.solutions.length ?? 0
+    const created = await requestPlan(shown, true)
+    if (created) setSelectedIndex(previousLength)
   }
 
-  const solution = result?.solutions[0] ?? null
+  const solution = result?.solutions[selectedIndex] ?? result?.solutions[0] ?? null
 
   return (
     <section className="card wide" aria-labelledby="planner-title">
@@ -311,6 +321,14 @@ export default function Planner({
         <p className="notice success" role="status">
           {imageNotice}
         </p>
+      )}
+
+      {result && (
+        <PlanGallery
+          solutions={result.solutions}
+          selectedIndex={selectedIndex}
+          onSelect={setSelectedIndex}
+        />
       )}
 
       <div ref={gridRef} className="capture-area">

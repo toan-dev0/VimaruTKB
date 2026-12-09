@@ -5,8 +5,8 @@ import type { AppApi, SolvePayload } from '@shared/ipc'
 import type { Section } from '@shared/types'
 import type { Solution, SolveResult } from '@services/solver'
 
-function makeSolution(sectionId: string, room: string, signature: string): Solution {
-  const blocks = [{ day: 3, periods: [6, 7], room }]
+function makeSolution(sectionId: string, room: string, signature: string, day: number): Solution {
+  const blocks = [{ day, periods: [6, 7], room }]
   const section: Section = {
     id: sectionId,
     courseCode: '17209',
@@ -22,12 +22,13 @@ function makeSolution(sectionId: string, room: string, signature: string): Solut
   return {
     assignments: [{ courseCode: '17209', sectionId, section, blocks }],
     score: 100,
-    signature
+    signature,
+    layoutKey: `${day}-6|${day}-7`
   }
 }
 
-const first = makeSolution('N04', '312-A4', '17209:N04')
-const second = makeSolution('N05', '311-A4', '17209:N05')
+const first = makeSolution('N04', '312-A4', '17209:N04', 3)
+const second = makeSolution('N05', '311-A4', '17209:N05', 5)
 
 function setApi(runSolver: AppApi['runSolver']): void {
   const api: AppApi = {
@@ -95,15 +96,15 @@ function setApi(runSolver: AppApi['runSolver']): void {
 }
 
 function planFor(payload: SolvePayload): SolveResult {
-  const exclude = payload.exclude ?? []
-  if (exclude.includes(first.signature) && exclude.includes(second.signature)) {
+  const exclude = payload.excludeLayoutKeys ?? []
+  if (exclude.includes(first.layoutKey!) && exclude.includes(second.layoutKey!)) {
     return {
       solutions: [],
       exhausted: true,
       reason: 'Đã hết phương án thời khóa biểu khác.'
     }
   }
-  if (exclude.includes(first.signature)) {
+  if (exclude.includes(first.layoutKey!)) {
     return { solutions: [second], exhausted: true }
   }
   return { solutions: [first], exhausted: false }
@@ -130,10 +131,29 @@ describe('UC-08 tạo phương án khác', () => {
       expect(runSolver).toHaveBeenLastCalledWith({
         courses: ['17209'],
         blocked: [],
-        exclude: [first.signature],
+        exclude: [],
+        excludeLayoutKeys: [first.layoutKey],
+        distinctLayouts: true,
         teacherPreferences: {}
       })
     })
+    expect(await screen.findByText('311-A4')).toBeInTheDocument()
+    expect(screen.queryByText('312-A4')).not.toBeInTheDocument()
+  })
+
+  it('hiện nhiều khung giờ để chọn ngay, không phải bấm tạo nhiều lần', async () => {
+    const runSolver = vi.fn(async () => ({
+      ok: true,
+      result: { solutions: [first, second], exhausted: true }
+    }))
+    setApi(runSolver)
+    render(<Planner selectedCourses={['17209']} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
+    expect(await screen.findByText('Các khung giờ có thể chọn')).toBeInTheDocument()
+    expect(await screen.findByText('312-A4')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Phương án 2/ }))
     expect(await screen.findByText('311-A4')).toBeInTheDocument()
     expect(screen.queryByText('312-A4')).not.toBeInTheDocument()
   })

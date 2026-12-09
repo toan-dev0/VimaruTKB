@@ -699,3 +699,63 @@ button:disabled {
 .help-card li {
   margin: 6px 0;
 }
+
+.plan-gallery {
+  margin: 12px 0;
+}
+
+.plan-gallery h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.plan-gallery-list {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+}
+
+.plan-card {
+  flex: 0 0 auto;
+  width: 150px;
+  text-align: left;
+  background: #fff;
+  color: #1c2330;
+  border: 1px solid #d4dae4;
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.plan-card.selected {
+  border-color: #14306a;
+  box-shadow: 0 0 0 2px rgba(20, 48, 106, 0.25);
+}
+
+.plan-card-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mini-timetable {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  margin: 6px 0;
+}
+
+.mini-cell {
+  height: 7px;
+  border-radius: 2px;
+  background: #edf0f5;
+}
+
+.mini-cell.on {
+  background: #8fb0e8;
+}
+
+.plan-card-meta {
+  color: #5a6577;
+  font-size: 11px;
+  line-height: 1.35;
+}

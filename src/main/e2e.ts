@@ -119,6 +119,9 @@ export function registerFixtureIpc(): void {
       blocked: sanitizeBlocked(payload.blocked),
       status,
       exclude: payload.exclude ?? [],
+      excludeLayoutKeys: payload.excludeLayoutKeys ?? [],
+      distinctLayouts: payload.distinctLayouts === true,
+      maxSolutions: payload.distinctLayouts === true ? 12 : undefined,
       teacherPreferences: sanitizeTeacherPreferences(
         payload.teacherPreferences,
         new Set(payload.courses)
