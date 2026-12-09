@@ -814,11 +814,48 @@ export const tasks = [
       "Cập nhật tài liệu/README.",
     ],
   },
+  {
+    id: "UC-20", slug: "chon-mon-xuyen-nhieu-hoc-ky", phase: 1, module: "C", type: "MỚI",
+    title: "Chọn môn xuyên nhiều học kỳ",
+    path: "src/renderer/src/screens/SelectCourses.tsx, Planner.tsx, GroupPlanner.tsx", actors: "Người dùng",
+    artifact: "Giữ lựa chọn khi chuyển học kỳ; dải môn đã chọn theo kỳ; Planner tóm tắt học kỳ",
+    data: "selected codes + map mã môn → học kỳ",
+    deps: ["UC-06", "UC-07"], usedBy: "—",
+    desc: "Cho phép chọn môn từ nhiều học kỳ khác nhau để xếp chung một thời khóa biểu, không bị mất lựa chọn khi chuyển kỳ.",
+    pre: ["UC-06/UC-07 xong.", "Có dữ liệu nhiều học kỳ."],
+    main: [
+      "Giữ nguyên môn đã chọn khi chuyển tab học kỳ.",
+      "Hiển thị dải Môn đã chọn kèm học kỳ và nút bỏ từng môn.",
+      "Tab học kỳ hiển thị số môn đã chọn; thể thao loại trừ trên toàn bộ học kỳ.",
+      "Planner tóm tắt số học kỳ đang chọn.",
+      "Tab nhóm giữ lựa chọn khi đổi học kỳ của từng tài khoản.",
+    ],
+    alt: [
+      "Môn trùng mã giữa các kỳ: gộp một dòng, ghi nhiều học kỳ.",
+      "Môn đã đạt/không đủ điều kiện vẫn bị khoá.",
+      "Môn kỳ khác không có lớp trong đợt: báo chưa có lớp/không xếp được.",
+    ],
+    accept: [
+      "Chuyển học kỳ không làm mất môn đã chọn.",
+      "Chọn được môn từ nhiều học kỳ trong cùng một lần xếp.",
+      "Nhìn rõ môn nào thuộc học kỳ nào.",
+      "Thể thao vẫn chỉ chọn một trên phạm vi tất cả học kỳ.",
+      "Có test UI và kiểm chứng dữ liệu thật.",
+    ],
+    tests: ["Giữ lựa chọn.", "Chọn thêm kỳ khác.", "Dải môn đã chọn.", "Planner tóm tắt.", "Thể thao xuyên kỳ."],
+    code: [
+      "SelectCourses dùng toàn bộ semesters cho toggle thể thao.",
+      "Selected chips + tab học kỳ có đếm.",
+      "Planner map mã môn → học kỳ.",
+      "GroupPlanner giữ selections khi đổi kỳ.",
+      "Cập nhật test UI/E2E, README.",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
-  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18", "UC-19",
+  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17", "UC-18", "UC-19", "UC-20",
 ];
