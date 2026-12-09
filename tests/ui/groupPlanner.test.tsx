@@ -165,7 +165,7 @@ describe('UC-13 màn hình học chung', () => {
       expect(document.querySelector('input[aria-label="Sinh viên A: chọn Môn A"]')).toBeChecked()
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch chung' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
     await waitFor(() => expect(solveJoint).toHaveBeenCalled())
     const payload = solveJoint.mock.calls[0]?.[0]
     expect(payload?.users).toEqual(
@@ -174,7 +174,7 @@ describe('UC-13 màn hình học chung', () => {
         expect.objectContaining({ accountId: 'acct-b', courses: ['B1'] })
       ])
     )
-    expect(await screen.findByText('Kết quả học chung')).toBeInTheDocument()
+    expect(await screen.findByText('Kết quả xếp lịch nhóm')).toBeInTheDocument()
     expect(screen.getAllByText(/Môn A/).length).toBeGreaterThan(0)
   })
 
@@ -208,7 +208,7 @@ describe('UC-13 màn hình học chung', () => {
     render(<GroupPlanner />)
     await screen.findByText('Sinh viên A')
 
-    fireEvent.change(screen.getByLabelText('Mã sinh viên'), { target: { value: 'SV3' } })
+    fireEvent.change(screen.getByLabelText(/Tài khoản Vimaru/), { target: { value: 'SV3' } })
     fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'secret' } })
     fireEvent.click(screen.getByRole('button', { name: 'Thêm tài khoản' }))
     await waitFor(() =>
@@ -230,9 +230,9 @@ describe('UC-13 màn hình học chung', () => {
     await screen.findByText('Sinh viên A')
 
     const card = screen.getByText('Sinh viên A').closest('details') as HTMLElement
-    fireEvent.click(within(card).getByText('Giảng viên mong muốn / không mong muốn'))
+    fireEvent.click(within(card).getByText('Chọn giảng viên (không bắt buộc)'))
     fireEvent.click(await within(card).findByRole('button', { name: /GV A/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch chung' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
 
     await waitFor(() =>
       expect(solveJoint).toHaveBeenLastCalledWith({
@@ -252,7 +252,7 @@ describe('UC-13 màn hình học chung', () => {
     })
     render(<GroupPlanner />)
     await screen.findByText('Sinh viên A')
-    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch chung' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Sinh viên B')
   })
 })

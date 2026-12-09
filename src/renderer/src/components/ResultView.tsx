@@ -73,10 +73,10 @@ export function ResultDetails({
       <table className="data-table result-table">
         <thead>
           <tr>
-            <th>Mã môn</th>
-            <th>Tên môn</th>
+            <th>Mã môn học</th>
+            <th>Tên môn học</th>
             <th>Mã lớp</th>
-            <th>Lịch</th>
+            <th>Thời gian</th>
             <th>Phòng</th>
             <th>Giảng viên</th>
           </tr>
@@ -174,18 +174,30 @@ export function ResultActions({
   return (
     <div className="result-actions">
       <div className="toolbar">
-        <button type="button" onClick={() => void exportReceipt('csv')}>
-          Xuất phiếu CSV
+        <button
+          type="button"
+          onClick={() => void exportReceipt('csv')}
+          title="Mở bằng Excel hoặc Google Sheets"
+        >
+          Xuất phiếu Excel (CSV)
         </button>
-        <button type="button" onClick={() => void exportReceipt('text')}>
-          Xuất phiếu văn bản
+        <button
+          type="button"
+          onClick={() => void exportReceipt('text')}
+          title="Dễ dán vào tin nhắn hoặc ghi chú"
+        >
+          Xuất phiếu dạng văn bản
         </button>
-        <button type="button" onClick={() => void exportIcs()}>
-          Xuất .ics
+        <button
+          type="button"
+          onClick={() => void exportIcs()}
+          title="Thêm vào Google Calendar hoặc Apple Calendar"
+        >
+          Xuất lịch (.ics)
         </button>
         {allowRegistration && (
           <button type="button" onClick={() => void openRegistration()}>
-            Mở trang đăng ký
+            Mở trang đăng ký Vimaru
           </button>
         )}
       </div>

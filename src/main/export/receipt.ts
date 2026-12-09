@@ -10,7 +10,7 @@ export interface ReceiptAssignment {
 
 export type ReceiptFormat = 'csv' | 'text'
 
-const HEADERS = ['Mã môn', 'Tên môn', 'Mã lớp', 'Thứ', 'Tiết', 'Phòng', 'Giảng viên']
+const HEADERS = ['Mã môn học', 'Tên môn học', 'Mã lớp', 'Thứ', 'Tiết', 'Phòng', 'Giảng viên']
 
 function csvCell(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value

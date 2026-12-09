@@ -266,18 +266,18 @@ export default function GroupPlanner(): React.JSX.Element {
   return (
     <section className="card wide" aria-labelledby="group-title">
       <div className="section-head">
-        <h2 id="group-title">Học chung</h2>
+        <h2 id="group-title">Xếp lịch nhóm</h2>
         <button type="button" onClick={() => void solve()} disabled={busy || accounts.length === 0}>
-          {busy ? 'Đang xếp lịch…' : 'Xếp lịch chung'}
+          {busy ? 'Đang xếp lịch…' : 'Xếp lịch cho nhóm'}
         </button>
       </div>
       <p className="muted">
-        Thêm tài khoản của từng người, chọn môn và thời gian không mong muốn. Ứng dụng sẽ xếp lịch
-        hợp lệ cho tất cả và tối đa số môn mọi người được học cùng lớp.
+        Thêm tài khoản của từng người, chọn môn và thời gian bận. Ứng dụng sẽ xếp lịch hợp lệ cho
+        tất cả thành viên và ưu tiên các môn mọi người được học cùng lớp.
       </p>
 
       <form className="add-account-form" onSubmit={addAccount}>
-        <label htmlFor="new-student-id">Mã sinh viên</label>
+        <label htmlFor="new-student-id">Tài khoản Vimaru (mã sinh viên)</label>
         <input
           id="new-student-id"
           value={newStudentId}
@@ -298,7 +298,10 @@ export default function GroupPlanner(): React.JSX.Element {
           {adding ? 'Đang thêm…' : 'Thêm tài khoản'}
         </button>
       </form>
-      <p className="muted small">Mật khẩu chỉ dùng để đăng nhập và không được lưu lại.</p>
+      <p className="muted small">
+        Mật khẩu chỉ dùng để đăng nhập, không được lưu ra đĩa. Tài khoản thêm vào nhóm chỉ dùng
+        trong phiên làm việc này; đóng ứng dụng sẽ cần thêm lại.
+      </p>
       {addError && (
         <p className="notice error" role="alert">
           {addError}
@@ -306,7 +309,7 @@ export default function GroupPlanner(): React.JSX.Element {
       )}
 
       {ready && accounts.length === 0 && (
-        <p className="muted">Chưa có tài khoản. Hãy đăng nhập hoặc thêm tài khoản ở trên.</p>
+        <p className="muted">Chưa có tài khoản trong nhóm. Hãy thêm tài khoản ở trên.</p>
       )}
 
       <div className="group-accounts">
@@ -388,7 +391,7 @@ export default function GroupPlanner(): React.JSX.Element {
               </ul>
 
               <details className="teacher-panel">
-                <summary>Giảng viên mong muốn / không mong muốn</summary>
+                <summary>Chọn giảng viên (không bắt buộc)</summary>
                 <p className="muted small">
                   Nhấn tên giảng viên để chuyển: mong muốn → không mong muốn → bỏ chọn.
                 </p>
@@ -454,7 +457,7 @@ export default function GroupPlanner(): React.JSX.Element {
                 </div>
               </details>
 
-              <p className="muted small">Thời gian không mong muốn của {account.name}</p>
+              <p className="muted small">Thời gian bận (không muốn học) của {account.name}</p>
               <TimetableGrid
                 blocked={blocked[account.id] ?? []}
                 courseNames={names}
@@ -480,7 +483,7 @@ export default function GroupPlanner(): React.JSX.Element {
 
       {plan && (
         <section className="joint-result" aria-labelledby="joint-result-title">
-          <h3 id="joint-result-title">Kết quả học chung</h3>
+          <h3 id="joint-result-title">Kết quả xếp lịch nhóm</h3>
           <p>
             <strong>{plan.fullSharedCourses}</strong> môn học được tất cả thành viên chọn ·{' '}
             <strong>{plan.coAttendance}</strong> lượt học cùng lớp.

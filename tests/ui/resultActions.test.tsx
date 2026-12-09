@@ -87,7 +87,7 @@ describe('UC-10 hành động trên kết quả', () => {
     installApi({ exportReceipt })
     render(<ResultView solution={solution} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xuất phiếu CSV' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất phiếu Excel (CSV)' }))
     await waitFor(() => expect(exportReceipt).toHaveBeenCalled())
     expect(exportReceipt).toHaveBeenCalledWith({
       format: 'csv',
@@ -109,7 +109,7 @@ describe('UC-10 hành động trên kết quả', () => {
     installApi({ openRegistration })
     render(<ResultView solution={solution} allowRegistration />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mở trang đăng ký' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mở trang đăng ký Vimaru' }))
     await waitFor(() => expect(openRegistration).toHaveBeenCalled())
     expect(await screen.findByRole('status')).toHaveTextContent('Đã mở trang đăng ký')
   })
@@ -117,7 +117,9 @@ describe('UC-10 hành động trên kết quả', () => {
   it('ẩn nút mở trang đăng ký khi chưa có regId', () => {
     installApi()
     render(<ResultView solution={solution} />)
-    expect(screen.queryByRole('button', { name: 'Mở trang đăng ký' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Mở trang đăng ký Vimaru' })
+    ).not.toBeInTheDocument()
   })
 
   it('báo lỗi khi không xuất được phiếu', async () => {
@@ -125,7 +127,7 @@ describe('UC-10 hành động trên kết quả', () => {
       exportReceipt: vi.fn(async () => ({ ok: false, message: 'Đã huỷ lưu phiếu.' }))
     })
     render(<ResultView solution={solution} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Xuất phiếu văn bản' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất phiếu dạng văn bản' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Đã huỷ lưu phiếu.')
   })
 
@@ -134,7 +136,7 @@ describe('UC-10 hành động trên kết quả', () => {
     installApi({ exportIcs })
     render(<ResultView solution={solution} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xuất .ics' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất lịch (.ics)' }))
     await waitFor(() => expect(exportIcs).toHaveBeenCalled())
     expect(exportIcs).toHaveBeenCalledWith({
       assignments: [

@@ -84,7 +84,7 @@ describe('UC-12 màn hình cài đặt', () => {
     setApi({ getSettings: vi.fn(async () => enabledView), setRememberLogin })
     render(<Settings />)
 
-    const checkbox = await screen.findByLabelText(/Nhớ đăng nhập/)
+    const checkbox = await screen.findByLabelText(/Ghi nhớ đăng nhập/)
     expect(checkbox).not.toBeChecked()
     fireEvent.click(checkbox)
     await waitFor(() => expect(setRememberLogin).toHaveBeenCalledWith(true))
@@ -107,9 +107,9 @@ describe('UC-12 màn hình cài đặt', () => {
     setApi({ clearData })
     render(<Settings />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Xoá dữ liệu cục bộ' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Xoá dữ liệu trên máy này' }))
     await waitFor(() => expect(clearData).toHaveBeenCalled())
-    expect(await screen.findByRole('status')).toHaveTextContent('Đã xoá dữ liệu cục bộ.')
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã xoá dữ liệu trên máy này.')
   })
 
   it('không xoá khi người dùng huỷ xác nhận', async () => {
@@ -118,7 +118,7 @@ describe('UC-12 màn hình cài đặt', () => {
     setApi({ clearData })
     render(<Settings />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Xoá dữ liệu cục bộ' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Xoá dữ liệu trên máy này' }))
     expect(clearData).not.toHaveBeenCalled()
   })
 })

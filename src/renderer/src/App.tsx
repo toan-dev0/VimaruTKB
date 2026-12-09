@@ -185,28 +185,28 @@ export default function App(): React.JSX.Element {
             className={tab === 'semester' ? 'active' : ''}
             onClick={() => setTab('semester')}
           >
-            Dữ liệu học kỳ
+            Môn học của tôi
           </button>
           <button
             type="button"
             className={tab === 'select' ? 'active' : ''}
             onClick={() => setTab('select')}
           >
-            Chọn môn
+            Chọn môn đăng ký
           </button>
           <button
             type="button"
             className={tab === 'planner' ? 'active' : ''}
             onClick={() => setTab('planner')}
           >
-            Lập thời khóa biểu
+            Xếp thời khóa biểu
           </button>
           <button
             type="button"
             className={tab === 'group' ? 'active' : ''}
             onClick={() => setTab('group')}
           >
-            Học chung
+            Xếp lịch nhóm
           </button>
           <button
             type="button"

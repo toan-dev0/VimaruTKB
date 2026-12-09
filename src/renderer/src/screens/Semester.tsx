@@ -61,10 +61,10 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
   return (
     <section className="card wide" aria-labelledby="semester-title">
       <div className="section-head">
-        <h2 id="semester-title">Dữ liệu học kỳ</h2>
+        <h2 id="semester-title">Môn học của tôi</h2>
         {ready && (
           <button type="button" onClick={refresh} disabled={busy}>
-            {busy ? 'Đang tải…' : view.cache ? 'Làm mới' : 'Thử tải lại'}
+            {busy ? 'Đang cập nhật…' : view.cache ? 'Cập nhật' : 'Tải lại'}
           </button>
         )}
       </div>
@@ -83,18 +83,22 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
       {view.stale && view.cache && (
         <p className="notice warn">
           Dữ liệu đã cũ (tải lúc {new Date(view.cache.fetchedAt).toLocaleString('vi-VN')}). Nhấn
-          “Làm mới” để cập nhật.
+          “Cập nhật” để làm mới.
         </p>
       )}
 
       {!ready && <p className="muted">Đang đọc dữ liệu học kỳ…</p>}
 
       {ready && !view.cache && (
-        <p className="muted">Chưa có dữ liệu học kỳ. Vui lòng đăng nhập lại hoặc nhấn “Làm mới”.</p>
+        <p className="muted">Chưa có dữ liệu học kỳ. Vui lòng đăng nhập lại hoặc nhấn “Tải lại”.</p>
       )}
 
       {view.cache && current && (
         <>
+          <p className="muted">
+            Danh sách môn trong chương trình đào tạo. Cột <strong>Trạng thái</strong> cho biết môn
+            đã đạt, không đủ điều kiện hay chưa học; môn không hợp lệ sẽ bị khoá khi chọn.
+          </p>
           <div className="toolbar">
             <label htmlFor="semester-select">Học kỳ</label>
             <select
@@ -104,18 +108,17 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
             >
               {semesters.map((semester) => (
                 <option key={semester.name} value={semester.name}>
-                  {semester.name} ({semester.courses.length} môn)
+                  {semester.name} ({semester.courses.length} môn học)
                 </option>
               ))}
             </select>
-            <span className="muted">Mã đợt đăng ký: {view.cache.regId}</span>
           </div>
 
           <table className="data-table">
             <thead>
               <tr>
-                <th>Mã môn</th>
-                <th>Tên môn</th>
+                <th>Mã môn học</th>
+                <th>Tên môn học</th>
                 <th>Tín chỉ</th>
                 <th>Trạng thái</th>
               </tr>

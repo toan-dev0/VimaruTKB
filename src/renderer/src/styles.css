@@ -639,3 +639,63 @@ button:disabled {
     gap: 8px;
   }
 }
+
+.login-security {
+  background: #eef4ff;
+  border: 1px solid #d3e0f7;
+  color: #243f7a;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 12px 0;
+}
+
+.field-hint {
+  color: #5a6577;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.password-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.password-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.password-toggle {
+  flex-shrink: 0;
+  color: #243f7a;
+  padding: 4px 8px;
+}
+
+.guide-box {
+  background: #f4f7fc;
+  border: 1px solid #dbe3f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  font-size: 14px;
+}
+
+.guide-box ol {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.guide-box li {
+  margin: 3px 0;
+}
+
+.help-card ol {
+  padding-left: 22px;
+}
+
+.help-card li {
+  margin: 6px 0;
+}

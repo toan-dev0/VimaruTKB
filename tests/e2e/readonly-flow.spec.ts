@@ -39,18 +39,18 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
   ).toBeGreaterThan(0)
   await page.getByRole('button', { name: 'Đóng', exact: true }).click()
 
-  // Dữ liệu học kỳ (scrape fixture)
-  await page.getByRole('button', { name: 'Dữ liệu học kỳ' }).click()
+  // Môn học của tôi (scrape fixture)
+  await page.getByRole('button', { name: 'Môn học của tôi' }).click()
   await expect(page.getByText('Môn mẫu A', { exact: true })).toBeVisible()
-  await expect(page.getByText('Đã đạt')).toBeVisible()
+  await expect(page.getByText('Đã đạt', { exact: true }).first()).toBeVisible()
 
   // Chọn môn: mặc định tick môn bắt buộc
-  await page.getByRole('button', { name: 'Chọn môn' }).click()
+  await page.getByRole('button', { name: 'Chọn môn đăng ký' }).click()
   await expect(page.getByRole('checkbox', { name: 'Chọn môn Môn mẫu A' })).toBeChecked()
 
   // Tạo thời khóa biểu
-  await page.getByRole('button', { name: 'Lập thời khóa biểu' }).click()
-  await page.getByText('Giảng viên mong muốn / không mong muốn').click()
+  await page.getByRole('button', { name: 'Xếp thời khóa biểu' }).click()
+  await page.getByText('Chọn giảng viên (không bắt buộc)').click()
   await page.getByRole('button', { name: /Nguyễn Vương Thịnh/ }).click()
   await page.getByRole('button', { name: 'Tạo thời khóa biểu' }).click()
   const resultTable = page.locator('table.result-table')
@@ -60,7 +60,7 @@ test('E2E read-only: login giả → scrape fixture → solve → export', async
   await expect(resultTable).toContainText('Nguyễn Vương Thịnh')
 
   // Xuất phiếu
-  await page.getByRole('button', { name: 'Xuất phiếu CSV' }).click()
+  await page.getByRole('button', { name: 'Xuất phiếu Excel (CSV)' }).click()
   await expect(page.getByRole('status')).toContainText('vimaru-e2e-phieu.csv')
 
   // Tạo phương án khác: hết nghiệm báo rõ, giữ phương án
@@ -106,12 +106,12 @@ test('E2E học chung: hai tài khoản nhận lịch và tối ưu môn chung',
   })
 
   await expect(page.getByRole('heading', { name: 'VIMARU TKB' })).toBeVisible()
-  await page.getByRole('button', { name: 'Học chung' }).click()
+  await page.getByRole('button', { name: 'Xếp lịch nhóm' }).click()
   await expect(page.getByText('Sinh viên A', { exact: true })).toBeVisible()
   await expect(page.getByText('Sinh viên B', { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Xếp lịch chung' }).click()
-  await expect(page.getByText('Kết quả học chung')).toBeVisible({ timeout: 30000 })
+  await page.getByRole('button', { name: 'Xếp lịch cho nhóm' }).click()
+  await expect(page.getByText('Kết quả xếp lịch nhóm')).toBeVisible({ timeout: 30000 })
   const shared = page.locator('.shared-list')
   await expect(shared).toContainText('Môn mẫu A')
   await expect(shared).toContainText('Sinh viên A, Sinh viên B')

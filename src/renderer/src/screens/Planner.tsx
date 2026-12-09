@@ -170,7 +170,7 @@ export default function Planner({
 
   async function generate(): Promise<void> {
     if (selectedCourses.length === 0) {
-      setError('Chưa chọn môn. Vui lòng chọn môn ở tab “Chọn môn”.')
+      setError('Chưa chọn môn. Vui lòng chọn môn ở tab “Chọn môn đăng ký”.')
       return
     }
     setSeen([])
@@ -193,16 +193,20 @@ export default function Planner({
   return (
     <section className="card wide" aria-labelledby="planner-title">
       <div className="section-head">
-        <h2 id="planner-title">Lập thời khóa biểu</h2>
+        <h2 id="planner-title">Xếp thời khóa biểu</h2>
         <span className="muted">Đã chọn {selectedCourses.length} môn học</span>
       </div>
-      <p className="muted">
-        Nhấn vào ô (thứ/tiết) để đánh dấu thời gian bận hoặc không mong muốn. Các lựa chọn này được
-        áp dụng khi tạo thời khóa biểu.
-      </p>
+      <div className="guide-box">
+        <strong>Cách xếp lịch:</strong>
+        <ol>
+          <li>Nhấn vào ô (thứ/tiết) để đánh dấu thời gian bận hoặc không muốn học.</li>
+          <li>Chọn giảng viên mong muốn/không mong muốn nếu có yêu cầu.</li>
+          <li>Nhấn “Tạo thời khóa biểu”. Có thể bấm “Tạo phương án khác” nếu chưa hài lòng.</li>
+        </ol>
+      </div>
 
       <details className="teacher-panel">
-        <summary>Giảng viên mong muốn / không mong muốn</summary>
+        <summary>Chọn giảng viên (không bắt buộc)</summary>
         <p className="muted small">
           Nhấn tên giảng viên để chuyển trạng thái: mong muốn → không mong muốn → bỏ chọn. Giảng
           viên bị loại trừ sẽ không được xếp nếu còn lớp khác.
@@ -323,7 +327,7 @@ export default function Planner({
             blocked={blocked}
             showGrid={false}
             courseNames={courseNames}
-            title="Chi tiết lớp"
+            title="Thông tin lớp học"
           />
         )}
       </div>

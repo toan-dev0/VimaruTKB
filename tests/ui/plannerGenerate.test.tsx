@@ -153,7 +153,7 @@ describe('UC-07 tạo thời khóa biểu', () => {
     }))
     render(<Planner selectedCourses={['17209']} />)
 
-    fireEvent.click(screen.getByText('Giảng viên mong muốn / không mong muốn'))
+    fireEvent.click(screen.getByText('Chọn giảng viên (không bắt buộc)'))
     const chip = await screen.findByRole('button', { name: /GV B/ })
     fireEvent.click(chip)
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))

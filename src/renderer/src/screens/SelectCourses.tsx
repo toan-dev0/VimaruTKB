@@ -69,7 +69,7 @@ export default function SelectCourses({
   return (
     <section className="card wide" aria-labelledby="select-title">
       <div className="section-head">
-        <h2 id="select-title">Chọn môn học cần đăng ký</h2>
+        <h2 id="select-title">Chọn môn đăng ký</h2>
         <span className="muted">Đã chọn {selectedCount} môn học</span>
       </div>
 
@@ -80,8 +80,13 @@ export default function SelectCourses({
       )}
 
       {!view.cache && !error && (
-        <p className="muted">Chưa có dữ liệu học kỳ. Vui lòng mở tab “Dữ liệu học kỳ”.</p>
+        <p className="muted">Chưa có dữ liệu học kỳ. Vui lòng mở tab “Môn học của tôi”.</p>
       )}
+
+      <p className="muted">
+        Tích các môn bạn muốn xếp lịch. Môn đã đạt hoặc không đủ điều kiện sẽ bị khoá; môn thể thao
+        chỉ chọn một.
+      </p>
 
       {semesters.length > 0 && (
         <div className="toolbar">

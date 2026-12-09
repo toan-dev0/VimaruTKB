@@ -68,7 +68,7 @@ export default function Settings(): React.JSX.Element {
   async function clearData(): Promise<void> {
     if (
       !window.confirm(
-        'Xoá toàn bộ dữ liệu cục bộ (dữ liệu tạm, phiên đăng nhập và mật khẩu đã lưu)?'
+        'Xoá toàn bộ dữ liệu trên máy này (dữ liệu tạm, phiên đăng nhập và mật khẩu đã lưu)?'
       )
     )
       return
@@ -76,10 +76,10 @@ export default function Settings(): React.JSX.Element {
     try {
       const result = await window.api.clearData()
       setIsError(!result.ok)
-      setMessage(result.ok ? 'Đã xoá dữ liệu cục bộ.' : (result.message ?? 'Không xoá được.'))
+      setMessage(result.ok ? 'Đã xoá dữ liệu trên máy này.' : (result.message ?? 'Không xoá được.'))
     } catch {
       setIsError(true)
-      setMessage('Không xoá được dữ liệu cục bộ.')
+      setMessage('Không xoá được dữ liệu trên máy này.')
     } finally {
       setBusy(false)
     }
@@ -136,7 +136,7 @@ export default function Settings(): React.JSX.Element {
               disabled={busy || !view}
               onChange={(event) => void toggleRemember(event.target.checked)}
             />
-            Nhớ đăng nhập (lưu mật khẩu bằng kho bảo mật của hệ điều hành)
+            Ghi nhớ đăng nhập (lưu mật khẩu bằng kho bảo mật của hệ điều hành)
           </label>
         </div>
 
@@ -149,7 +149,7 @@ export default function Settings(): React.JSX.Element {
 
         <div className="setting-row">
           <button type="button" onClick={() => void clearData()} disabled={busy}>
-            Xoá dữ liệu cục bộ
+            Xoá dữ liệu trên máy này
           </button>
           <span className="muted">
             Xoá dữ liệu tạm, phiên đăng nhập, thời gian bận và mật khẩu đã lưu.
@@ -196,7 +196,8 @@ export default function Settings(): React.JSX.Element {
           )}
         </div>
         <p className="muted small">
-          Ứng dụng tự kiểm tra bản mới mỗi khi khởi động. Chỉ tải bản phát hành chính thức trên GitHub của dự án.
+          Ứng dụng tự kiểm tra bản mới mỗi khi khởi động. Chỉ tải bản phát hành chính thức trên
+          GitHub của dự án.
         </p>
       </section>
     </>

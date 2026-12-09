@@ -154,7 +154,7 @@ describe('UC-04 màn hình dữ liệu kỳ học', () => {
     render(<Semester />)
 
     await screen.findByText('Lý thuyết đồ thị')
-    fireEvent.click(screen.getByRole('button', { name: 'Làm mới' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cập nhật' }))
     await waitFor(() => expect(refreshSemester).toHaveBeenCalled())
     expect(await screen.findByText('Môn mới')).toBeInTheDocument()
   })
@@ -169,7 +169,7 @@ describe('UC-04 màn hình dữ liệu kỳ học', () => {
     render(<Semester />)
 
     await screen.findByText('Lý thuyết đồ thị')
-    fireEvent.click(screen.getByRole('button', { name: 'Làm mới' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cập nhật' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được')
     expect(screen.getByText('Lý thuyết đồ thị')).toBeInTheDocument()
   })

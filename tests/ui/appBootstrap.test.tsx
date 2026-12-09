@@ -87,7 +87,7 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
     await waitFor(() => expect(bootstrapData).toHaveBeenCalledWith({ refresh: false }))
 
     finish({ ok: true, total: 15, loaded: 15, warnings: [] })
-    expect(await screen.findByRole('button', { name: 'Dữ liệu học kỳ' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Môn học của tôi' })).toBeInTheDocument()
   })
 
   it('hiện banner và cho khởi động lại khi đã tải bản cập nhật', async () => {
@@ -154,9 +154,9 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
       })
     })
     render(<App />)
-    await screen.findByRole('button', { name: 'Dữ liệu học kỳ' })
+    await screen.findByRole('button', { name: 'Môn học của tôi' })
     act(() => expire?.())
-    expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Đăng nhập Vimaru' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Phiên đăng nhập đã hết hạn')
   })
 
@@ -171,7 +171,7 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
     render(<App />)
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('Phiên đăng nhập đã hết hạn')
-      expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Đăng nhập Vimaru' })).toBeInTheDocument()
     })
   })
 

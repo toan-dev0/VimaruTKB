@@ -7,6 +7,7 @@ export interface LoginProps {
 export default function Login({ onSuccess }: LoginProps): React.JSX.Element {
   const [studentId, setStudentId] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -35,12 +36,22 @@ export default function Login({ onSuccess }: LoginProps): React.JSX.Element {
 
   return (
     <section className="card login-card" aria-labelledby="login-title">
-      <h2 id="login-title">Đăng nhập Vimaru</h2>
+      <h2 id="login-title">Đăng nhập tài khoản Vimaru</h2>
       <p className="muted">
-        Ứng dụng chỉ đọc dữ liệu. Mật khẩu chỉ dùng để đăng nhập và không được lưu lại.
+        Dùng tài khoản bạn vẫn đăng nhập tại <strong>dktt.vimaru.edu.vn</strong>. Tài khoản thường
+        là mã sinh viên.
       </p>
+
+      <div className="login-security" role="note">
+        <strong>Cam kết bảo mật:</strong> ứng dụng chỉ đọc dữ liệu. Mật khẩu chỉ dùng để đăng nhập
+        trực tiếp vào dktt.vimaru.edu.vn; mặc định không lưu trên máy và không gửi đến máy chủ nào
+        khác. Nếu bạn bật “Nhớ đăng nhập”, mật khẩu chỉ được lưu bằng kho bảo mật của hệ điều hành.
+      </div>
+
       <form onSubmit={handleSubmit} className="form-grid">
-        <label htmlFor="studentId">Mã sinh viên</label>
+        <label htmlFor="studentId">
+          Tài khoản Vimaru <span className="field-hint">(thường là mã sinh viên)</span>
+        </label>
         <input
           id="studentId"
           name="studentId"
@@ -50,18 +61,28 @@ export default function Login({ onSuccess }: LoginProps): React.JSX.Element {
           required
         />
         <label htmlFor="password">Mật khẩu</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        <div className="password-row">
+          <input
+            id="password"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <button
+            type="button"
+            className="link-button password-toggle"
+            onClick={() => setShowPassword((value) => !value)}
+            aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+          >
+            {showPassword ? 'Ẩn' : 'Hiện'}
+          </button>
+        </div>
         <div className="form-actions">
           <button type="submit" disabled={busy}>
-            {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
+            {busy ? 'Đang đăng nhập…' : 'Đăng nhập Vimaru'}
           </button>
         </div>
       </form>

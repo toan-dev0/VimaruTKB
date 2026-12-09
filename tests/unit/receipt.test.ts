@@ -29,7 +29,15 @@ const assignments: ReceiptAssignment[] = [
 describe('UC-10 phiếu gợi ý đăng ký', () => {
   it('dựng đủ thông tin môn, mã lớp, lịch, phòng, GV', () => {
     const rows = buildReceiptRows(assignments, { '17209': 'Lý thuyết đồ thị' })
-    expect(rows[0]).toEqual(['Mã môn', 'Tên môn', 'Mã lớp', 'Thứ', 'Tiết', 'Phòng', 'Giảng viên'])
+    expect(rows[0]).toEqual([
+      'Mã môn học',
+      'Tên môn học',
+      'Mã lớp',
+      'Thứ',
+      'Tiết',
+      'Phòng',
+      'Giảng viên'
+    ])
     expect(rows[1]).toEqual([
       '17209',
       'Lý thuyết đồ thị',
@@ -46,13 +54,15 @@ describe('UC-10 phiếu gợi ý đăng ký', () => {
   it('xuất CSV có BOM, header và escape dấu phẩy/ngoặc kép', () => {
     const csv = buildReceipt(assignments, 'csv', { '17209': 'Môn "A", đặc biệt' })
     expect(csv.startsWith('\uFEFF')).toBe(true)
-    expect(csv).toContain('Mã môn,Tên môn,Mã lớp')
+    expect(csv).toContain('Mã môn học,Tên môn học,Mã lớp')
     expect(csv).toContain('"Môn ""A"", đặc biệt"')
   })
 
   it('xuất text tab-separated', () => {
     const text = buildReceipt(assignments, 'text')
-    expect(text.split('\n')[0]).toBe('Mã môn\tTên môn\tMã lớp\tThứ\tTiết\tPhòng\tGiảng viên')
+    expect(text.split('\n')[0]).toBe(
+      'Mã môn học\tTên môn học\tMã lớp\tThứ\tTiết\tPhòng\tGiảng viên'
+    )
   })
 
   it('mở đúng URL courses theo regId hiện tại', () => {
