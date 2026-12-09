@@ -20,6 +20,8 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 6. **Học chung nhiều tài khoản**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
 7. **Chọn giảng viên mong muốn / không mong muốn** theo từng môn; giảng viên bị loại trừ không được xếp nếu còn lớp khác, giảng viên mong muốn được ưu tiên.
 8. **Tự động nạp toàn bộ dữ liệu** chương trình/lớp/lịch/giảng viên ngay sau đăng nhập; người dùng không phải thao tác tải.
+9. **Ủng hộ phát triển**: nút Ủng hộ cố định ở header, modal QR cục bộ; chỉ nhắc sau 3 lần tạo TKB thành công, cooldown 10 phút, có thể tắt nhắc.
+10. **Tự động cập nhật** bản mới từ GitHub Releases mỗi lần mở app; có banner khởi động lại và kiểm tra thủ công trong Cài đặt.
 
 **Không làm:** tự động đăng ký/hủy, gửi dữ liệu ra ngoài, backend/cloud.
 
@@ -33,7 +35,7 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | --- | --- |
 | [`QUY_TAC_DA_CHOT.md`](QUY_TAC_DA_CHOT.md) | Các quyết định đã chốt (QĐ-01 → QĐ-14). **Ưu tiên cao nhất** |
 | [`WORKFLOW.md`](WORKFLOW.md) | Quy trình hằng ngày B1 → B6, nhánh git, lệnh build/test |
-| [`spec/README.md`](spec/README.md) | Bảng 25 task theo thứ tự phụ thuộc + 4 đợt |
+| [`spec/README.md`](spec/README.md) | Bảng 26 task theo thứ tự phụ thuộc + 4 đợt |
 | [`spec/giai-doan-1..4/`](spec/) | Đặc tả từng task (mô tả, luồng, tiêu chí nghiệm thu, test tối thiểu) |
 | [`checklist/README.md`](checklist/README.md) | Checklist làm việc theo task |
 | [`checklist/giai-doan-1..4/`](checklist/) | Checklist B1 → B6 cho từng task |
@@ -47,7 +49,7 @@ Electron + `electron-vite` + TypeScript (strict) + React · Chromium ẩn của 
 | 1 | Nền tảng & đọc dữ liệu (read-only) | App khung Electron; đăng nhập; tải & cache chương trình + lớp học phần | T-01, T-02, T-03, UC-01 → UC-04, T-04, T-05 |
 | 2 | Lập thời khóa biểu | Solver CSP; lưới tích ô nghỉ; chọn môn; tạo & đổi phương án | T-06, UC-05 → UC-09 |
 | 3 | Hoàn thiện & phát hành | Xuất phiếu/.ics; cài đặt; làm mới/lỗi; đóng gói Win/Linux; E2E | UC-10, UC-11, UC-12, T-07, T-08, T-09 |
-| 4 | Học chung, giảng viên & ủng hộ | Quản lý nhiều phiên; chọn môn/thời gian bận từng người; xếp lịch chung tối đa môn học chung; chọn giảng viên mong muốn/không mong muốn; tự nạp dữ liệu; thanh ủng hộ và nhắc ủng hộ có kiểm soát | UC-13, UC-14, UC-15, UC-16 |
+| 4 | Học chung, giảng viên, ủng hộ & cập nhật | Quản lý nhiều phiên; chọn môn/thời gian bận từng người; xếp lịch chung tối đa môn học chung; chọn giảng viên mong muốn/không mong muốn; tự nạp dữ liệu; thanh ủng hộ; tự cập nhật qua GitHub Releases | UC-13, UC-14, UC-15, UC-16, UC-17 |
 
 Phân hệ: **A. Nền tảng · B. Đọc dữ liệu Vimaru · C. Lập thời khóa biểu · D. Xuất & phát hành · E. Cài đặt.**
 

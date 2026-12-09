@@ -17,6 +17,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 11. **Chọn giảng viên mong muốn / không mong muốn** theo từng môn: giảng viên bị loại trừ không được xếp nếu còn lớp khác; giảng viên mong muốn được ưu tiên. Áp dụng cho cả lịch cá nhân và học chung.
 12. **Tự động nạp toàn bộ dữ liệu** chương trình, lớp, lịch, giảng viên ngay sau đăng nhập/khôi phục phiên — không cần bấm “Tải dữ liệu” hay “Tải danh sách giảng viên”.
 13. **Ủng hộ phát triển**: nút Ủng hộ cố định ở header, modal QR cục bộ; nhắc sau 3 lần tạo TKB thành công, cooldown 10 phút, có “Không nhắc lại”.
+14. **Tự động cập nhật**: mỗi lần mở bản đóng gói, app kiểm tra GitHub Releases, tự tải bản mới và mời khởi động lại; có kiểm tra thủ công trong Cài đặt.
 
 > App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
 > Tài khoản thêm vào nhóm **chỉ tồn tại trong phiên chạy hiện tại** (không lưu mật khẩu). Đóng app thì thêm lại.
@@ -47,14 +48,27 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 ```
 
 - **Build mỗi nền tảng trên đúng OS.** Build Windows trên Linux cần Wine; khuyến nghị chạy `dist:win` trên Windows.
-- Gói chỉ chứa `out/**` và `package.json` (không kèm devDependencies, docs, tests).
+- Gói chỉ chứa `out/**`, `package.json` và dependencies production (không kèm devDependencies, docs, tests).
 - Cấu hình tại [`electron-builder.yml`](electron-builder.yml); icon tại `build/icon.png`.
-- Kết quả: `dist/VIMARU TKB-<version>-x86_64.AppImage`, `dist/VIMARU TKB-<version>-amd64.deb`, và trên Windows `setup.exe` / `portable.exe`.
+- Kết quả: `dist/VIMARU-TKB-<version>-x86_64.AppImage`, `dist/VIMARU-TKB-<version>-amd64.deb`, và trên Windows `VIMARU-TKB-<version>-setup.exe` / `-portable.exe`.
+
+### Phát hành bản mới & tự cập nhật
+
+1. Bảo đảm code đã kiểm thử: `npm run typecheck && npm run lint && npm test`.
+2. Tăng phiên bản và tạo commit + tag:
+   ```bash
+   npm run release:patch   # hoặc release:minor / release:major
+   ```
+   Lệnh này chạy `npm version`, commit, tạo tag `vX.Y.Z` rồi push `main` + tag.
+3. GitHub Actions [`.github/workflows/release.yml`](.github/workflows/release.yml) tự build Linux/Windows và tạo GitHub Release kèm `latest*.yml`.
+4. Người dùng bản AppImage/NSIS mở app sẽ được kiểm tra và tự tải bản mới; bấm **Khởi động lại** để áp dụng.
+- Bản `deb`/portable không tự cập nhật; cần tải bản mới thủ công.
+- Windows chưa ký số có thể bị SmartScreen cảnh báo.
 
 ### Smoke test trên máy sạch
 
 1. Cài/chạy gói vừa build (không cài Node/Electron).
-2. Mở app → đăng nhập → tab **Dữ liệu kỳ** → **Tải dữ liệu**.
+2. Mở app → đăng nhập; app tự tải dữ liệu học kỳ hiện tại (không cần bấm tải).
 3. Tab **Chọn môn** → chọn môn; tab **Lập thời khóa biểu** → đánh dấu thời gian bận → **Tạo thời khóa biểu**.
 4. Xuất phiếu CSV, `.ics`, ảnh; bấm **Mở trang đăng ký**.
 
@@ -62,7 +76,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 
 - Dữ liệu lưu trong `app.getPath('userData')/data` dạng JSON có `schemaVersion` + thời điểm tải; đọc được offline và đánh dấu `stale` sau 6 giờ.
 - Mật khẩu **không** ghi ra đĩa/log. Chỉ khi bật **Nhớ đăng nhập** và OS keyring khả dụng, mật khẩu mới được mã hoá qua Electron `safeStorage` (Windows Credential Manager / Linux Secret Service). Keyring không khả dụng: chỉ lưu phiên cookie.
-- Traffic chỉ tới `dktt.vimaru.edu.vn`; không telemetry.
+- Traffic chỉ tới `dktt.vimaru.edu.vn` (đọc dữ liệu) và GitHub Releases (kiểm tra cập nhật); không telemetry.
 - **Xoá dữ liệu cục bộ** trong tab Cài đặt xoá dữ liệu tạm, phiên đăng nhập, thời gian bận, cài đặt và mật khẩu đã lưu.
 
 ## Kiến trúc

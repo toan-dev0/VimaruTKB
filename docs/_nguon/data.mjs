@@ -702,11 +702,49 @@ export const tasks = [
       "Cập nhật clear-data và tài liệu.",
     ],
   },
+  {
+    id: "UC-17", slug: "tu-dong-cap-nhat-khi-mo-app", phase: 4, module: "A", type: "MỚI",
+    title: "Tự động cập nhật khi mở app qua GitHub Releases",
+    path: "src/main/updater.ts, .github/workflows/release.yml, electron-builder.yml, package.json", actors: "Người dùng / người phát hành",
+    artifact: "autoUpdater kiểm tra mỗi lần mở; banner cập nhật; workflow build/publish theo tag",
+    data: "app-update.yml, latest*.yml, GitHub Releases, donate/version metadata",
+    deps: ["T-08", "UC-16"], usedBy: "—",
+    desc: "Mỗi lần mở bản đóng gói, app kiểm tra GitHub Releases, tự tải bản mới và mời khởi động lại; quy trình phát hành dùng commit + tag + push để GitHub Actions tạo release.",
+    pre: ["Đã cấu hình publish GitHub.", "Có workflow release và tài khoản phát hành."],
+    main: [
+      "Mở app bản đóng gói: tự kiểm tra cập nhật sau khi cửa sổ ổn định.",
+      "Có bản mới: tự tải, hiện banner mời khởi động lại; có thể Để sau.",
+      "Settings có phiên bản hiện tại, kiểm tra thủ công và tiến trình tải.",
+      "Mỗi bản phát hành: commit, tăng version, tag vX.Y.Z, push main + tag.",
+      "GitHub Actions build Linux/Windows và tạo GitHub Release kèm latest*.yml.",
+    ],
+    alt: [
+      "Dev/bản portable/deb: không tự cập nhật; hiển thị thông báo phù hợp.",
+      "Mất mạng: bỏ qua im lặng, không chặn sử dụng app.",
+      "Tag không khớp version: workflow dừng để tránh phát hành sai.",
+      "Windows chưa ký số: có thể bị SmartScreen cảnh báo.",
+    ],
+    accept: [
+      "Bản AppImage/NSIS kiểm tra cập nhật mỗi lần mở.",
+      "Có banner khởi động lại khi tải xong; không tự đóng app.",
+      "Settings kiểm tra thủ công và hiển thị trạng thái.",
+      "Workflow tag tạo release kèm file cập nhật.",
+      "Không ảnh hưởng chế độ dev, không gọi mạng khi dev.",
+    ],
+    tests: ["Kiểm tra khi mở.", "Banner tải xong.", "Settings kiểm tra tay.", "Tag/version khớp.", "Build workflow."],
+    code: [
+      "electron-updater + publish GitHub; app-update.yml.",
+      "updater.ts phát sự kiện trạng thái qua IPC.",
+      "UpdateBanner + card Cập nhật trong Settings.",
+      "Workflow release theo tag, build matrix Linux/Windows.",
+      "Script release:patch/minor/major (commit + tag + push).",
+    ],
+  },
 ];
 
 export const order = [
   "T-01", "T-02", "T-03", "UC-01", "UC-02", "UC-03", "T-04", "T-05", "UC-04",
   "T-06", "UC-05", "UC-06", "UC-07", "UC-08", "UC-09",
   "UC-10", "UC-11", "UC-12", "T-07", "T-08", "T-09",
-  "UC-13", "UC-14", "UC-15", "UC-16",
+  "UC-13", "UC-14", "UC-15", "UC-16", "UC-17",
 ];
