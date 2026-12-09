@@ -58,3 +58,4 @@ Câu hỏi đã hỏi và trả lời, quyết định của trưởng nhóm, ph
 
 - Solo: bỏ qua PR/GitHub. .ics dùng bảng giờ tiết mặc định, lặp 16 tuần, floating local time, escape RFC 5545; ảnh PNG chụp đúng vùng lưới qua webContents.capturePage; validate vùng chụp và dữ liệu IPC. Squash merge cục bộ.
 - (fix UX) Ảnh PNG xuất ra gồm **thời khóa biểu ở trên** và **bảng chi tiết ở dưới** (mã, tên môn, mã lớp, lịch, phòng, GV); nút hành động không nằm trong vùng ảnh.
+- (fix) Ảnh PNG xuất bằng CDP `Page.captureScreenshot` với `captureBeyondViewport` + clip theo toạ độ tài liệu, nên lấy đủ cả bảng chi tiết nằm dưới khung nhìn; chỉ bật nút xuất khi đã có phương án. Đã kiểm chứng thật: vùng chụp 1069×854 (lưới 1069×438 + bảng 7 dòng), PNG xuất ra đúng 1069×853 và phần dưới có nội dung bảng.

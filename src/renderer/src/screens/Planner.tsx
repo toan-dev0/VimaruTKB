@@ -121,7 +121,9 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
         x: rect.x,
         y: rect.y,
         width: rect.width,
-        height: rect.height
+        height: rect.height,
+        scrollX: window.scrollX,
+        scrollY: window.scrollY
       })
       setImageNotice(result.ok ? `Đã lưu ảnh: ${result.path ?? ''}` : (result.message ?? ''))
     } catch {
@@ -258,7 +260,12 @@ export default function Planner({ selectedCourses = [] }: PlannerProps): React.J
             Tạo cái khác
           </button>
         )}
-        <button type="button" onClick={() => void exportImage()}>
+        <button
+          type="button"
+          onClick={() => void exportImage()}
+          disabled={!solution}
+          title={solution ? 'Ảnh gồm thời khóa biểu và bảng chi tiết' : 'Hãy tạo thời khóa biểu trước'}
+        >
           Xuất ảnh TKB
         </button>
         <button type="button" onClick={clearAll}>

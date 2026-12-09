@@ -98,6 +98,8 @@ export interface CaptureRect {
   y: number
   width: number
   height: number
+  scrollX?: number
+  scrollY?: number
 }
 
 export interface AccountInfo {

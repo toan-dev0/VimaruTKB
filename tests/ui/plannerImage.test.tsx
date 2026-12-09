@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Planner from '@renderer/screens/Planner'
 import type { AppApi } from '@shared/ipc'
+import type { Section } from '@shared/types'
+import type { Solution } from '@services/solver'
 
 function setApi(exportImage: AppApi['exportImage']): void {
   const api: AppApi = {
@@ -37,6 +39,23 @@ function setApi(exportImage: AppApi['exportImage']): void {
   ;(window as unknown as { api: AppApi }).api = api
 }
 
+const blocks = [{ day: 2, periods: [1], room: 'A1' }]
+const section: Section = {
+  id: 'N01',
+  courseCode: '17209',
+  name: 'N01',
+  cohorts: [],
+  blocks,
+  components: [{ name: 'N01', blocks, full: false }],
+  teacher: 'GV A',
+  full: false
+}
+const solution: Solution = {
+  assignments: [{ courseCode: '17209', sectionId: 'N01', section, blocks }],
+  score: 1,
+  signature: '17209:N01'
+}
+
 describe('UC-11 xuất ảnh lưới TKB', () => {
   afterEach(() => {
     delete (window as unknown as { api?: AppApi }).api
@@ -50,8 +69,14 @@ describe('UC-11 xuất ảnh lưới TKB', () => {
       })
     )
     setApi(exportImage)
+    ;(window as unknown as { api: AppApi }).api.runSolver = vi.fn(async () => ({
+      ok: true,
+      result: { solutions: [solution], exhausted: true }
+    }))
     render(<Planner selectedCourses={['17209']} />)
 
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
+    await screen.findByText('A1')
     fireEvent.click(screen.getByRole('button', { name: 'Xuất ảnh TKB' }))
     await waitFor(() => expect(exportImage).toHaveBeenCalled())
     const rect = exportImage.mock.calls[0]?.[0]

@@ -341,10 +341,41 @@ export function registerIpc(): void {
       }
       const win = BrowserWindow.fromWebContents(event.sender)
       if (!win) return { ok: false, message: 'Không tìm thấy cửa sổ ứng dụng.' }
-      const image = await win.webContents.capturePage(capture)
-      const png = image.toPNG()
+
+      let png: Buffer | null = null
+      const scrollX = Number.isFinite(area.scrollX) ? Number(area.scrollX) : 0
+      const scrollY = Number.isFinite(area.scrollY) ? Number(area.scrollY) : 0
+      try {
+        const dbg = win.webContents.debugger
+        const alreadyAttached = dbg.isAttached()
+        if (!alreadyAttached) dbg.attach('1.3')
+        try {
+          const shot = (await dbg.sendCommand('Page.captureScreenshot', {
+            format: 'png',
+            captureBeyondViewport: true,
+            fromSurface: true,
+            clip: {
+              x: capture.x + scrollX,
+              y: capture.y + scrollY,
+              width: capture.width,
+              height: capture.height,
+              scale: 1
+            }
+          })) as { data?: string }
+          if (shot.data) png = Buffer.from(shot.data, 'base64')
+        } finally {
+          if (!alreadyAttached) dbg.detach()
+        }
+      } catch {
+        png = null
+      }
+
       if (!png || png.length === 0) {
-        return { ok: false, message: 'Không chụp được lưới thời khóa biểu.' }
+        const image = await win.webContents.capturePage(capture)
+        png = image.toPNG()
+      }
+      if (!png || png.length === 0) {
+        return { ok: false, message: 'Không chụp được thời khóa biểu và bảng chi tiết.' }
       }
       const saved = await dialog.showSaveDialog({
         defaultPath: join(app.getPath('downloads'), 'thoi-khoa-bieu.png'),

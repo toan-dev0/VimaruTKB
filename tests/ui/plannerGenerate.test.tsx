@@ -79,6 +79,7 @@ describe('UC-07 tạo thời khóa biểu', () => {
 
     expect(await screen.findByText('312-A4')).toBeInTheDocument()
     expect(screen.getByText('Nguyễn Vương Thịnh')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Xuất ảnh TKB' })).toBeEnabled()
     expect(screen.getByText('N04.TH1')).toBeInTheDocument()
     expect(document.querySelector('.capture-area table.result-table')).not.toBeNull()
     expect(document.querySelector('.capture-area .result-actions')).toBeNull()
@@ -100,6 +101,7 @@ describe('UC-07 tạo thời khóa biểu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thời khóa biểu' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Không tìm được')
     expect(screen.getByText('Bỏ bớt ô bận')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Xuất ảnh TKB' })).toBeDisabled()
   })
 
   it('báo lỗi khi IPC thất bại', async () => {
