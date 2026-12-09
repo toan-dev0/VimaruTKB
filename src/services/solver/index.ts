@@ -65,48 +65,81 @@ export const DEFAULT_MAX_SOLUTIONS = 60
 export const DEFAULT_TIME_LIMIT_MS = 900
 
 /** Sinh các biến thể của một lớp: Lý thuyết + đúng một cohort TH (nếu có). */
-export type Building = 'A' | 'B' | 'C'
+/** Mã tòa cụ thể: A1, A6, B1, B2, C1, C2... */
+export type BuildingId = string
 
-/** Tòa nhà từ tên phòng thật: 312-A4 → A, 204A4 → A, 310-B5 → B, 304C2 → C. */
-export function buildingOfRoom(room?: string): Building | null {
-  const match = room?.trim().match(/([ABC])\d+$/i)
-  const letter = match?.[1]?.toUpperCase()
-  return letter === 'A' || letter === 'B' || letter === 'C' ? letter : null
+/** Tòa nhà từ tên phòng thật: 312-A4 → A4, 204A4 → A4, 310-B5 → B5, 304C2 → C2. */
+export function buildingOfRoom(room?: string): BuildingId | null {
+  const value = room?.trim()
+  if (!value) return null
+  const hyphenated = value.match(/-([A-Z]\d+)$/i)
+  if (hyphenated?.[1]) return hyphenated[1].toUpperCase()
+  const attached = value.match(/[0-9]([A-Z]\d+)$/i)
+  if (attached?.[1]) return attached[1].toUpperCase()
+  const standalone = value.match(/^([A-Z]\d+)$/i)
+  if (standalone?.[1]) return standalone[1].toUpperCase()
+  return null
 }
 
-function halfDayOf(period: number): 'morning' | 'afternoon' {
-  return period <= 5 ? 'morning' : 'afternoon'
+interface HalfBlock {
+  start: number
+  end: number
+  building: BuildingId | null
+  sport: boolean
 }
 
 /**
- * QĐ mới: trong một buổi sáng/chiều, các môn không thể chất phải cùng một tòa A/B/C.
- * Ngoại lệ: tối đa một buổi thể chất được đi cùng tòa A hoặc C (không đi cùng B).
+ * QĐ mới: trong mỗi buổi sáng/chiều, hai lớp liền kề phải cùng tòa.
+ * Được đổi sang tòa khác nếu giữa hai lớp có ít nhất một tiết nghỉ.
+ * Thể chất: tối đa một buổi, được đi cùng tòa A/C (không đi cùng B).
  */
 function violatesBuildingRule(
   assignments: PlacedSection[],
   sportCourses: Set<string>
 ): boolean {
-  const slots = new Map<string, { buildings: Set<Building>; sports: number }>()
+  const halves = new Map<string, HalfBlock[]>()
   for (const assignment of assignments) {
     const sport = sportCourses.has(assignment.courseCode)
     for (const block of assignment.blocks) {
-      const parts = new Set(block.periods.map(halfDayOf))
-      const building = buildingOfRoom(block.room)
-      for (const part of parts) {
+      const morning = block.periods.filter((period) => period <= 5)
+      const afternoon = block.periods.filter((period) => period > 5)
+      const parts: Array<[string, number[]]> = []
+      if (morning.length > 0) parts.push(['morning', morning])
+      if (afternoon.length > 0) parts.push(['afternoon', afternoon])
+      for (const [part, periods] of parts) {
         const key = `${block.day}:${part}`
-        const state = slots.get(key) ?? { buildings: new Set<Building>(), sports: 0 }
-        slots.set(key, state)
-        if (sport) {
-          if (state.sports >= 1) return true
-          if (state.buildings.has('B')) return true
-          state.sports += 1
-          continue
-        }
-        if (!building) continue
-        if (state.buildings.size > 0 && !state.buildings.has(building)) return true
-        if (state.sports > 0 && building === 'B') return true
-        state.buildings.add(building)
+        const list = halves.get(key) ?? []
+        list.push({
+          start: Math.min(...periods),
+          end: Math.max(...periods),
+          building: buildingOfRoom(block.room),
+          sport
+        })
+        halves.set(key, list)
       }
+    }
+  }
+
+  for (const blocks of halves.values()) {
+    const academic = blocks
+      .filter((block) => !block.sport && block.building)
+      .sort((a, b) => a.start - b.start)
+    for (let index = 1; index < academic.length; index += 1) {
+      const previous = academic[index - 1]!
+      const current = academic[index]!
+      if (
+        previous.building !== current.building &&
+        current.start <= previous.end + 1
+      ) {
+        return true
+      }
+    }
+
+    const sports = blocks.filter((block) => block.sport)
+    if (sports.length > 1) return true
+    if (sports.length === 1) {
+      const hasBuildingB = academic.some((block) => block.building?.startsWith('B'))
+      if (hasBuildingB) return true
     }
   }
   return false

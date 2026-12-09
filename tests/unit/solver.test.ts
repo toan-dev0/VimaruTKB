@@ -226,10 +226,10 @@ describe('T-06 solver ràng buộc cứng', () => {
   })
 
   it('nhận diện tòa nhà từ tên phòng', () => {
-    expect(buildingOfRoom('312-A4')).toBe('A')
-    expect(buildingOfRoom('204A4')).toBe('A')
-    expect(buildingOfRoom('310-B5')).toBe('B')
-    expect(buildingOfRoom('304C2')).toBe('C')
+    expect(buildingOfRoom('312-A4')).toBe('A4')
+    expect(buildingOfRoom('204A4')).toBe('A4')
+    expect(buildingOfRoom('310-B5')).toBe('B5')
+    expect(buildingOfRoom('304C2')).toBe('C2')
     expect(buildingOfRoom('DK4')).toBeNull()
   })
 
@@ -243,6 +243,37 @@ describe('T-06 solver ràng buộc cứng', () => {
     })
     expect(result.solutions).toHaveLength(0)
     expect(result.suggestions).toContain('Chọn lớp cùng tòa trong mỗi buổi')
+  })
+
+  it('chỉ cho đổi tòa khi có ít nhất một tiết nghỉ giữa hai lớp', () => {
+    const adjacent = solve({
+      courses: ['A', 'B'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '312-A4')])],
+        B: [section('N01', 'B', [blk(2, [2], '310-B5')])]
+      }
+    })
+    expect(adjacent.solutions).toHaveLength(0)
+
+    const withGap = solve({
+      courses: ['A', 'B'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '312-A4')])],
+        B: [section('N01', 'B', [blk(2, [3], '310-B5')])]
+      }
+    })
+    expect(withGap.solutions.length).toBeGreaterThan(0)
+  })
+
+  it('phân biệt tòa cụ thể cùng chữ cái (A4 và A3)', () => {
+    const result = solve({
+      courses: ['A', 'B'],
+      sections: {
+        A: [section('N01', 'A', [blk(2, [1], '312-A4')])],
+        B: [section('N01', 'B', [blk(2, [2], '402-A3')])]
+      }
+    })
+    expect(result.solutions).toHaveLength(0)
   })
 
   it('cho phép cùng tòa trong một buổi và khác tòa ở buổi khác', () => {
