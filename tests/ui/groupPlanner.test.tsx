@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import GroupPlanner from '@renderer/screens/GroupPlanner'
 import type { AppApi, AccountInfo, JointSolvePayload, JointSolveResponse } from '@shared/ipc'
 import type { Section, SemesterCourses } from '@shared/types'
-import type { Solution } from '@services/solver'
+import type { SectionChoice, Solution } from '@services/solver'
 
 const semester: SemesterCourses = {
   name: 'HỌC KỲ 4',
@@ -245,6 +245,42 @@ describe('UC-13 màn hình học chung', () => {
           })
         ])
       })
+    )
+  })
+
+  it('đổi lớp cùng khung giờ cho từng thành viên', async () => {
+    const choice: SectionChoice = {
+      courseCode: 'A1',
+      sectionId: 'N02',
+      blocks,
+      section: { ...sectionA, id: 'N02', teacher: 'GV B' }
+    }
+    const getSectionAlternatives = vi.fn(async () => ({
+      ok: true,
+      options: {
+        A1: [choice, { courseCode: 'A1', sectionId: 'N01', blocks, section: sectionA }]
+      }
+    }))
+    setApi({ solveJoint: vi.fn(async () => plan), getSectionAlternatives })
+    render(<GroupPlanner />)
+    await screen.findByText('Sinh viên A')
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
+    await screen.findByText('Kết quả xếp lịch nhóm')
+
+    const member = screen.getByText('Thời khóa biểu của Sinh viên A').closest('details')
+    expect(member).not.toBeNull()
+    const card = member as HTMLElement
+    await waitFor(() =>
+      expect(getSectionAlternatives).toHaveBeenCalledWith(
+        expect.objectContaining({ courses: ['A1'] })
+      )
+    )
+    fireEvent.click(await within(card).findByRole('button', { name: /N02/ }))
+    await waitFor(() =>
+      expect(within(card).getByRole('button', { name: /N02/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
     )
   })
 

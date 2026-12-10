@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
 import GroupMemberResult from '../components/GroupMemberResult'
+import TeacherPanel from '../components/TeacherPanel'
 import {
   defaultSelectedForSemester,
   groupOf,
@@ -16,21 +17,17 @@ import type {
   SemesterCourses,
   TeacherPreferences
 } from '@shared/types'
-import { getTeacherPreference, toggleTeacherState } from '@shared/teacherPrefs'
-import type { JointPlan } from '@services/joint'
+import { toggleTeacherState } from '@shared/teacherPrefs'
+import { summarizePlan, type JointPlan } from '@services/joint'
+import type { SectionChoice } from '@services/solver'
+
+const EMPTY_BLOCKS: Block[] = []
+const EMPTY_TEACHER_PREFS: TeacherPreferences = {}
 
 const STATUS_LABEL: Record<CourseStatus, string> = {
   passed: 'Đã đạt',
   notEligible: 'Không đủ điều kiện',
   open: 'Chưa học'
-}
-
-function teacherSelectionCount(prefs?: TeacherPreferences): number {
-  if (!prefs) return 0
-  return Object.values(prefs).reduce(
-    (total, item) => total + item.prefer.length + item.avoid.length,
-    0
-  )
 }
 
 function upsert(list: AccountInfo[], account: AccountInfo): AccountInfo[] {
@@ -247,6 +244,32 @@ export default function GroupPlanner(): React.JSX.Element {
     setPlan(null)
   }
 
+  function chooseJointAlternative(userId: string, courseCode: string, choice: SectionChoice): void {
+    setPlan((previous) => {
+      if (!previous) return previous
+      const users = previous.users.map((userPlan) => {
+        if (userPlan.id !== userId) return userPlan
+        const assignments = userPlan.solution.assignments.map((assignment) =>
+          assignment.courseCode === courseCode
+            ? {
+                ...assignment,
+                sectionId: choice.sectionId,
+                cohort: choice.cohort,
+                section: choice.section,
+                blocks: choice.blocks
+              }
+            : assignment
+        )
+        return { ...userPlan, solution: { ...userPlan.solution, assignments } }
+      })
+      const summary = summarizePlan(
+        users.map((userPlan) => ({ id: userPlan.id, name: userPlan.name })),
+        users.map((userPlan) => userPlan.solution)
+      )
+      return { ...previous, users, ...summary }
+    })
+  }
+
   async function solve(): Promise<void> {
     if (accounts.length === 0) {
       setError('Chưa có tài khoản nào trong nhóm.')
@@ -293,6 +316,20 @@ export default function GroupPlanner(): React.JSX.Element {
         và ưu tiên các môn mọi người được học cùng lớp.
       </p>
 
+      <div className="guide-box">
+        <strong>Cách xếp lịch nhóm:</strong>
+        <ol>
+          <li>Thêm tài khoản, chọn môn và đánh dấu ô bận cho từng người.</li>
+          <li>Chọn giảng viên mong muốn/không mong muốn nếu có yêu cầu.</li>
+          <li>Nhấn “Xếp lịch cho nhóm” để tạo thời khóa biểu hợp lệ cho mọi người.</li>
+          <li>Mở từng thành viên để xem/xuất ảnh, phiếu, .ics hoặc đổi lớp cùng khung giờ.</li>
+        </ol>
+      </div>
+      <p className="muted small">
+        Quy tắc tòa: trong mỗi buổi sáng/chiều, các môn không thể chất phải cùng một tòa A/B/C; lớp
+        thể chất được phép đi cùng tòa A hoặc C.
+      </p>
+
       <form className="add-account-form" onSubmit={addAccount}>
         <label htmlFor="new-student-id">Tài khoản Vimaru (mã sinh viên)</label>
         <input
@@ -335,7 +372,6 @@ export default function GroupPlanner(): React.JSX.Element {
           const courses = semester?.courses ?? []
           const chosen = new Set(selectedFor(account))
           const chosenCount = chosen.size
-          const teacherCount = teacherSelectionCount(teacherPrefs[account.id])
           const sport = courses.find(
             (course) => groupOf(course) === SPORTS_GROUP && chosen.has(course.code)
           )
@@ -406,92 +442,42 @@ export default function GroupPlanner(): React.JSX.Element {
                 ))}
               </ul>
 
-              <details className="teacher-panel">
-                <summary>
-                  <span>Chọn giảng viên (không bắt buộc)</span>
-                  {teacherCount > 0 && <span className="badge open">Đã chọn {teacherCount}</span>}
-                </summary>
-                <p className="muted small">
-                  Nhấn tên giảng viên để chuyển: mong muốn → không mong muốn → bỏ chọn.
-                </p>
-                {teacherBusy[account.id] && (
-                  <p className="muted small">Đang tải danh sách giảng viên…</p>
-                )}
-                {teacherErrors[account.id] && (
-                  <p className="notice error" role="alert">
-                    {teacherErrors[account.id]}
-                  </p>
-                )}
-                <div className="teacher-courses">
-                  {selectedFor(account).map((code) => {
-                    const teachers = teacherOptions[account.id]?.[code] ?? []
-                    if (teachers.length === 0) {
-                      if (!teacherLoaded[account.id] || teacherBusy[account.id]) return null
-                      return (
-                        <div key={code} className="teacher-course">
-                          <div className="teacher-course-title">{names[code] ?? code}</div>
-                          <p className="muted small">
-                            Môn này chưa có lớp hoặc chưa có giảng viên trong đợt đăng ký này.
-                          </p>
-                        </div>
-                      )
-                    }
-                    const preference = getTeacherPreference(teacherPrefs[account.id] ?? {}, code)
-                    return (
-                      <div key={code} className="teacher-course">
-                        <div className="teacher-course-title">{names[code] ?? code}</div>
-                        <div className="teacher-chips">
-                          {teachers.map((teacher) => {
-                            const state = preference.prefer.includes(teacher)
-                              ? 'prefer'
-                              : preference.avoid.includes(teacher)
-                                ? 'avoid'
-                                : ''
-                            return (
-                              <button
-                                key={teacher}
-                                type="button"
-                                className={`teacher-chip ${state}`}
-                                onClick={() => {
-                                  setTeacherPrefs((prev) => ({
-                                    ...prev,
-                                    [account.id]: toggleTeacherState(
-                                      prev[account.id] ?? {},
-                                      code,
-                                      teacher
-                                    )
-                                  }))
-                                  setPlan(null)
-                                }}
-                              >
-                                {teacher}
-                                {state === 'prefer' ? ' ✓' : state === 'avoid' ? ' ✕' : ''}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </details>
-
-              <div className="toolbar">
-                <p className="muted small">Thời gian bận (không muốn học) của {account.name}</p>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => clearBlocked(account)}
-                  disabled={(blocked[account.id]?.length ?? 0) === 0}
-                >
-                  Xoá tất cả
-                </button>
-              </div>
-              <TimetableGrid
-                blocked={blocked[account.id] ?? []}
+              <TeacherPanel
+                courses={selectedFor(account)}
                 courseNames={names}
-                onToggle={(day, period) => toggleBlocked(account, day, period)}
+                options={teacherOptions[account.id] ?? {}}
+                preferences={teacherPrefs[account.id] ?? EMPTY_TEACHER_PREFS}
+                busy={teacherBusy[account.id] ?? false}
+                loaded={teacherLoaded[account.id] === selectedFor(account).join('|')}
+                error={teacherErrors[account.id] ?? null}
+                onToggle={(code, teacher) => {
+                  setTeacherPrefs((prev) => ({
+                    ...prev,
+                    [account.id]: toggleTeacherState(prev[account.id] ?? {}, code, teacher)
+                  }))
+                  setPlan(null)
+                }}
               />
+
+              <fieldset className="busy-panel">
+                <legend>Chọn thời gian bận của {account.name}</legend>
+                <div className="toolbar">
+                  <span className="muted small">Nhấn vào ô để đánh dấu hoặc bỏ đánh dấu.</span>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => clearBlocked(account)}
+                    disabled={(blocked[account.id]?.length ?? 0) === 0}
+                  >
+                    Xoá tất cả
+                  </button>
+                </div>
+                <TimetableGrid
+                  blocked={blocked[account.id] ?? EMPTY_BLOCKS}
+                  courseNames={names}
+                  onToggle={(day, period) => toggleBlocked(account, day, period)}
+                />
+              </fieldset>
             </details>
           )
         })}
@@ -548,11 +534,15 @@ export default function GroupPlanner(): React.JSX.Element {
                 key={userPlan.id}
                 name={userPlan.name}
                 solution={userPlan.solution}
-                blocked={blocked[userPlan.id] ?? []}
+                blocked={blocked[userPlan.id] ?? EMPTY_BLOCKS}
                 courseNames={names}
                 semesterName={semesterNames[userPlan.id]}
                 generatedAt={generatedAt}
+                teacherPreferences={teacherPrefs[userPlan.id] ?? EMPTY_TEACHER_PREFS}
                 allowRegistration={userPlan.id === 'current'}
+                onChooseAlternative={(courseCode, choice) =>
+                  chooseJointAlternative(userPlan.id, courseCode, choice)
+                }
               />
             )
           })}

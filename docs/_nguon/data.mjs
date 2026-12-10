@@ -584,6 +584,7 @@ export const tasks = [
       "Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.",
       "Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung và TKB từng người.",
       "Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.",
+      "Đổi lớp cùng khung giờ cho từng người; danh sách môn học chung được tính lại ngay.",
     ],
     alt: [
       "Một tài khoản không có lịch hợp lệ: báo rõ người/môn và gợi ý nới ô bận hoặc bỏ môn.",
@@ -596,6 +597,7 @@ export const tasks = [
       "Mọi người nhận TKB hợp lệ, không trùng lịch/ô bận.",
       "Số môn học chung được tối đa hoá và hiển thị rõ.",
       "Xuất được ảnh/phiếu/.ics cho từng thành viên; ảnh không chứa ô bận.",
+      "Đổi được lớp cùng khung giờ; số môn học chung cập nhật lại đúng.",
       "Không lưu mật khẩu; không thao tác ghi lên Vimaru.",
     ],
     tests: [
@@ -604,6 +606,7 @@ export const tasks = [
       "Tối ưu môn chung.",
       "Vô nghiệm báo rõ.",
       "Xuất ảnh/phiếu từng người.",
+      "Đổi lớp cùng khung giờ.",
       "Không lưu mật khẩu.",
     ],
     code: [
@@ -611,7 +614,8 @@ export const tasks = [
       "Bộ giải joint: sinh nhiều nghiệm mỗi người, tối ưu điểm học chung.",
       "IPC accounts:* và joint:solve có kiểm tra dữ liệu.",
       "UI tab Học chung: thêm tài khoản, chọn môn/ô bận/GV, hiển thị kết quả.",
-      "GroupMemberResult dùng ResultDetails/ResultActions và xuất ảnh từng người.",
+      "GroupMemberResult dùng ResultDetails/ResultActions, AlternativesPanel và xuất ảnh từng người.",
+      "summarizePlan tính lại môn chung sau khi đổi lớp.",
       "Test unit/UI/E2E và kiểm chứng dữ liệu thật.",
     ],
   },

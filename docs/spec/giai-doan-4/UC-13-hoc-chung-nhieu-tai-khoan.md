@@ -34,6 +34,7 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 4. Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.
 5. Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung và TKB từng người.
 6. Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.
+7. Đổi lớp cùng khung giờ cho từng người; danh sách môn học chung được tính lại ngay.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -48,6 +49,7 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 - [ ] Mọi người nhận TKB hợp lệ, không trùng lịch/ô bận.
 - [ ] Số môn học chung được tối đa hoá và hiển thị rõ.
 - [ ] Xuất được ảnh/phiếu/.ics cho từng thành viên; ảnh không chứa ô bận.
+- [ ] Đổi được lớp cùng khung giờ; số môn học chung cập nhật lại đúng.
 - [ ] Không lưu mật khẩu; không thao tác ghi lên Vimaru.
 
 ## Test tối thiểu
@@ -59,6 +61,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Tối ưu môn chung.
 - [ ] Vô nghiệm báo rõ.
 - [ ] Xuất ảnh/phiếu từng người.
+- [ ] Đổi lớp cùng khung giờ.
 - [ ] Không lưu mật khẩu.
 
 ## Định nghĩa hoàn thành

@@ -491,6 +491,25 @@ button.secondary {
   margin: 6px 0;
 }
 
+.busy-panel {
+  margin: 12px 0;
+  padding: 0 10px 10px;
+  border: 1px dashed #c3cad6;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.busy-panel > legend {
+  padding: 0 4px;
+  color: #5a6577;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.busy-panel .toolbar {
+  margin: 6px 0 8px;
+}
+
 .teacher-panel {
   margin: 12px 0;
   border: 1px solid #d4dae4;

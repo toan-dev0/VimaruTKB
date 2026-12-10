@@ -158,15 +158,20 @@ function generateCandidates(
   return { solutions: candidates.slice(0, options.maxCandidatesPerUser) }
 }
 
-function evaluate(choice: Solution[], users: JointUserInput[]): Evaluation {
+/** Tính lại môn học chung khi người dùng đổi lớp thủ công sau khi xếp lịch. */
+export function summarizePlan(
+  users: ReadonlyArray<{ id: string; name: string }>,
+  solutions: Solution[]
+): Evaluation {
   const byCourse = new Map<
     string,
     Map<string, { userIds: string[]; userNames: string[]; blocks: Block[] }>
   >()
   const selectingCount = new Map<string, number>()
 
-  choice.forEach((solution, index) => {
-    const user = users[index] as JointUserInput
+  solutions.forEach((solution, index) => {
+    const user = users[index]
+    if (!user) return
     for (const assignment of solution.assignments) {
       selectingCount.set(
         assignment.courseCode,
@@ -222,6 +227,10 @@ function evaluate(choice: Solution[], users: JointUserInput[]): Evaluation {
     coAttendance,
     shared
   }
+}
+
+function evaluate(choice: Solution[], users: JointUserInput[]): Evaluation {
+  return summarizePlan(users, choice)
 }
 
 function improve(

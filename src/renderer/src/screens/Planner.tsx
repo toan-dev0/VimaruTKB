@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
+import TeacherPanel from '../components/TeacherPanel'
 import { AlternativesPanel, ResultActions, ResultDetails } from '../components/ResultView'
 import PlanGallery from '../components/PlanGallery'
 import { captureElementImage } from '../capture'
 import type { Block, TeacherPreferences } from '@shared/types'
-import { getTeacherPreference, toggleTeacherState } from '@shared/teacherPrefs'
+import { toggleTeacherState } from '@shared/teacherPrefs'
 import type { SectionChoice, SolveResult } from '@services/solver'
 
 export interface PlannerProps {
@@ -298,70 +299,18 @@ export default function Planner({
         thể chất được phép đi cùng tòa A hoặc C.
       </p>
 
-      <details className="teacher-panel">
-        <summary>Chọn giảng viên (không bắt buộc)</summary>
-        <p className="muted small">
-          Nhấn tên giảng viên để chuyển trạng thái: mong muốn → không mong muốn → bỏ chọn. Giảng
-          viên bị loại trừ sẽ không được xếp nếu còn lớp khác.
-        </p>
-        {teacherBusy && <p className="muted small">Đang tải danh sách giảng viên…</p>}
-        {teacherError && (
-          <p className="notice error" role="alert">
-            {teacherError}
-          </p>
-        )}
-        <div className="teacher-courses">
-          {selectedCourses.map((code) => {
-            const teachers = teacherOptions[code] ?? []
-            if (teachers.length === 0) {
-              if (!teacherLoaded || teacherBusy) return null
-              return (
-                <div key={code} className="teacher-course">
-                  <div className="teacher-course-title">{courseNames[code] ?? code}</div>
-                  <p className="muted small">
-                    Môn này chưa có lớp hoặc chưa có giảng viên trong đợt đăng ký này.
-                  </p>
-                </div>
-              )
-            }
-            const preference = getTeacherPreference(teacherPrefs, code)
-            return (
-              <div key={code} className="teacher-course">
-                <div className="teacher-course-title">{courseNames[code] ?? code}</div>
-                <div className="teacher-chips">
-                  {teachers.map((teacher) => {
-                    const state = preference.prefer.includes(teacher)
-                      ? 'prefer'
-                      : preference.avoid.includes(teacher)
-                        ? 'avoid'
-                        : ''
-                    return (
-                      <button
-                        key={teacher}
-                        type="button"
-                        className={`teacher-chip ${state}`}
-                        title={
-                          state === 'prefer'
-                            ? 'Đang chọn – nhấn để chuyển sang không mong muốn'
-                            : state === 'avoid'
-                              ? 'Đang không mong muốn – nhấn để bỏ chọn'
-                              : 'Nhấn để chọn mong muốn'
-                        }
-                        onClick={() =>
-                          setTeacherPrefs((prev) => toggleTeacherState(prev, code, teacher))
-                        }
-                      >
-                        {teacher}
-                        {state === 'prefer' ? ' ✓' : state === 'avoid' ? ' ✕' : ''}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </details>
+      <TeacherPanel
+        courses={selectedCourses}
+        courseNames={courseNames}
+        options={teacherOptions}
+        preferences={teacherPrefs}
+        busy={teacherBusy}
+        loaded={teacherLoaded}
+        error={teacherError}
+        onToggle={(code, teacher) =>
+          setTeacherPrefs((prev) => toggleTeacherState(prev, code, teacher))
+        }
+      />
 
       <div className="toolbar">
         <button type="button" onClick={generate} disabled={busy}>

@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import TimetableGrid from './TimetableGrid'
-import { ResultActions, ResultDetails } from './ResultView'
+import { AlternativesPanel, ResultActions, ResultDetails } from './ResultView'
 import { captureElementImage } from '../capture'
-import type { Block } from '@shared/types'
-import type { Solution } from '@services/solver'
+import type { Block, TeacherPreferences } from '@shared/types'
+import type { SectionChoice, Solution } from '@services/solver'
 
 export interface GroupMemberResultProps {
   name: string
@@ -12,7 +12,9 @@ export interface GroupMemberResultProps {
   courseNames: Record<string, string>
   semesterName?: string
   generatedAt: string
+  teacherPreferences: TeacherPreferences
   allowRegistration?: boolean
+  onChooseAlternative: (courseCode: string, choice: SectionChoice) => void
 }
 
 export default function GroupMemberResult({
@@ -22,11 +24,52 @@ export default function GroupMemberResult({
   courseNames,
   semesterName,
   generatedAt,
-  allowRegistration = false
+  teacherPreferences,
+  allowRegistration = false,
+  onChooseAlternative
 }: GroupMemberResultProps): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement | null>(null)
   const [capturingImage, setCapturingImage] = useState(false)
   const [imageNotice, setImageNotice] = useState<{ ok: boolean; message: string } | null>(null)
+  const [alternatives, setAlternatives] = useState<Record<string, SectionChoice[]>>({})
+  const [alternativesBusy, setAlternativesBusy] = useState(false)
+  const [alternativesError, setAlternativesError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const api = window.api
+    if (!api) return
+    let alive = true
+    setAlternativesBusy(true)
+    setAlternativesError(null)
+    api
+      .getSectionAlternatives({
+        courses: solution.assignments.map((assignment) => assignment.courseCode),
+        blocked,
+        teacherPreferences,
+        assignments: solution.assignments.map((assignment) => ({
+          courseCode: assignment.courseCode,
+          sectionId: assignment.sectionId,
+          cohort: assignment.cohort
+        }))
+      })
+      .then((result) => {
+        if (!alive) return
+        if (!result.ok) {
+          setAlternativesError(result.message ?? 'Không tải được các lớp thay thế.')
+          return
+        }
+        setAlternatives(result.options)
+      })
+      .catch(() => {
+        if (alive) setAlternativesError('Không tải được các lớp thay thế.')
+      })
+      .finally(() => {
+        if (alive) setAlternativesBusy(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [solution, blocked, teacherPreferences])
 
   async function exportImage(): Promise<void> {
     const element = gridRef.current
@@ -90,6 +133,14 @@ export default function GroupMemberResult({
           <span>Thời khóa biểu chỉ mang tính gợi ý, bạn tự đăng ký trên Vimaru.</span>
         </footer>
       </div>
+      <AlternativesPanel
+        solution={solution}
+        courseNames={courseNames}
+        alternatives={alternatives}
+        busy={alternativesBusy}
+        error={alternativesError}
+        onChoose={onChooseAlternative}
+      />
       <ResultActions solution={solution} allowRegistration={allowRegistration} />
     </details>
   )
