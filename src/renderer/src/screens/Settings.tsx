@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { SettingsView, UpdateStatus } from '@shared/ipc'
+import { clearUiState } from '../uiState'
 
 export interface SettingsProps {
   onSwitchAccount?: () => Promise<{ ok: boolean; message?: string }>
@@ -81,6 +82,7 @@ export default function Settings({ onSwitchAccount }: SettingsProps): React.JSX.
     setBusy(true)
     try {
       const result = await window.api.clearData()
+      if (result.ok) clearUiState()
       setIsError(!result.ok)
       setMessage(result.ok ? 'Đã xoá dữ liệu trên máy này.' : (result.message ?? 'Không xoá được.'))
     } catch {

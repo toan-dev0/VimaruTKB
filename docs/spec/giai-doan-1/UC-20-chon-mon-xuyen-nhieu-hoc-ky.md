@@ -7,8 +7,8 @@
 | Tác nhân | Người dùng |
 | Loại | MỚI |
 | Đợt | 1 – Nền tảng & đọc dữ liệu (read-only) |
-| Màn hình / IPC | Giữ lựa chọn khi chuyển học kỳ; dải môn đã chọn theo kỳ; Planner tóm tắt học kỳ |
-| Dữ liệu | selected codes + map mã môn → học kỳ |
+| Màn hình / IPC | Giữ lựa chọn khi chuyển học kỳ/tab và khôi phục sau khi mở lại app |
+| Dữ liệu | selected codes + map mã môn → học kỳ; localStorage theo regId |
 
 ## Phụ thuộc
 
@@ -33,12 +33,15 @@ Cho phép chọn môn từ nhiều học kỳ khác nhau để xếp chung một
 3. Tab học kỳ hiển thị số môn đã chọn; thể thao loại trừ trên toàn bộ học kỳ.
 4. Planner tóm tắt số học kỳ đang chọn.
 5. Tab nhóm giữ lựa chọn khi đổi học kỳ của từng tài khoản.
+6. Giữ trạng thái tab đã mở (kết quả, ô bận, giảng viên) khi chuyển tab.
+7. Khôi phục môn đã chọn, giảng viên, phương án đang xem sau khi mở lại app.
 
 ## Luồng thay thế / ngoại lệ
 
 - Môn trùng mã giữa các kỳ: gộp một dòng, ghi nhiều học kỳ.
 - Môn đã đạt/không đủ điều kiện vẫn bị khoá.
 - Môn kỳ khác không có lớp trong đợt: báo chưa có lớp/không xếp được.
+- Dữ liệu cục bộ bị xoá/hỏng: quay về lựa chọn mặc định an toàn.
 
 ## Tiêu chí nghiệm thu
 
@@ -46,6 +49,8 @@ Cho phép chọn môn từ nhiều học kỳ khác nhau để xếp chung một
 - [ ] Chọn được môn từ nhiều học kỳ trong cùng một lần xếp.
 - [ ] Nhìn rõ môn nào thuộc học kỳ nào.
 - [ ] Thể thao vẫn chỉ chọn một trên phạm vi tất cả học kỳ.
+- [ ] Chuyển tab không mất kết quả/ô bận/giảng viên đang xem.
+- [ ] Mở lại app khôi phục đúng môn đã chọn, giảng viên và phương án đang xem.
 - [ ] Có test UI và kiểm chứng dữ liệu thật.
 
 ## Test tối thiểu
@@ -57,6 +62,8 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Dải môn đã chọn.
 - [ ] Planner tóm tắt.
 - [ ] Thể thao xuyên kỳ.
+- [ ] Giữ kết quả khi chuyển tab.
+- [ ] Khôi phục sau khi mở lại app.
 
 ## Định nghĩa hoàn thành
 

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '@renderer/App'
+import { saveSelectedCourses } from '@renderer/uiState'
 import type { AppApi, BootstrapResult } from '@shared/ipc'
 
 function setApi(overrides: Partial<AppApi> = {}): void {
@@ -144,6 +145,87 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
     render(<App />)
     expect(await screen.findByText(/Kỹ thuật bơi lội/)).toBeInTheDocument()
     expect(screen.getByText(/chưa mở lớp trong đợt này/)).toBeInTheDocument()
+  })
+
+  it('khôi phục môn đã chọn đã lưu thay vì chọn mặc định', async () => {
+    const course = {
+      code: 'A1',
+      name: 'Môn A',
+      credits: 3,
+      status: 'open' as const,
+      semester: 'HỌC KỲ 4'
+    }
+    saveSelectedCourses('r1', [])
+    setApi({
+      bootstrapData: vi.fn(async () => ({ ok: true })),
+      getSemester: vi.fn(async () => ({
+        cache: {
+          regId: 'r1',
+          coursesUrl: '',
+          fetchedAt: new Date().toISOString(),
+          semesters: [{ name: 'HỌC KỲ 4', courses: [course] }],
+          sections: {}
+        },
+        stale: false
+      }))
+    })
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Chọn môn đăng ký' }))
+    expect(await screen.findByLabelText('Chọn môn Môn A')).not.toBeChecked()
+  })
+
+  it('giữ kết quả xếp lịch khi chuyển tab', async () => {
+    const course = {
+      code: 'A1',
+      name: 'Môn A',
+      credits: 3,
+      status: 'open' as const,
+      semester: 'HỌC KỲ 4'
+    }
+    const blocks = [{ day: 2, periods: [1, 2], room: 'P1' }]
+    const section = {
+      id: 'N01',
+      courseCode: 'A1',
+      name: 'N01',
+      cohorts: [],
+      blocks,
+      components: [{ name: 'N01', blocks, full: false }],
+      full: false
+    }
+    setApi({
+      bootstrapData: vi.fn(async () => ({ ok: true })),
+      getSemester: vi.fn(async () => ({
+        cache: {
+          regId: 'r1',
+          coursesUrl: '',
+          fetchedAt: new Date().toISOString(),
+          semesters: [{ name: 'HỌC KỲ 4', courses: [course] }],
+          sections: {}
+        },
+        stale: false
+      })),
+      runSolver: vi.fn(async () => ({
+        ok: true,
+        result: {
+          solutions: [
+            {
+              assignments: [{ courseCode: 'A1', sectionId: 'N01', section, blocks }],
+              score: 1,
+              signature: 'A1:N01'
+            }
+          ],
+          exhausted: true
+        }
+      }))
+    })
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Xếp thời khóa biểu' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo thời khóa biểu' }))
+    expect(await screen.findByText('Thông tin lớp học')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn môn đăng ký' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp thời khóa biểu' }))
+    expect(screen.getByText('Thông tin lớp học')).toBeInTheDocument()
   })
 
   it('tự chuyển về màn hình đăng nhập khi phiên hết hạn', async () => {

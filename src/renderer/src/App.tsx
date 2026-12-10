@@ -9,6 +9,7 @@ import { DonateButton, DonateDialog, DonateToast } from './components/Donate'
 import UpdateBanner from './components/UpdateBanner'
 import type { UpdateStatus } from '@shared/ipc'
 import { defaultSelectedCodes } from './selection'
+import { loadSelectedCourses, saveSelectedCourses } from './uiState'
 
 type Tab = 'semester' | 'select' | 'planner' | 'group' | 'settings'
 
@@ -16,6 +17,8 @@ export default function App(): React.JSX.Element {
   const [version, setVersion] = useState('0.1.0')
   const [loggedIn, setLoggedIn] = useState(false)
   const [tab, setTab] = useState<Tab>('semester')
+  const [visitedTabs, setVisitedTabs] = useState<Set<Tab>>(() => new Set(['semester']))
+  const [regId, setRegId] = useState<string | null>(null)
   const [selectedCourses, setSelectedCourses] = useState<string[]>([])
   const [bootstrapError, setBootstrapError] = useState<string | null>(null)
   const [bootstrapNotice, setBootstrapNotice] = useState<string | null>(null)
@@ -44,6 +47,11 @@ export default function App(): React.JSX.Element {
       unsubscribe?.()
     }
   }, [])
+
+  function openTab(next: Tab): void {
+    setTab(next)
+    setVisitedTabs((previous) => (previous.has(next) ? previous : new Set(previous).add(next)))
+  }
 
   async function switchAccount(): Promise<{ ok: boolean; message?: string }> {
     try {
@@ -75,6 +83,13 @@ export default function App(): React.JSX.Element {
       unsubscribe?.()
     }
   }, [])
+
+  useEffect(() => {
+    if (loggedIn) return
+    setTab('semester')
+    setVisitedTabs(new Set(['semester']))
+    setRegId(null)
+  }, [loggedIn])
 
   useEffect(() => {
     window.api
@@ -165,15 +180,27 @@ export default function App(): React.JSX.Element {
       ?.getSemester()
       .then((view) => {
         if (!alive || !view.cache) return
+        const cacheRegId = view.cache.regId || null
+        setRegId(cacheRegId)
+        const available = new Set(
+          view.cache.semesters.flatMap((semester) => semester.courses.map((course) => course.code))
+        )
+        const stored = cacheRegId ? loadSelectedCourses(cacheRegId) : null
+        const restored = stored?.filter((code) => available.has(code)) ?? null
         setSelectedCourses((prev) =>
-          prev.length > 0 ? prev : defaultSelectedCodes(view.cache?.semesters ?? [])
+          prev.length > 0 ? prev : (restored ?? defaultSelectedCodes(view.cache?.semesters ?? []))
         )
       })
       .catch(() => undefined)
     return () => {
       alive = false
     }
-  }, [loggedIn, tab, dataReady])
+  }, [loggedIn, dataReady])
+
+  useEffect(() => {
+    if (!dataReady || !regId) return
+    saveSelectedCourses(regId, selectedCourses)
+  }, [dataReady, regId, selectedCourses])
 
   return (
     <div className="app-shell">
@@ -200,35 +227,35 @@ export default function App(): React.JSX.Element {
           <button
             type="button"
             className={tab === 'semester' ? 'active' : ''}
-            onClick={() => setTab('semester')}
+            onClick={() => openTab('semester')}
           >
             Môn học của tôi
           </button>
           <button
             type="button"
             className={tab === 'select' ? 'active' : ''}
-            onClick={() => setTab('select')}
+            onClick={() => openTab('select')}
           >
             Chọn môn đăng ký
           </button>
           <button
             type="button"
             className={tab === 'planner' ? 'active' : ''}
-            onClick={() => setTab('planner')}
+            onClick={() => openTab('planner')}
           >
             Xếp thời khóa biểu
           </button>
           <button
             type="button"
             className={tab === 'group' ? 'active' : ''}
-            onClick={() => setTab('group')}
+            onClick={() => openTab('group')}
           >
             Xếp lịch nhóm
           </button>
           <button
             type="button"
             className={tab === 'settings' ? 'active' : ''}
-            onClick={() => setTab('settings')}
+            onClick={() => openTab('settings')}
           >
             Cài đặt
           </button>
@@ -291,19 +318,33 @@ export default function App(): React.JSX.Element {
         ) : (
           <>
             {bootstrapNotice && <p className="notice warn">{bootstrapNotice}</p>}
-            {tab === 'semester' ? (
-              <Semester onReauth={() => setLoggedIn(false)} />
-            ) : tab === 'select' ? (
-              <SelectCourses selected={selectedCourses} onChange={setSelectedCourses} />
-            ) : tab === 'planner' ? (
-              <Planner
-                selectedCourses={selectedCourses}
-                onDonationPrompt={() => setDonateToast(true)}
-              />
-            ) : tab === 'group' ? (
-              <GroupPlanner />
-            ) : (
-              <Settings onSwitchAccount={switchAccount} />
+            {visitedTabs.has('semester') && (
+              <div className="tab-panel" hidden={tab !== 'semester'}>
+                <Semester onReauth={() => setLoggedIn(false)} />
+              </div>
+            )}
+            {visitedTabs.has('select') && (
+              <div className="tab-panel" hidden={tab !== 'select'}>
+                <SelectCourses selected={selectedCourses} onChange={setSelectedCourses} />
+              </div>
+            )}
+            {visitedTabs.has('planner') && (
+              <div className="tab-panel" hidden={tab !== 'planner'}>
+                <Planner
+                  selectedCourses={selectedCourses}
+                  onDonationPrompt={() => setDonateToast(true)}
+                />
+              </div>
+            )}
+            {visitedTabs.has('group') && (
+              <div className="tab-panel" hidden={tab !== 'group'}>
+                <GroupPlanner />
+              </div>
+            )}
+            {visitedTabs.has('settings') && (
+              <div className="tab-panel" hidden={tab !== 'settings'}>
+                <Settings onSwitchAccount={switchAccount} />
+              </div>
             )}
           </>
         )}

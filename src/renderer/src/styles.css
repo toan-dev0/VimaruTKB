@@ -43,6 +43,10 @@ body {
   padding: 24px;
 }
 
+.tab-panel[hidden] {
+  display: none;
+}
+
 .card {
   background: #fff;
   border-radius: 10px;

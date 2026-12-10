@@ -4,6 +4,12 @@ import TeacherPanel from '../components/TeacherPanel'
 import { AlternativesPanel, ResultActions, ResultDetails } from '../components/ResultView'
 import PlanGallery from '../components/PlanGallery'
 import { captureElementImage } from '../capture'
+import {
+  loadPlannerSolution,
+  loadTeacherPrefs,
+  savePlannerSolution,
+  saveTeacherPrefs
+} from '../uiState'
 import type { Block, TeacherPreferences } from '@shared/types'
 import { toggleTeacherState } from '@shared/teacherPrefs'
 import type { SectionChoice, SolveResult } from '@services/solver'
@@ -37,6 +43,7 @@ export default function Planner({
   const [capturingImage, setCapturingImage] = useState(false)
   const [generatedAt] = useState(() => new Date().toLocaleDateString('vi-VN'))
   const gridRef = useRef<HTMLDivElement | null>(null)
+  const teacherPrefsReg = useRef<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -72,6 +79,13 @@ export default function Planner({
     ...new Set(selectedCourses.flatMap((code) => courseSemesters[code] ?? []))
   ]
   const selectedKey = selectedCourses.join('|')
+
+  useEffect(() => {
+    if (!regId || teacherPrefsReg.current === regId) return
+    teacherPrefsReg.current = regId
+    const stored = loadTeacherPrefs(regId)
+    setTeacherPrefs((previous) => ({ ...stored, ...previous }))
+  }, [regId])
 
   useEffect(() => {
     const codes = selectedKey ? selectedKey.split('|') : []
@@ -198,6 +212,28 @@ export default function Planner({
   }
 
   const solution = result?.solutions[selectedIndex] ?? result?.solutions[0] ?? null
+
+  useEffect(() => {
+    setResult(null)
+    setAlternatives({})
+    setSelectedIndex(0)
+    if (!regId || !selectedKey) return
+    const stored = loadPlannerSolution(regId, selectedKey)
+    if (stored) setResult({ solutions: [stored], exhausted: true })
+  }, [regId, selectedKey])
+
+  useEffect(() => {
+    if (!regId || !selectedKey) return
+    const current = result?.solutions[selectedIndex] ?? result?.solutions[0]
+    if (!current) return
+    const selected = selectedKey.split('|').sort().join('|')
+    const assigned = [...new Set(current.assignments.map((item) => item.courseCode))]
+      .sort()
+      .join('|')
+    if (selected !== assigned) return
+    savePlannerSolution(regId, selectedKey, current)
+  }, [regId, selectedKey, result, selectedIndex])
+
   const blockedSignature = JSON.stringify(blocked)
   const teacherSignature = JSON.stringify(teacherPrefs)
   const selectedCoursesRef = useRef(selectedCourses)
@@ -308,7 +344,11 @@ export default function Planner({
         loaded={teacherLoaded}
         error={teacherError}
         onToggle={(code, teacher) =>
-          setTeacherPrefs((prev) => toggleTeacherState(prev, code, teacher))
+          setTeacherPrefs((prev) => {
+            const next = toggleTeacherState(prev, code, teacher)
+            if (regId) saveTeacherPrefs(regId, next)
+            return next
+          })
         }
       />
 

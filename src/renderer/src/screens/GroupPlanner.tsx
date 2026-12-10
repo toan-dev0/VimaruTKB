@@ -20,6 +20,7 @@ import type {
 import { toggleTeacherState } from '@shared/teacherPrefs'
 import { summarizePlan, type JointPlan } from '@services/joint'
 import type { SectionChoice } from '@services/solver'
+import { loadGroupAccountState, saveGroupAccountState, type GroupAccountState } from '../uiState'
 
 const EMPTY_BLOCKS: Block[] = []
 const EMPTY_TEACHER_PREFS: TeacherPreferences = {}
@@ -28,6 +29,30 @@ const STATUS_LABEL: Record<CourseStatus, string> = {
   passed: 'Đã đạt',
   notEligible: 'Không đủ điều kiện',
   open: 'Chưa học'
+}
+
+function groupStateKey(account: AccountInfo): string {
+  return account.studentId || account.id
+}
+
+function availableCourseCodes(account: AccountInfo): Set<string> {
+  return new Set(account.semesters.flatMap((semester) => semester.courses.map((c) => c.code)))
+}
+
+function restoredCourses(account: AccountInfo, stored: GroupAccountState | null): string[] | null {
+  if (!stored) return null
+  const available = availableCourseCodes(account)
+  return stored.courses.filter((code) => available.has(code))
+}
+
+function restoredSemester(
+  account: AccountInfo,
+  stored: GroupAccountState | null
+): SemesterCourses | undefined {
+  return (
+    account.semesters.find((semester) => semester.name === stored?.semesterName) ??
+    account.semesters[0]
+  )
 }
 
 function upsert(list: AccountInfo[], account: AccountInfo): AccountInfo[] {
@@ -82,18 +107,27 @@ export default function GroupPlanner(): React.JSX.Element {
           }
           if (!alive) return
           loaded.push(resolved)
+          const stored = loadGroupAccountState(groupStateKey(resolved))
           const cells = await window.api.getAccountBlocked(resolved.id).catch(() => [])
           if (!alive) return
-          setBlocked((prev) => ({ ...prev, [resolved.id]: cells }))
-          const semester = resolved.semesters[0]
+          setBlocked((prev) => ({
+            ...prev,
+            [resolved.id]: cells.length > 0 ? cells : (stored?.blocked ?? [])
+          }))
+          const semester = restoredSemester(resolved, stored)
           if (semester) {
-            const defaults = defaultSelectedForSemester(semester)
+            const defaults =
+              restoredCourses(resolved, stored) ?? defaultSelectedForSemester(semester)
             setSelections((prev) =>
               prev[resolved.id] !== undefined ? prev : { ...prev, [resolved.id]: defaults }
             )
             setSemesterNames((prev) => ({
               ...prev,
               [resolved.id]: prev[resolved.id] ?? semester.name
+            }))
+            setTeacherPrefs((prev) => ({
+              ...prev,
+              [resolved.id]: prev[resolved.id] ?? stored?.teacherPrefs ?? EMPTY_TEACHER_PREFS
             }))
             if (defaults.length > 0) loadTeachersRef.current(resolved, defaults)
           }
@@ -111,6 +145,19 @@ export default function GroupPlanner(): React.JSX.Element {
       mountedRef.current = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!ready) return
+    for (const account of accounts) {
+      if (account.semesters.length === 0 && selections[account.id] === undefined) continue
+      saveGroupAccountState(groupStateKey(account), {
+        courses: selections[account.id] ?? [],
+        semesterName: semesterNames[account.id],
+        teacherPrefs: teacherPrefs[account.id] ?? EMPTY_TEACHER_PREFS,
+        blocked: blocked[account.id] ?? EMPTY_BLOCKS
+      })
+    }
+  }, [ready, accounts, selections, semesterNames, teacherPrefs, blocked])
 
   function currentSemester(account: AccountInfo): SemesterCourses | undefined {
     const name = semesterNames[account.id]
@@ -213,15 +260,26 @@ export default function GroupPlanner(): React.JSX.Element {
       }
       const account = result.account
       setAccounts((prev) => upsert(prev, account))
-      const semester = account.semesters[0]
+      const stored = loadGroupAccountState(groupStateKey(account))
+      const semester = restoredSemester(account, stored)
       if (semester) {
-        const defaults = selections[account.id] ?? defaultSelectedForSemester(semester)
+        const defaults =
+          selections[account.id] ??
+          restoredCourses(account, stored) ??
+          defaultSelectedForSemester(semester)
         setSelections((prev) => ({ ...prev, [account.id]: defaults }))
         setSemesterNames((prev) => ({ ...prev, [account.id]: semester.name }))
+        setTeacherPrefs((prev) => ({
+          ...prev,
+          [account.id]: stored?.teacherPrefs ?? EMPTY_TEACHER_PREFS
+        }))
         if (defaults.length > 0) void loadAccountTeachers(account, defaults)
       }
       const cells = await window.api.getAccountBlocked(account.id).catch(() => [])
-      setBlocked((prev) => ({ ...prev, [account.id]: cells }))
+      setBlocked((prev) => ({
+        ...prev,
+        [account.id]: cells.length > 0 ? cells : (stored?.blocked ?? [])
+      }))
       setNewStudentId('')
       setPlan(null)
     } catch {
