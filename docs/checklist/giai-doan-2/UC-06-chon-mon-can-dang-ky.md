@@ -33,6 +33,8 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của spec:
 
 - [x] Tick mặc định môn bắt buộc.
+- [x] Không tick mặc định môn tự chọn.
+- [x] Hiển thị nhóm bắt buộc/tự chọn.
 - [x] Khoá môn không hợp lệ.
 - [x] Nhóm thể thao chọn 1.
 

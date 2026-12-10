@@ -7,7 +7,7 @@
 | Tác nhân | Sinh viên |
 | Loại | MỚI |
 | Đợt | 1 – Nền tảng & đọc dữ liệu (read-only) |
-| Màn hình / IPC | Chọn học kỳ; bảng môn (mã, tên, tín chỉ, trạng thái); nút Làm mới |
+| Màn hình / IPC | Chọn học kỳ; bảng môn (mã, tên, tín chỉ, loại, trạng thái); lọc bắt buộc/tự chọn; nút Làm mới |
 | Dữ liệu | Cache từ T-04 |
 
 ## Phụ thuộc
@@ -18,7 +18,7 @@
 
 ## Mô tả
 
-Hiển thị môn của học kỳ đang chọn cùng trạng thái (Đã đạt / Không đủ ĐK / trống); cho phép làm mới dữ liệu từ web (read-only).
+Hiển thị môn của học kỳ đang chọn cùng loại (bắt buộc/tự chọn) và trạng thái (Đã đạt / Không đủ ĐK / trống); cho phép lọc theo loại và làm mới dữ liệu từ web (read-only).
 
 ## Điều kiện trước
 
@@ -27,8 +27,9 @@ Hiển thị môn của học kỳ đang chọn cùng trạng thái (Đã đạt
 ## Luồng chính
 
 1. Chọn học kỳ (mặc định kỳ hiện tại).
-2. Hiển thị bảng môn: mã, tên, tín chỉ, trạng thái.
-3. Nút Làm mới tải lại dữ liệu và cập nhật cache.
+2. Hiển thị bảng môn: mã, tên, tín chỉ, loại, trạng thái.
+3. Hiển thị tổng số môn bắt buộc/tự chọn và bộ lọc theo loại.
+4. Nút Làm mới tải lại dữ liệu và cập nhật cache.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -37,8 +38,10 @@ Hiển thị môn của học kỳ đang chọn cùng trạng thái (Đã đạt
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Hiển thị đúng môn/trạng thái theo kỳ.
+- [ ] Hiển thị đúng môn/loại/trạng thái theo kỳ.
+- [ ] Phân biệt rõ môn bắt buộc và tự chọn.
 - [ ] Đánh dấu rõ Đã đạt/Không đủ ĐK.
+- [ ] Lọc được theo loại môn.
 - [ ] Làm mới cập nhật danh sách.
 
 ## Test tối thiểu
@@ -46,6 +49,7 @@ Hiển thị môn của học kỳ đang chọn cùng trạng thái (Đã đạt
 Mỗi dòng dưới đây cần ít nhất một test:
 
 - [ ] Render danh sách theo kỳ.
+- [ ] Phân loại và lọc bắt buộc/tự chọn.
 - [ ] Trạng thái môn.
 - [ ] Làm mới cập nhật.
 - [ ] Lỗi mạng giữ dữ liệu cũ.

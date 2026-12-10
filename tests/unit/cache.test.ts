@@ -19,7 +19,8 @@ function sampleCache(overrides: Partial<SemesterCache> = {}): SemesterCache {
             name: 'Lý thuyết đồ thị',
             credits: 3,
             status: 'open',
-            semester: 'HỌC KỲ 4'
+            semester: 'HỌC KỲ 4',
+            kind: 'required'
           }
         ]
       }

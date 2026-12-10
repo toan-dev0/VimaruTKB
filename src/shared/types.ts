@@ -1,11 +1,15 @@
 export type CourseStatus = 'passed' | 'notEligible' | 'open'
 
+/** Loại học phần theo chương trình đào tạo. */
+export type CourseKind = 'required' | 'elective'
+
 export interface Course {
   code: string
   name: string
   credits: number
   status: CourseStatus
   semester: string
+  kind: CourseKind
 }
 
 export interface SemesterCourses {

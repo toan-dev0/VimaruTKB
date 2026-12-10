@@ -1,7 +1,8 @@
 import type { BrowserSession } from '../automation/browserSession'
 import { AutomationError } from '../automation/errors'
 import { VIMARU_ORIGIN } from '../automation/types'
-import type { Course, CourseStatus, SemesterCourses } from '@shared/types'
+import { groupOf } from '@shared/courseGroups'
+import type { Course, CourseKind, CourseStatus, SemesterCourses } from '@shared/types'
 
 export function looksLikeLoginPage(html: string): boolean {
   return /id=["']name["']/i.test(html) && /type=["']password["']/i.test(html)
@@ -56,6 +57,7 @@ function toStatus(text: string): CourseStatus {
 
 interface Cell {
   text: string
+  html: string
 }
 
 interface ParsedTable {
@@ -70,8 +72,12 @@ function extractTables(html: string): ParsedTable[] {
     const inner = table[1] ?? ''
     const rows: Cell[][] = []
     for (const row of inner.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
-      const cells = [...(row[1] ?? '').matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(
-        (cell) => ({ text: stripTags(cell[1] ?? '') })
+      const cells = [...(row[1] ?? '').matchAll(/<t[dh]\b([^>]*)>([\s\S]*?)<\/t[dh]>/gi)].map(
+        (cell) => {
+          const attributes = cell[1] ?? ''
+          const html = cell[2] ?? ''
+          return { text: stripTags(html), html: `${attributes} ${html}` }
+        }
       )
       if (cells.length > 0) rows.push(cells)
     }
@@ -120,6 +126,25 @@ function isSemesterRow(row: Cell[]): string | null {
   return semesterLabel(nonEmpty[0] ?? '')
 }
 
+function hasClass(html: string, className: string): boolean {
+  for (const match of html.matchAll(/\bclass=["']([^"']*)["']/gi)) {
+    if ((match[1] ?? '').split(/\s+/).includes(className)) return true
+  }
+  return false
+}
+
+/**
+ * Vimaru tô màu tên học phần để phân loại:
+ * - `text-warning`: học phần tự chọn (kể cả "Dự lễ trao bằng");
+ * - `text-primary`: nhóm thể thao (chọn 1);
+ * - `text-dark-75` hoặc không có lớp: học phần bắt buộc.
+ */
+function kindOf(code: string, name: string, nameHtml: string): CourseKind {
+  if (groupOf({ code, name })) return 'elective'
+  if (hasClass(nameHtml, 'text-warning')) return 'elective'
+  return 'required'
+}
+
 /**
  * Parse chương trình theo từng nhóm Học kỳ n và trạng thái.
  * Không phụ thuộc cứng thứ tự cột: nhận diện theo tiêu đề bảng thật
@@ -158,7 +183,8 @@ export function parseCurriculum(html: string): CurriculumResult {
         name,
         credits: parseCredits(row[columns.credits]?.text),
         status: toStatus(row[columns.status]?.text ?? ''),
-        semester
+        semester,
+        kind: kindOf(code, name, row[columns.name]?.html ?? '')
       })
     }
   }
@@ -185,7 +211,8 @@ export function parseCurriculum(html: string): CurriculumResult {
             name,
             credits: parseCredits(row[columns.credits]?.text),
             status: toStatus(row[columns.status]?.text ?? ''),
-            semester
+            semester,
+            kind: kindOf(code, name, row[columns.name]?.html ?? '')
           })
         }
       }
@@ -238,10 +265,7 @@ export async function loadCurriculum(session: CurriculumReadSession): Promise<Lo
     curriculum = parseCurriculum(html)
   }
   if (curriculum.semesters.length === 0) {
-    throw new AutomationError(
-      'structure',
-      'Chưa mở đợt đăng ký hoặc không đọc được danh sách môn.'
-    )
+    throw new AutomationError('structure', 'Chưa mở đợt đăng ký hoặc không đọc được danh sách môn.')
   }
 
   return { regId, coursesUrl, curriculum }

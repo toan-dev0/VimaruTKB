@@ -7,8 +7,8 @@
 | Tác nhân | Sinh viên |
 | Loại | MỚI |
 | Đợt | 1 – Nền tảng & đọc dữ liệu (read-only) |
-| Màn hình / IPC | Đọc regId động; parse nhóm HỌC KỲ n, dòng môn + trạng thái |
-| Dữ liệu | Course (mã, tên, tín chỉ, trạng thái) |
+| Màn hình / IPC | Đọc regId động; parse nhóm HỌC KỲ n, dòng môn + loại + trạng thái |
+| Dữ liệu | Course (mã, tên, tín chỉ, loại, trạng thái) |
 
 ## Phụ thuộc
 
@@ -18,7 +18,7 @@
 
 ## Mô tả
 
-Đọc `regId` từ link 'Đăng ký học phần' (không hardcode), mở trang courses, parse chương trình theo từng nhóm HỌC KỲ n và trạng thái (Đã đạt / Không đủ ĐK / trống).
+Đọc `regId` từ link 'Đăng ký học phần' (không hardcode), mở trang courses, parse chương trình theo từng nhóm HỌC KỲ n, loại môn (bắt buộc/tự chọn) và trạng thái (Đã đạt / Không đủ ĐK / trống). Vimaru tô màu tên học phần: `text-warning` là tự chọn, `text-primary` là nhóm thể thao, còn lại là bắt buộc.
 
 ## Điều kiện trước
 
@@ -28,8 +28,9 @@
 
 1. Tìm link 'Đăng ký học phần' và trích `regId` trong href.
 2. Mở `registration/{regId}/courses`.
-3. Parse các nhóm HỌC KỲ n và từng dòng môn: mã, tên, tín chỉ, trạng thái.
-4. Trả dữ liệu có cấu trúc cho tầng lưu trữ.
+3. Parse các nhóm HỌC KỲ n và từng dòng môn: mã, tên, tín chỉ, loại, trạng thái.
+4. Nhận diện loại qua class của tên học phần (`text-warning` = tự chọn) và nhóm thể thao theo mã 27xxx/tên.
+5. Trả dữ liệu có cấu trúc cho tầng lưu trữ.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -39,7 +40,8 @@
 ## Tiêu chí nghiệm thu
 
 - [ ] Lấy đúng `regId` hiện tại (đổi theo kỳ/đợt).
-- [ ] Parse đúng danh sách môn và trạng thái theo học kỳ.
+- [ ] Parse đúng danh sách môn, loại và trạng thái theo học kỳ.
+- [ ] Phân biệt được học phần bắt buộc và tự chọn.
 - [ ] Không hardcode `regId` ở bất kỳ đâu.
 
 ## Test tối thiểu
@@ -48,6 +50,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 
 - [ ] Parse từ mẫu HTML thật đã lưu.
 - [ ] Trạng thái Đã đạt/Không đủ ĐK.
+- [ ] Phân loại bắt buộc/tự chọn theo class tên học phần.
 - [ ] regId lấy động.
 
 ## Định nghĩa hoàn thành

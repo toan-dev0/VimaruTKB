@@ -2,23 +2,29 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Semester from '@renderer/screens/Semester'
 import type { AppApi } from '@shared/ipc'
-import type { SemesterCache } from '@shared/types'
+import type { Course, SemesterCache } from '@shared/types'
 
-function makeCache(extraCourse?: { code: string; name: string }): SemesterCache {
-  const hk4Courses = [
+function makeCache(extraCourse?: {
+  code: string
+  name: string
+  kind?: 'required' | 'elective'
+}): SemesterCache {
+  const hk4Courses: Course[] = [
     {
       code: '17209',
       name: 'Lý thuyết đồ thị',
       credits: 3,
       status: 'open' as const,
-      semester: 'HỌC KỲ 4'
+      semester: 'HỌC KỲ 4',
+      kind: 'required' as const
     },
     {
       code: '25105',
       name: 'Anh văn cơ bản 3',
       credits: 4,
       status: 'passed' as const,
-      semester: 'HỌC KỲ 4'
+      semester: 'HỌC KỲ 4',
+      kind: 'required' as const
     }
   ]
   if (extraCourse) {
@@ -27,7 +33,8 @@ function makeCache(extraCourse?: { code: string; name: string }): SemesterCache 
       name: extraCourse.name,
       credits: 3,
       status: 'open' as const,
-      semester: 'HỌC KỲ 4'
+      semester: 'HỌC KỲ 4',
+      kind: extraCourse.kind ?? 'required'
     })
   }
   return {
@@ -44,7 +51,8 @@ function makeCache(extraCourse?: { code: string; name: string }): SemesterCache 
             name: 'Thực tập tốt nghiệp',
             credits: 4,
             status: 'notEligible',
-            semester: 'HỌC KỲ 8'
+            semester: 'HỌC KỲ 8',
+            kind: 'required'
           }
         ]
       }
@@ -136,6 +144,28 @@ describe('UC-04 màn hình dữ liệu kỳ học', () => {
     expect(await screen.findByText('Lý thuyết đồ thị')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Học kỳ'), { target: { value: 'HỌC KỲ 8' } })
     expect(screen.getByText('Thực tập tốt nghiệp')).toBeInTheDocument()
+    expect(screen.queryByText('Lý thuyết đồ thị')).not.toBeInTheDocument()
+  })
+
+  it('phân biệt học phần bắt buộc và tự chọn, lọc theo loại', async () => {
+    setApi({
+      getSemester: vi.fn(async () => ({
+        cache: makeCache({
+          code: '17414',
+          name: 'Quản lý dự án Công nghệ thông tin',
+          kind: 'elective' as const
+        }),
+        stale: false
+      }))
+    })
+    render(<Semester />)
+
+    expect(await screen.findByText('2 bắt buộc · 1 tự chọn')).toBeInTheDocument()
+    expect(screen.getAllByText('Bắt buộc').length).toBeGreaterThan(0)
+    expect(screen.getByText('Tự chọn')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Tự chọn (1)' }))
+    expect(screen.getByText('Quản lý dự án Công nghệ thông tin')).toBeInTheDocument()
     expect(screen.queryByText('Lý thuyết đồ thị')).not.toBeInTheDocument()
   })
 

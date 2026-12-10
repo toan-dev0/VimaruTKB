@@ -9,13 +9,27 @@ export function isSelectable(course: Course): boolean {
 
 export function defaultSelectedForSemester(semester: SemesterCourses): string[] {
   return semester.courses
-    .filter((course) => isSelectable(course) && groupOf(course) === null)
+    .filter((course) => isSelectable(course) && course.kind === 'required')
     .map((course) => course.code)
 }
 
 export function defaultSelectedCodes(semesters: SemesterCourses[]): string[] {
   const first = semesters[0]
   return first ? defaultSelectedForSemester(first) : []
+}
+
+/**
+ * Trước v0.9.0, mặc định cũ tick mọi môn `open` không thuộc nhóm thể thao — tức là
+ * tick cả môn tự chọn. Nhận diện lựa chọn còn nguyên mặc định cũ để áp dụng lại
+ * mặc định mới (chỉ môn bắt buộc) mà không xoá lựa chọn người dùng đã sửa tay.
+ */
+export function isLegacyDefaultSelection(semester: SemesterCourses, selected: string[]): boolean {
+  const legacy = semester.courses
+    .filter((course) => isSelectable(course) && groupOf(course) === null)
+    .map((course) => course.code)
+  if (legacy.length !== selected.length) return false
+  const selectedSet = new Set(selected)
+  return legacy.every((code) => selectedSet.has(code))
 }
 
 /**

@@ -153,7 +153,8 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
       name: 'Môn A',
       credits: 3,
       status: 'open' as const,
-      semester: 'HỌC KỲ 4'
+      semester: 'HỌC KỲ 4',
+      kind: 'required' as const
     }
     saveSelectedCourses('r1', [])
     setApi({
@@ -180,7 +181,8 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
       name: 'Môn A',
       credits: 3,
       status: 'open' as const,
-      semester: 'HỌC KỲ 4'
+      semester: 'HỌC KỲ 4',
+      kind: 'required' as const
     }
     const blocks = [{ day: 2, periods: [1, 2], room: 'P1' }]
     const section = {

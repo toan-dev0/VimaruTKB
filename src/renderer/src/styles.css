@@ -197,6 +197,25 @@ button.secondary {
   color: #243f7a;
 }
 
+.badge.required {
+  background: #eef1f6;
+  color: #243f7a;
+}
+
+.badge.elective {
+  background: #fff4e0;
+  color: #7a5200;
+}
+
+.course-group {
+  margin-top: 16px;
+}
+
+.course-group > h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
 .notice.warn {
   background: #fff4e0;
   color: #7a5200;

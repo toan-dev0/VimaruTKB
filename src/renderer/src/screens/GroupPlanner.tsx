@@ -489,6 +489,9 @@ export default function GroupPlanner(): React.JSX.Element {
                       <span className="course-code">{course.code}</span>
                       <span className="course-name">{course.name}</span>
                       <span className="course-credits">{course.credits} TC</span>
+                      {course.kind === 'elective' && (
+                        <span className="badge elective">Tự chọn</span>
+                      )}
                       {groupOf(course) === SPORTS_GROUP && (
                         <span className="badge open">Thể thao (chọn 1 môn)</span>
                       )}

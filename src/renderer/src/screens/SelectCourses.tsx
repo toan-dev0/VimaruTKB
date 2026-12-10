@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { SemesterView } from '@shared/ipc'
-import type { Course, CourseStatus } from '@shared/types'
+import type { Course, CourseKind, CourseStatus } from '@shared/types'
 import { groupOf, isSelectable, SPORTS_GROUP, toggleCourseSelection } from '../selection'
 
 const STATUS_LABEL: Record<CourseStatus, string> = {
   passed: 'Đã đạt',
   notEligible: 'Không đủ điều kiện',
   open: 'Chưa học'
+}
+
+const KIND_LABEL: Record<CourseKind, string> = {
+  required: 'Bắt buộc',
+  elective: 'Tự chọn'
 }
 
 export interface SelectCoursesProps {
@@ -56,6 +61,12 @@ export default function SelectCourses({
     return [...byCode.values()].sort((a, b) => a.course.name.localeCompare(b.course.name, 'vi'))
   }, [semesters, selectedSet])
 
+  const requiredCourses = courses.filter((course) => course.kind === 'required')
+  const electiveCourses = courses.filter((course) => course.kind === 'elective')
+  const uncheckedRequired = courses.filter(
+    (course) => course.kind === 'required' && isSelectable(course) && !selectedSet.has(course.code)
+  )
+
   const sportsSelected = useMemo(() => {
     const byCode = new Map<string, Course>()
     for (const course of allCourses) {
@@ -78,6 +89,37 @@ export default function SelectCourses({
     onChange([])
   }
 
+  function selectRequired(): void {
+    const codes = requiredCourses.filter(isSelectable).map((course) => course.code)
+    onChange([...new Set([...selected, ...codes])])
+  }
+
+  function renderCourse(course: Course): React.JSX.Element {
+    const selectable = isSelectable(course)
+    const isSport = groupOf(course) === SPORTS_GROUP
+    return (
+      <li key={course.code} className={selectable ? '' : 'locked'}>
+        <label>
+          <input
+            type="checkbox"
+            checked={selectedSet.has(course.code)}
+            disabled={!selectable}
+            onChange={() => toggle(course)}
+            aria-label={`Chọn môn ${course.name}`}
+          />
+          <span className="course-code">{course.code}</span>
+          <span className="course-name">{course.name}</span>
+          <span className="course-credits">{course.credits} TC</span>
+          {course.kind === 'elective' && (
+            <span className="badge elective">{KIND_LABEL.elective}</span>
+          )}
+          {isSport && <span className="badge open">Thể thao (chọn 1 môn)</span>}
+          <span className={`badge ${course.status}`}>{STATUS_LABEL[course.status]}</span>
+        </label>
+      </li>
+    )
+  }
+
   return (
     <section className="card wide" aria-labelledby="select-title">
       <div className="section-head">
@@ -96,8 +138,9 @@ export default function SelectCourses({
       )}
 
       <p className="muted">
-        Bạn có thể chọn môn từ nhiều học kỳ; lựa chọn được giữ khi chuyển kỳ. Môn đã đạt hoặc không
-        đủ điều kiện sẽ bị khoá; môn thể thao chỉ chọn một.
+        Bạn có thể chọn môn từ nhiều học kỳ; lựa chọn được giữ khi chuyển kỳ. Mặc định chỉ chọn sẵn
+        môn bắt buộc; môn tự chọn để trống để bạn tự chọn. Môn đã đạt hoặc không đủ điều kiện sẽ bị
+        khoá; môn thể thao chỉ chọn một.
       </p>
 
       {selectedDetails.length > 0 && (
@@ -114,6 +157,7 @@ export default function SelectCourses({
                 <span>
                   <strong>{course.name}</strong>
                   <span className="selected-semester">
+                    {KIND_LABEL[course.kind]} ·{' '}
                     {semesterNames.size > 0 ? [...semesterNames].join(', ') : course.semester}
                   </span>
                 </span>
@@ -159,30 +203,28 @@ export default function SelectCourses({
         </>
       )}
 
-      <ul className="course-list">
-        {courses.map((course) => {
-          const selectable = isSelectable(course)
-          const isSport = groupOf(course) === SPORTS_GROUP
-          return (
-            <li key={course.code} className={selectable ? '' : 'locked'}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={selectedSet.has(course.code)}
-                  disabled={!selectable}
-                  onChange={() => toggle(course)}
-                  aria-label={`Chọn môn ${course.name}`}
-                />
-                <span className="course-code">{course.code}</span>
-                <span className="course-name">{course.name}</span>
-                <span className="course-credits">{course.credits} TC</span>
-                {isSport && <span className="badge open">Thể thao (chọn 1 môn)</span>}
-                <span className={`badge ${course.status}`}>{STATUS_LABEL[course.status]}</span>
-              </label>
-            </li>
-          )
-        })}
-      </ul>
+      {uncheckedRequired.length > 0 && (
+        <p className="notice warn">
+          Bạn đang bỏ {uncheckedRequired.length} môn bắt buộc của kỳ này.{' '}
+          <button type="button" className="link-button" onClick={selectRequired}>
+            Chọn môn bắt buộc
+          </button>
+        </p>
+      )}
+
+      {requiredCourses.length > 0 && (
+        <section className="course-group" aria-labelledby="required-courses-title">
+          <h3 id="required-courses-title">Môn bắt buộc ({requiredCourses.length})</h3>
+          <ul className="course-list">{requiredCourses.map(renderCourse)}</ul>
+        </section>
+      )}
+
+      {electiveCourses.length > 0 && (
+        <section className="course-group" aria-labelledby="elective-courses-title">
+          <h3 id="elective-courses-title">Môn tự chọn ({electiveCourses.length})</h3>
+          <ul className="course-list">{electiveCourses.map(renderCourse)}</ul>
+        </section>
+      )}
     </section>
   )
 }

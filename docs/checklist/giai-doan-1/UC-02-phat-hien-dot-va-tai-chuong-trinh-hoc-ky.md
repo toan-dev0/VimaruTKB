@@ -34,6 +34,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 
 - [x] Parse từ mẫu HTML thật đã lưu.
 - [x] Trạng thái Đã đạt/Không đủ ĐK.
+- [x] Phân loại bắt buộc/tự chọn theo class tên học phần.
 - [x] regId lấy động.
 
 - [x] Không thực hiện thao tác ghi lên tài khoản (không click Đăng ký/Đổi lịch/Hủy); không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.

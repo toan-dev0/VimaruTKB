@@ -85,6 +85,27 @@ describe('UC-02 parse chương trình', () => {
   })
 })
 
+const KINDS_HTML = fixture('curriculum-kinds.html')
+
+describe('UC-04 phân loại học phần bắt buộc / tự chọn', () => {
+  it('nhận diện tự chọn theo màu tên học phần của Vimaru', () => {
+    const courses = parseCurriculum(KINDS_HTML).semesters[0]?.courses ?? []
+    const byCode = new Map(courses.map((course) => [course.code, course]))
+    expect(byCode.get('17209')?.kind).toBe('required')
+    expect(byCode.get('25105')?.kind).toBe('required')
+    expect(byCode.get('17414')?.kind).toBe('elective')
+    expect(byCode.get('27101')?.kind).toBe('elective')
+  })
+
+  it('mặc định coi học phần không có dấu hiệu là bắt buộc', () => {
+    const courses = parseCurriculum(COURSES_HTML).semesters.flatMap((semester) => semester.courses)
+    expect(
+      courses.filter((course) => course.code !== 'SPT201').every((c) => c.kind === 'required')
+    ).toBe(true)
+    expect(courses.find((course) => course.code === 'SPT201')?.kind).toBe('elective')
+  })
+})
+
 const REAL_HTML = fixture('curriculum-real.html')
 
 describe('UC-02 cấu trúc thật đã làm sạch', () => {

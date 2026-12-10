@@ -8,7 +8,7 @@ import GroupPlanner from './screens/GroupPlanner'
 import { DonateButton, DonateDialog, DonateToast } from './components/Donate'
 import UpdateBanner from './components/UpdateBanner'
 import type { UpdateStatus } from '@shared/ipc'
-import { defaultSelectedCodes } from './selection'
+import { defaultSelectedCodes, isLegacyDefaultSelection } from './selection'
 import { loadSelectedCourses, saveSelectedCourses } from './uiState'
 
 type Tab = 'semester' | 'select' | 'planner' | 'group' | 'settings'
@@ -186,7 +186,11 @@ export default function App(): React.JSX.Element {
           view.cache.semesters.flatMap((semester) => semester.courses.map((course) => course.code))
         )
         const stored = cacheRegId ? loadSelectedCourses(cacheRegId) : null
-        const restored = stored?.filter((code) => available.has(code)) ?? null
+        const firstSemester = view.cache.semesters[0]
+        const legacyDefault =
+          stored && firstSemester ? isLegacyDefaultSelection(firstSemester, stored) : false
+        const restored =
+          stored && !legacyDefault ? stored.filter((code) => available.has(code)) : null
         setSelectedCourses((prev) =>
           prev.length > 0 ? prev : (restored ?? defaultSelectedCodes(view.cache?.semesters ?? []))
         )

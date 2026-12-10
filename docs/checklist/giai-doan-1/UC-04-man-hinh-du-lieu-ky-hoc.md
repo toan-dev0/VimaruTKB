@@ -25,7 +25,8 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 ## B3. Code
 
 - Screen React đọc dữ liệu qua IPC.
-- Hiển thị trạng thái bằng badge; disable môn không hợp lệ.
+- Hiển thị loại và trạng thái bằng badge; disable môn không hợp lệ.
+- Lọc theo loại môn bắt buộc/tự chọn.
 - Nút Làm mới gọi IPC refresh (T-07).
 
 ## B4. Test
@@ -33,6 +34,7 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của spec:
 
 - [x] Render danh sách theo kỳ.
+- [x] Phân loại và lọc bắt buộc/tự chọn.
 - [x] Trạng thái môn.
 - [x] Làm mới cập nhật.
 - [x] Lỗi mạng giữ dữ liệu cũ.

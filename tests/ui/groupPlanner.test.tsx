@@ -8,14 +8,44 @@ import type { SectionChoice, Solution } from '@services/solver'
 const semester: SemesterCourses = {
   name: 'HỌC KỲ 4',
   courses: [
-    { code: 'A1', name: 'Môn A', credits: 3, status: 'open', semester: 'HỌC KỲ 4' },
-    { code: 'SP1', name: 'Kỹ thuật bơi lội', credits: 1, status: 'open', semester: 'HỌC KỲ 4' },
-    { code: 'P1', name: 'Môn đã đạt', credits: 2, status: 'passed', semester: 'HỌC KỲ 4' }
+    {
+      code: 'A1',
+      name: 'Môn A',
+      credits: 3,
+      status: 'open',
+      semester: 'HỌC KỲ 4',
+      kind: 'required'
+    },
+    {
+      code: 'SP1',
+      name: 'Kỹ thuật bơi lội',
+      credits: 1,
+      status: 'open',
+      semester: 'HỌC KỲ 4',
+      kind: 'elective'
+    },
+    {
+      code: 'P1',
+      name: 'Môn đã đạt',
+      credits: 2,
+      status: 'passed',
+      semester: 'HỌC KỲ 4',
+      kind: 'required'
+    }
   ]
 }
 const semesterB: SemesterCourses = {
   name: 'HỌC KỲ 4',
-  courses: [{ code: 'B1', name: 'Môn B', credits: 3, status: 'open', semester: 'HỌC KỲ 4' }]
+  courses: [
+    {
+      code: 'B1',
+      name: 'Môn B',
+      credits: 3,
+      status: 'open',
+      semester: 'HỌC KỲ 4',
+      kind: 'required'
+    }
+  ]
 }
 const accountA: AccountInfo = {
   id: 'current',
