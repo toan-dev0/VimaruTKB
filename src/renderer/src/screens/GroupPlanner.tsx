@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
-import ResultView from '../components/ResultView'
+import GroupMemberResult from '../components/GroupMemberResult'
 import {
   defaultSelectedForSemester,
   groupOf,
@@ -23,6 +23,14 @@ const STATUS_LABEL: Record<CourseStatus, string> = {
   passed: 'Đã đạt',
   notEligible: 'Không đủ điều kiện',
   open: 'Chưa học'
+}
+
+function teacherSelectionCount(prefs?: TeacherPreferences): number {
+  if (!prefs) return 0
+  return Object.values(prefs).reduce(
+    (total, item) => total + item.prefer.length + item.avoid.length,
+    0
+  )
 }
 
 function upsert(list: AccountInfo[], account: AccountInfo): AccountInfo[] {
@@ -50,6 +58,7 @@ export default function GroupPlanner(): React.JSX.Element {
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [ready, setReady] = useState(false)
+  const [generatedAt] = useState(() => new Date().toLocaleDateString('vi-VN'))
 
   const [newStudentId, setNewStudentId] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -140,6 +149,14 @@ export default function GroupPlanner(): React.JSX.Element {
     setPlan(null)
     void window.api
       .saveAccountBlocked({ accountId: account.id, cells: next })
+      .catch(() => setError('Không lưu được thời gian bận của tài khoản.'))
+  }
+
+  function clearBlocked(account: AccountInfo): void {
+    setBlocked((prev) => ({ ...prev, [account.id]: [] }))
+    setPlan(null)
+    void window.api
+      .saveAccountBlocked({ accountId: account.id, cells: [] })
       .catch(() => setError('Không lưu được thời gian bận của tài khoản.'))
   }
 
@@ -318,6 +335,7 @@ export default function GroupPlanner(): React.JSX.Element {
           const courses = semester?.courses ?? []
           const chosen = new Set(selectedFor(account))
           const chosenCount = chosen.size
+          const teacherCount = teacherSelectionCount(teacherPrefs[account.id])
           const sport = courses.find(
             (course) => groupOf(course) === SPORTS_GROUP && chosen.has(course.code)
           )
@@ -389,7 +407,10 @@ export default function GroupPlanner(): React.JSX.Element {
               </ul>
 
               <details className="teacher-panel">
-                <summary>Chọn giảng viên (không bắt buộc)</summary>
+                <summary>
+                  <span>Chọn giảng viên (không bắt buộc)</span>
+                  {teacherCount > 0 && <span className="badge open">Đã chọn {teacherCount}</span>}
+                </summary>
                 <p className="muted small">
                   Nhấn tên giảng viên để chuyển: mong muốn → không mong muốn → bỏ chọn.
                 </p>
@@ -455,7 +476,17 @@ export default function GroupPlanner(): React.JSX.Element {
                 </div>
               </details>
 
-              <p className="muted small">Thời gian bận (không muốn học) của {account.name}</p>
+              <div className="toolbar">
+                <p className="muted small">Thời gian bận (không muốn học) của {account.name}</p>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => clearBlocked(account)}
+                  disabled={(blocked[account.id]?.length ?? 0) === 0}
+                >
+                  Xoá tất cả
+                </button>
+              </div>
               <TimetableGrid
                 blocked={blocked[account.id] ?? []}
                 courseNames={names}
@@ -513,14 +544,16 @@ export default function GroupPlanner(): React.JSX.Element {
               for (const course of semesterItem.courses) names[course.code] = course.name
             }
             return (
-              <details key={userPlan.id} className="account-card">
-                <summary>Thời khóa biểu của {userPlan.name}</summary>
-                <ResultView
-                  solution={userPlan.solution}
-                  blocked={blocked[userPlan.id] ?? []}
-                  courseNames={names}
-                />
-              </details>
+              <GroupMemberResult
+                key={userPlan.id}
+                name={userPlan.name}
+                solution={userPlan.solution}
+                blocked={blocked[userPlan.id] ?? []}
+                courseNames={names}
+                semesterName={semesterNames[userPlan.id]}
+                generatedAt={generatedAt}
+                allowRegistration={userPlan.id === 'current'}
+              />
             )
           })}
         </section>

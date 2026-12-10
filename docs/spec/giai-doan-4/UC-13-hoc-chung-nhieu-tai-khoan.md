@@ -7,7 +7,7 @@
 | Tác nhân | Nhóm sinh viên |
 | Loại | MỚI |
 | Đợt | 4 – Học chung nhiều tài khoản (Group planner) |
-| Màn hình / IPC | Tab Học chung: thêm tài khoản, chọn môn/ô bận từng người, xếp lịch chung |
+| Màn hình / IPC | Tab Học chung: thêm tài khoản, chọn môn/ô bận/GV từng người, xếp lịch chung, xuất ảnh và phiếu |
 | Dữ liệu | Phiên riêng theo tài khoản (RAM), chương trình/lớp theo tài khoản, ô bận riêng |
 
 ## Phụ thuộc
@@ -33,6 +33,7 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 3. Với mỗi người: chọn môn cần xếp và tích ô bận/không muốn học.
 4. Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.
 5. Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung và TKB từng người.
+6. Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -46,6 +47,7 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 - [ ] Chọn môn/ô bận riêng cho từng người.
 - [ ] Mọi người nhận TKB hợp lệ, không trùng lịch/ô bận.
 - [ ] Số môn học chung được tối đa hoá và hiển thị rõ.
+- [ ] Xuất được ảnh/phiếu/.ics cho từng thành viên; ảnh không chứa ô bận.
 - [ ] Không lưu mật khẩu; không thao tác ghi lên Vimaru.
 
 ## Test tối thiểu
@@ -56,6 +58,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Ô bận riêng.
 - [ ] Tối ưu môn chung.
 - [ ] Vô nghiệm báo rõ.
+- [ ] Xuất ảnh/phiếu từng người.
 - [ ] Không lưu mật khẩu.
 
 ## Định nghĩa hoàn thành

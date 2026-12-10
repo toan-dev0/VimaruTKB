@@ -97,6 +97,11 @@ button:disabled {
   cursor: not-allowed;
 }
 
+button.secondary {
+  background: #eef1f6;
+  color: #243f7a;
+}
+
 .notice {
   margin-top: 14px;
   padding: 10px 12px;
@@ -497,6 +502,10 @@ button:disabled {
 .teacher-panel > summary {
   cursor: pointer;
   font-weight: 600;
+}
+
+.teacher-panel > summary .badge {
+  margin-left: 8px;
 }
 
 .teacher-courses {

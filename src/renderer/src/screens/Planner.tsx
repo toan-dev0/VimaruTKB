@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import TimetableGrid from '../components/TimetableGrid'
 import { AlternativesPanel, ResultActions, ResultDetails } from '../components/ResultView'
 import PlanGallery from '../components/PlanGallery'
+import { captureElementImage } from '../capture'
 import type { Block, TeacherPreferences } from '@shared/types'
 import { getTeacherPreference, toggleTeacherState } from '@shared/teacherPrefs'
 import type { SectionChoice, SolveResult } from '@services/solver'
@@ -138,22 +139,7 @@ export default function Planner({
     }
     setCapturingImage(true)
     try {
-      await new Promise<void>((resolve) => {
-        if (typeof requestAnimationFrame === 'function') {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-        } else {
-          setTimeout(resolve, 0)
-        }
-      })
-      const rect = element.getBoundingClientRect()
-      const result = await window.api.exportImage({
-        x: rect.x,
-        y: rect.y,
-        width: rect.width,
-        height: rect.height,
-        scrollX: window.scrollX,
-        scrollY: window.scrollY
-      })
+      const result = await captureElementImage(element)
       setImageNotice(result.ok ? `Đã lưu ảnh: ${result.path ?? ''}` : (result.message ?? ''))
     } catch {
       setImageNotice('Không xuất được ảnh thời khóa biểu.')

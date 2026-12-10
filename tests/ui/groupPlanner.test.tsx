@@ -248,6 +248,29 @@ describe('UC-13 màn hình học chung', () => {
     )
   })
 
+  it('xuất ảnh và phiếu cho từng thành viên', async () => {
+    const exportImage = vi.fn(async () => ({ ok: true, path: '/tmp/a.png' }))
+    const exportReceipt = vi.fn(async () => ({ ok: true, path: '/tmp/a.csv' }))
+    setApi({ solveJoint: vi.fn(async () => plan), exportImage, exportReceipt })
+    render(<GroupPlanner />)
+    await screen.findByText('Sinh viên A')
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
+    await screen.findByText('Kết quả xếp lịch nhóm')
+
+    const member = screen.getByText('Thời khóa biểu của Sinh viên A').closest('details')
+    expect(member).not.toBeNull()
+    const card = member as HTMLElement
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Xuất ảnh thời khóa biểu' }))
+    await waitFor(() => expect(exportImage).toHaveBeenCalled())
+    expect(await within(card).findByRole('status')).toHaveTextContent('/tmp/a.png')
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Xuất phiếu Excel (CSV)' }))
+    await waitFor(() =>
+      expect(exportReceipt).toHaveBeenCalledWith(expect.objectContaining({ format: 'csv' }))
+    )
+  })
+
   it('báo lỗi khi không xếp được lịch chung', async () => {
     setApi({
       solveJoint: vi.fn(async () => ({ ok: false, message: 'Sinh viên B: không có lớp hợp lệ.' }))
