@@ -84,30 +84,54 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
     })
     const bootstrapData = vi.fn(async () => pending)
     setApi({ bootstrapData })
-    render(<App />)
+    const { container } = render(<App />)
 
     expect(await screen.findByText('Đang tải dữ liệu…')).toBeInTheDocument()
+    expect(container.querySelector('.spinner')).toBeTruthy()
+    expect(container.querySelector('.loading-bar')).toBeTruthy()
     await waitFor(() => expect(bootstrapData).toHaveBeenCalledWith({ refresh: false }))
 
     finish({ ok: true, total: 15, loaded: 15, warnings: [] })
     expect(await screen.findByRole('button', { name: 'Môn học của tôi' })).toBeInTheDocument()
   })
 
-  it('báo đã tự đăng xuất sau khi tải xong toàn bộ dữ liệu', async () => {
-    setApi({
-      bootstrapData: vi.fn(async () => ({
-        ok: true,
-        total: 2,
-        loaded: 2,
-        loggedOut: true,
-        warnings: []
-      }))
+  it('vào app sau học kỳ hiện tại và tải tiếp các kỳ còn lại ở nền', async () => {
+    let finishRemaining: (value: BootstrapResult) => void = () => undefined
+    const remaining = new Promise<BootstrapResult>((resolve) => {
+      finishRemaining = resolve
     })
-    render(<App />)
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Môn học của tôi' })).toBeInTheDocument()
+    const bootstrapData = vi.fn(async (options?: { remaining?: boolean }) =>
+      options?.remaining
+        ? remaining
+        : {
+            ok: true,
+            total: 3,
+            loaded: 3,
+            semester: 'HỌC KỲ 4',
+            failed: [],
+            noClasses: [],
+            warnings: []
+          }
     )
+    setApi({ bootstrapData })
+    render(<App />)
+
+    expect(await screen.findByRole('button', { name: 'Môn học của tôi' })).toBeInTheDocument()
+    expect(await screen.findByText(/Đang tải dữ liệu các học kỳ còn lại/)).toBeInTheDocument()
+
+    finishRemaining({
+      ok: true,
+      total: 10,
+      loaded: 10,
+      failed: [],
+      noClasses: [],
+      warnings: [],
+      loggedOut: true
+    })
     expect(await screen.findByText(/đăng xuất khỏi Vimaru/)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByText(/Đang tải dữ liệu các học kỳ còn lại/)).not.toBeInTheDocument()
+    )
   })
 
   it('hiện banner và cho khởi động lại khi đã tải bản cập nhật', async () => {

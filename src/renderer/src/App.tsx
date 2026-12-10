@@ -23,6 +23,10 @@ export default function App(): React.JSX.Element {
   const [bootstrapError, setBootstrapError] = useState<string | null>(null)
   const [bootstrapNotice, setBootstrapNotice] = useState<string | null>(null)
   const [bootstrapInfo, setBootstrapInfo] = useState<string | null>(null)
+  const [remainingStatus, setRemainingStatus] = useState<'idle' | 'loading' | 'done' | 'failed'>(
+    'idle'
+  )
+  const [remainingMessage, setRemainingMessage] = useState<string | null>(null)
   const [bootstrapNonce, setBootstrapNonce] = useState(0)
   const [dataReady, setDataReady] = useState(false)
   const [authNotice, setAuthNotice] = useState<string | null>(null)
@@ -121,12 +125,16 @@ export default function App(): React.JSX.Element {
       setBootstrapError(null)
       setBootstrapNotice(null)
       setBootstrapInfo(null)
+      setRemainingStatus('idle')
+      setRemainingMessage(null)
       return
     }
     let alive = true
     setBootstrapError(null)
     setBootstrapNotice(null)
     setBootstrapInfo(null)
+    setRemainingStatus('idle')
+    setRemainingMessage(null)
     window.api
       ?.bootstrapData({ refresh: forceRefresh.current })
       .then((result) => {
@@ -164,6 +172,41 @@ export default function App(): React.JSX.Element {
             'Đã tải toàn bộ dữ liệu và đăng xuất khỏi Vimaru. Dữ liệu vẫn được giữ trên máy.'
           )
         }
+
+        setRemainingStatus('loading')
+        void window.api
+          ?.bootstrapData({ remaining: true })
+          .then((rest) => {
+            if (!alive || !rest) return
+            if (!rest.ok) {
+              setRemainingStatus('failed')
+              setRemainingMessage(
+                rest.sessionExpired
+                  ? 'Phiên đăng nhập đã hết hạn khi tải các học kỳ còn lại. Dữ liệu kỳ hiện tại vẫn dùng được; đăng nhập lại để tải nốt.'
+                  : (rest.message ?? 'Không tải được dữ liệu các học kỳ còn lại.')
+              )
+              return
+            }
+            if (rest.failed && rest.failed.length > 0) {
+              setRemainingStatus('failed')
+              setRemainingMessage(
+                `Chưa tải được lớp của: ${rest.failed.join(', ')}. Phiên đăng nhập vẫn được giữ để thử lại.`
+              )
+              return
+            }
+            setRemainingStatus('done')
+            setRemainingMessage(null)
+            setBootstrapInfo(
+              rest.loggedOut
+                ? 'Đã tải toàn bộ dữ liệu và đăng xuất khỏi Vimaru. Dữ liệu vẫn được giữ trên máy.'
+                : 'Đã tải xong dữ liệu các học kỳ còn lại.'
+            )
+          })
+          .catch(() => {
+            if (!alive) return
+            setRemainingStatus('failed')
+            setRemainingMessage('Không kết nối được với ứng dụng để tải các học kỳ còn lại.')
+          })
       })
       .catch(() => {
         if (alive) {
@@ -318,19 +361,31 @@ export default function App(): React.JSX.Element {
               </div>
             </section>
           ) : (
-            <section className="card" aria-live="polite">
+            <section className="card loading-card" aria-live="polite" aria-busy="true">
+              <span className="spinner" aria-hidden="true" />
               <h2>Đang tải dữ liệu…</h2>
               <p className="muted">
-                Đang tải chương trình và lớp của tất cả học kỳ, bao gồm lịch học và giảng viên. Quá
-                trình này có thể mất vài phút. Sau khi tải xong, ứng dụng tự đăng xuất khỏi Vimaru
-                và giữ dữ liệu trên máy. Bạn không cần thao tác tải.
+                Đang tải chương trình và lớp của học kỳ hiện tại, bao gồm lịch học và giảng viên.
+                Các học kỳ còn lại sẽ tự tải tiếp sau khi bạn vào app. Bạn không cần thao tác tải.
               </p>
+              <div className="loading-bar" aria-hidden="true" />
             </section>
           )
         ) : (
           <>
             {bootstrapNotice && <p className="notice warn">{bootstrapNotice}</p>}
             {bootstrapInfo && <p className="notice success">{bootstrapInfo}</p>}
+            {remainingStatus === 'loading' && (
+              <p className="notice info" role="status">
+                <span className="spinner small" aria-hidden="true" /> Đang tải dữ liệu các học kỳ
+                còn lại…
+              </p>
+            )}
+            {remainingStatus === 'failed' && remainingMessage && (
+              <p className="notice warn" role="status">
+                {remainingMessage}
+              </p>
+            )}
             {visitedTabs.has('semester') && (
               <div className="tab-panel" hidden={tab !== 'semester'}>
                 <Semester onReauth={() => setLoggedIn(false)} />

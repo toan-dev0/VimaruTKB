@@ -52,7 +52,7 @@ const api: AppApi = {
     ipcRenderer.invoke(IpcChannels.teacherOptionsGet, courses),
   getAccountTeacherOptions: (accountId: string, courses: string[]) =>
     ipcRenderer.invoke(IpcChannels.accountTeacherOptionsGet, { accountId, courses }),
-  bootstrapData: (options?: { refresh?: boolean }) =>
+  bootstrapData: (options?: { refresh?: boolean; remaining?: boolean }) =>
     ipcRenderer.invoke(IpcChannels.dataBootstrap, options ?? {}),
   onAuthExpired: (callback: () => void) => {
     const listener = (): void => callback()

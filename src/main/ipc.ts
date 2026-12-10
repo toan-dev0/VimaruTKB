@@ -586,9 +586,16 @@ export function registerIpc(): void {
         typeof options === 'object' &&
         (options as { refresh?: unknown }).refresh === true
       )
+      const remaining = Boolean(
+        options &&
+        typeof options === 'object' &&
+        (options as { remaining?: unknown }).remaining === true
+      )
       try {
-        const result = await getAccountManager().bootstrapCurrent(refresh)
-        if (!result.ok && result.sessionExpired) notifyAuthExpired(event.sender)
+        const result = remaining
+          ? await getAccountManager().prefetchRemainingAndLogout()
+          : await getAccountManager().bootstrapCurrent(refresh)
+        if (!result.ok && result.sessionExpired && !remaining) notifyAuthExpired(event.sender)
         if (result.loggedOut) {
           await electronSession
             .fromPartition(AUTOMATION_PARTITION)

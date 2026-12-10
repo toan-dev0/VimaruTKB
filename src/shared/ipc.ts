@@ -265,7 +265,7 @@ export interface AppApi {
   solveJoint: (payload: JointSolvePayload) => Promise<JointSolveResponse>
   getTeacherOptions: (courses: string[]) => Promise<TeacherOptionsResult>
   getAccountTeacherOptions: (accountId: string, courses: string[]) => Promise<TeacherOptionsResult>
-  bootstrapData: (options?: { refresh?: boolean }) => Promise<BootstrapResult>
+  bootstrapData: (options?: { refresh?: boolean; remaining?: boolean }) => Promise<BootstrapResult>
   onAuthExpired: (callback: () => void) => () => void
   getDonateState: () => Promise<DonateStateView>
   recordDonationGeneration: () => Promise<DonateRecordResult>

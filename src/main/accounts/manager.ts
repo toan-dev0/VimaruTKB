@@ -316,17 +316,21 @@ export class AccountManager {
    * Trả sections từ cache nếu đủ; chỉ mở phiên khi còn môn chưa có dữ liệu.
    * Nhờ vậy sau khi tự đăng xuất vẫn xếp lịch được với dữ liệu đã tải.
    */
-  private sectionsFor(entry: AccountEntry, courses: string[]): Promise<Record<string, Section[]>> {
+  private async sectionsFor(
+    entry: AccountEntry,
+    courses: string[]
+  ): Promise<Record<string, Section[]>> {
+    const cached = await entry.cache.load()
+    const result: Record<string, Section[]> = {}
+    const missing: string[] = []
+    for (const code of courses) {
+      const cachedSections = cached?.sections[code]
+      if (cachedSections !== undefined) result[code] = cachedSections
+      else missing.push(code)
+    }
+    // Cache đủ thì trả ngay, không xếp hàng sau tác vụ tải nền học kỳ khác.
+    if (missing.length === 0) return result
     return this.withSectionLock(entry.id, async () => {
-      const cached = await entry.cache.load()
-      const result: Record<string, Section[]> = {}
-      const missing: string[] = []
-      for (const code of courses) {
-        const cachedSections = cached?.sections[code]
-        if (cachedSections !== undefined) result[code] = cachedSections
-        else missing.push(code)
-      }
-      if (missing.length === 0) return result
       const loaded = await this.withSession(entry, () =>
         new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(missing)
       )
@@ -448,6 +452,39 @@ export class AccountManager {
     }
 
     try {
+      const prefetched = await this.prefetchEntry(entry)
+      return {
+        ok: true,
+        account: this.info(entry),
+        total: prefetched.total,
+        loaded: prefetched.loaded,
+        semester: prefetched.semester,
+        warnings: [...warnings, ...prefetched.warnings],
+        noClasses: prefetched.noClasses,
+        failed: prefetched.failed
+      }
+    } catch (error) {
+      if (error instanceof AutomationError && error.code === 'session') {
+        return { ok: false, message: error.message, sessionExpired: true }
+      }
+      return {
+        ok: true,
+        account: this.info(entry),
+        total: 0,
+        loaded: 0,
+        semester: entry.semesters[0]?.name ?? 'học kỳ hiện tại',
+        warnings: [...warnings, errorMessage(error)]
+      }
+    }
+  }
+
+  /** Tải nốt các học kỳ còn lại sau khi người dùng đã vào app, rồi tự đăng xuất. */
+  async prefetchRemainingAndLogout(): Promise<BootstrapResult> {
+    const entry = await this.ensureCurrent()
+    if (!entry) {
+      return { ok: false, message: 'Chưa đăng nhập. Vui lòng đăng nhập lại để tải dữ liệu.' }
+    }
+    try {
       const prefetched = await this.prefetchEntry(entry, undefined, true)
       let loggedOut = false
       if (prefetched.failed.length === 0) {
@@ -460,7 +497,7 @@ export class AccountManager {
         total: prefetched.total,
         loaded: prefetched.loaded,
         semester: prefetched.semester,
-        warnings: [...warnings, ...prefetched.warnings],
+        warnings: prefetched.warnings,
         noClasses: prefetched.noClasses,
         failed: prefetched.failed,
         loggedOut
@@ -474,8 +511,8 @@ export class AccountManager {
         account: this.info(entry),
         total: 0,
         loaded: 0,
-        semester: entry.semesters[0]?.name ?? 'học kỳ hiện tại',
-        warnings: [...warnings, errorMessage(error)]
+        semester: 'các học kỳ còn lại',
+        warnings: [errorMessage(error)]
       }
     }
   }

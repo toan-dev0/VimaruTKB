@@ -24,23 +24,23 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 
 ## B3. Code
 
-- AccountManager.bootstrapCurrent + prefetchEntry(allSemesters) + khóa tải sections.
+- AccountManager.bootstrapCurrent tải kỳ hiện tại; prefetchRemainingAndLogout tải nền.
 - AccountManager.logoutCurrent + BrowserSession.logout (best-effort).
-- IPC data:bootstrap trả cờ loggedOut và xoá cookie.
-- App hiển thị màn hình chờ, thông báo đã đăng xuất.
-- Xếp lịch dùng cache trước để chạy offline sau đăng xuất.
+- IPC data:bootstrap nhận tùy chọn remaining, trả cờ loggedOut và xoá cookie.
+- App gọi bootstrap remaining sau khi vào app, hiển thị spinner/thanh tiến trình.
+- Sections dùng cache trước để không xếp hàng sau tải nền.
 - Cache schema mới để bỏ sections cũ thiếu dữ liệu.
 
 ## B4. Test
 
 Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của spec:
 
-- [x] Bootstrap tự động.
-- [x] Tải đủ sections của tất cả học kỳ.
-- [x] Tự đăng xuất sau khi tải xong.
-- [x] Xếp lịch được sau khi đăng xuất.
-- [x] Không còn nút tải.
-- [x] GV đầy đủ.
+- [x] Bootstrap tự động kỳ hiện tại.
+- [x] Vào app trước khi tải nền xong.
+- [x] Có animation ở màn hình chờ.
+- [x] Tải nền đủ sections của các học kỳ còn lại.
+- [x] Tự đăng xuất sau khi tải nền xong.
+- [x] Xếp lịch được trong khi tải nền.
 - [x] Lỗi mạng dùng cache.
 - [x] Nhóm tự nạp.
 
