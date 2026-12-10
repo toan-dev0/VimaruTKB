@@ -303,6 +303,37 @@ export class AccountManager {
     }
   }
 
+  /** Đăng xuất phiên hiện tại nhưng giữ tài khoản + cache để dùng offline. */
+  async logoutCurrent(): Promise<void> {
+    const entry = await this.ensureCurrent()
+    if (!entry) return
+    await entry.session.logout().catch(() => undefined)
+    await entry.sessionStore.clear()
+    await entry.session.close().catch(() => undefined)
+  }
+
+  /**
+   * Trả sections từ cache nếu đủ; chỉ mở phiên khi còn môn chưa có dữ liệu.
+   * Nhờ vậy sau khi tự đăng xuất vẫn xếp lịch được với dữ liệu đã tải.
+   */
+  private sectionsFor(entry: AccountEntry, courses: string[]): Promise<Record<string, Section[]>> {
+    return this.withSectionLock(entry.id, async () => {
+      const cached = await entry.cache.load()
+      const result: Record<string, Section[]> = {}
+      const missing: string[] = []
+      for (const code of courses) {
+        const cachedSections = cached?.sections[code]
+        if (cachedSections !== undefined) result[code] = cachedSections
+        else missing.push(code)
+      }
+      if (missing.length === 0) return result
+      const loaded = await this.withSession(entry, () =>
+        new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(missing)
+      )
+      return { ...result, ...loaded }
+    })
+  }
+
   /** Dùng chung cho solver hiện tại và teacher options để tránh tải section song song. */
   async loadSectionsForCurrent(coursesInput: unknown): Promise<Record<string, Section[]>> {
     const entry = await this.ensureCurrent()
@@ -313,20 +344,17 @@ export class AccountManager {
     )
     const courses = this.normalizeCourses(coursesInput, known)
     if (courses.length === 0) return {}
-    return this.withSectionLock(entry.id, () =>
-      this.withSession(entry, () =>
-        new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(courses)
-      )
-    )
+    return this.sectionsFor(entry, courses)
   }
 
   /**
-   * Tải toàn bộ lớp của tất cả học kỳ (hoặc một học kỳ cụ thể) cho các môn còn mở.
-   * Cache các sections để danh sách giảng viên đầy đủ ngay sau đăng nhập.
+   * Tải lớp của các môn còn mở. Mặc định chỉ học kỳ hiện tại; `allSemesters`
+   * dùng sau đăng nhập để tải đủ dữ liệu trước khi tự đăng xuất.
    */
   async prefetchEntry(
     entry: AccountEntry,
-    semesterName?: string
+    semesterName?: string,
+    allSemesters = false
   ): Promise<{
     total: number
     loaded: number
@@ -337,14 +365,16 @@ export class AccountManager {
   }> {
     return this.withSectionLock(entry.id, async () => {
       await this.ensureData(entry)
-      const semester =
-        (semesterName ? entry.semesters.find((item) => item.name === semesterName) : undefined) ??
-        entry.semesters[0]
+      const scope = allSemesters
+        ? entry.semesters
+        : semesterName
+          ? entry.semesters.filter((item) => item.name === semesterName)
+          : entry.semesters.slice(0, 1)
+      const semester = scope[0]
+      const scopeCourses = scope.flatMap((item) => item.courses)
       const codes = [
         ...new Set(
-          (semester?.courses ?? [])
-            .filter((course) => course.status === 'open')
-            .map((course) => course.code)
+          scopeCourses.filter((course) => course.status === 'open').map((course) => course.code)
         )
       ]
       if (codes.length === 0) {
@@ -354,7 +384,7 @@ export class AccountManager {
         new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(codes)
       )
       const latest = await entry.cache.load()
-      const nameOf = new Map((semester?.courses ?? []).map((course) => [course.code, course.name]))
+      const nameOf = new Map(scopeCourses.map((course) => [course.code, course.name]))
       const noClasses: string[] = []
       const failed: string[] = []
       let loaded = 0
@@ -371,7 +401,7 @@ export class AccountManager {
       return {
         total: codes.length,
         loaded,
-        semester: semester?.name,
+        semester: allSemesters ? 'tất cả học kỳ' : semester?.name,
         noClasses,
         failed,
         warnings: failed.map((name) => `Không tải được lớp của ${name}.`)
@@ -418,7 +448,12 @@ export class AccountManager {
     }
 
     try {
-      const prefetched = await this.prefetchEntry(entry)
+      const prefetched = await this.prefetchEntry(entry, undefined, true)
+      let loggedOut = false
+      if (prefetched.failed.length === 0) {
+        await this.logoutCurrent().catch(() => undefined)
+        loggedOut = true
+      }
       return {
         ok: true,
         account: this.info(entry),
@@ -427,7 +462,8 @@ export class AccountManager {
         semester: prefetched.semester,
         warnings: [...warnings, ...prefetched.warnings],
         noClasses: prefetched.noClasses,
-        failed: prefetched.failed
+        failed: prefetched.failed,
+        loggedOut
       }
     } catch (error) {
       if (error instanceof AutomationError && error.code === 'session') {
@@ -530,13 +566,7 @@ export class AccountManager {
           }
         }
 
-        const sections: Record<string, Section[]> = await this.withSectionLock(entry.id, () =>
-          this.withSession(entry, () =>
-            new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(
-              courses
-            )
-          )
-        )
+        const sections: Record<string, Section[]> = await this.sectionsFor(entry, courses)
 
         jointUsers.push({
           id: entry.id,
@@ -601,11 +631,7 @@ export class AccountManager {
       )
       const courses = this.normalizeCourses(coursesInput, known)
       if (courses.length === 0) return { ok: true, options: {} }
-      const sections = await this.withSectionLock(entry.id, () =>
-        this.withSession(entry, () =>
-          new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(courses)
-        )
-      )
+      const sections = await this.sectionsFor(entry, courses)
       const options: Record<string, string[]> = {}
       for (const code of courses) {
         const teachers = new Set<string>()

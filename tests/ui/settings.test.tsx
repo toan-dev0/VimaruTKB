@@ -93,6 +93,15 @@ describe('UC-12 màn hình cài đặt', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Đã bật nhớ đăng nhập')
   })
 
+  it('có nút Đăng xuất và gọi đăng xuất tài khoản', async () => {
+    const onSwitchAccount = vi.fn(async () => ({ ok: true }))
+    setApi()
+    render(<Settings onSwitchAccount={onSwitchAccount} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
+    await waitFor(() => expect(onSwitchAccount).toHaveBeenCalled())
+  })
+
   it('cảnh báo khi OS keyring không khả dụng', async () => {
     setApi({
       getSettings: vi.fn(async () => ({ rememberLogin: false, keyringAvailable: false }))

@@ -1,4 +1,4 @@
-# UC-01: Đăng nhập Vimaru (read-only) & lưu phiên
+# UC-01: Đăng nhập Vimaru (read-only) & quản lý phiên tạm
 
 | | |
 | --- | --- |
@@ -7,7 +7,7 @@
 | Tác nhân | Sinh viên |
 | Loại | MỚI |
 | Đợt | 1 – Nền tảng & đọc dữ liệu (read-only) |
-| Màn hình / IPC | Form đăng nhập; kiểm tra thành công; lưu storage_state |
+| Màn hình / IPC | Form đăng nhập; kiểm tra thành công; lưu storage_state tạm |
 | Dữ liệu | storage_state (không lưu mật khẩu) |
 
 ## Phụ thuộc
@@ -15,11 +15,11 @@
 - [T-01 Khung dự án Electron + TypeScript + React](T-01-khung-du-an-electron-typescript-react.md)
 - [T-03 Lớp automation read-only & quản lý phiên](T-03-lop-automation-read-only-va-phien.md)
 
-Được dùng bởi: UC-02, UC-12
+Được dùng bởi: UC-02, UC-12, UC-15
 
 ## Mô tả
 
-Người dùng nhập mã sinh viên + mật khẩu; app đăng nhập `dktt.vimaru.edu.vn`, xác nhận vào được trang chính, lưu phiên để lần sau không nhập lại.
+Người dùng nhập mã sinh viên + mật khẩu; app đăng nhập `dktt.vimaru.edu.vn`, xác nhận vào được trang chính, lưu phiên tạm để tải dữ liệu. Sau khi tải xong, app tự đăng xuất (UC-15); nếu bật nhớ đăng nhập, lần sau app tự đăng nhập lại.
 
 ## Điều kiện trước
 
@@ -39,8 +39,9 @@ Người dùng nhập mã sinh viên + mật khẩu; app đăng nhập `dktt.vim
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Đăng nhập đúng → vào được trang chính và lưu phiên.
+- [ ] Đăng nhập đúng → vào được trang chính và lưu phiên tạm.
 - [ ] Đăng nhập sai → thông báo lỗi, không lưu phiên.
+- [ ] Phiên được xoá sau khi tải xong dữ liệu (UC-15).
 - [ ] Mật khẩu không được ghi ra đĩa hay log.
 
 ## Test tối thiểu
@@ -49,7 +50,8 @@ Mỗi dòng dưới đây cần ít nhất một test:
 
 - [ ] Đăng nhập đúng và sai.
 - [ ] Không lưu mật khẩu.
-- [ ] Khôi phục phiên không cần nhập lại.
+- [ ] Khôi phục phiên tạm để tải dữ liệu.
+- [ ] Tự đăng xuất sau khi tải xong.
 
 ## Định nghĩa hoàn thành
 

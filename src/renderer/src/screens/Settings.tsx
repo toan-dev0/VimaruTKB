@@ -188,8 +188,8 @@ export default function Settings({ onSwitchAccount }: SettingsProps): React.JSX.
       <section className="card wide" aria-labelledby="account-title">
         <h2 id="account-title">Tài khoản</h2>
         <p className="muted">
-          Đăng xuất tài khoản Vimaru hiện tại và quay lại màn hình đăng nhập để dùng tài khoản khác.
-          Dữ liệu tạm của kỳ hiện tại vẫn được giữ.
+          Đăng xuất khỏi Vimaru và quay lại màn hình đăng nhập. Dữ liệu đã tải vẫn được giữ trên
+          máy; mật khẩu đã lưu (nếu có) sẽ bị xoá.
         </p>
         <div className="toolbar">
           <button
@@ -197,7 +197,7 @@ export default function Settings({ onSwitchAccount }: SettingsProps): React.JSX.
             onClick={() => void switchAccount()}
             disabled={switching || !onSwitchAccount}
           >
-            {switching ? 'Đang đăng xuất…' : 'Đăng nhập bằng tài khoản khác'}
+            {switching ? 'Đang đăng xuất…' : 'Đăng xuất'}
           </button>
         </div>
         {switchError && (

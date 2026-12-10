@@ -443,19 +443,20 @@ export function registerIpc(): void {
     }
   })
 
-  ipcMain.handle(
-    IpcChannels.authSwitch,
-    async (): Promise<{ ok: boolean; message?: string }> => {
-      try {
-        await getSessionStore().clear()
-        await getSettingsService().forgetCredentials()
-        await getAccountManager().closeAll()
-        return { ok: true }
-      } catch {
-        return { ok: false, message: 'Không đăng xuất được tài khoản hiện tại.' }
-      }
+  ipcMain.handle(IpcChannels.authSwitch, async (): Promise<{ ok: boolean; message?: string }> => {
+    try {
+      await getAccountManager().logoutCurrent()
+      await getAccountManager().closeAll()
+      await getSessionStore().clear()
+      await getSettingsService().forgetCredentials()
+      await electronSession
+        .fromPartition(AUTOMATION_PARTITION)
+        .clearStorageData({ storages: ['cookies'] })
+      return { ok: true }
+    } catch {
+      return { ok: false, message: 'Không đăng xuất được tài khoản hiện tại.' }
     }
-  )
+  })
 
   ipcMain.handle(IpcChannels.accountsList, async (): Promise<AccountsListResult> => {
     return getAccountManager().list()
@@ -588,6 +589,12 @@ export function registerIpc(): void {
       try {
         const result = await getAccountManager().bootstrapCurrent(refresh)
         if (!result.ok && result.sessionExpired) notifyAuthExpired(event.sender)
+        if (result.loggedOut) {
+          await electronSession
+            .fromPartition(AUTOMATION_PARTITION)
+            .clearStorageData({ storages: ['cookies'] })
+            .catch(() => undefined)
+        }
         return result
       } catch (error) {
         return { ok: false, message: describeError(error) }
@@ -614,7 +621,6 @@ export function registerIpc(): void {
     installUpdate()
   })
 
-
   ipcMain.handle(
     IpcChannels.solveAlternatives,
     async (_event, payload: unknown): Promise<AlternativesResponse> => {
@@ -631,7 +637,9 @@ export function registerIpc(): void {
       }
 
       try {
-        const courses = [...new Set(candidate.courses)].filter((code) => /^[A-Za-z0-9._-]{2,20}$/.test(code))
+        const courses = [...new Set(candidate.courses)].filter((code) =>
+          /^[A-Za-z0-9._-]{2,20}$/.test(code)
+        )
         const cache = await getCurriculumCache().load()
         if (!cache) return { ok: false, options: {}, message: 'Chưa có dữ liệu học kỳ.' }
         const allCourses = cache.semesters.flatMap((semester) => semester.courses)
@@ -651,9 +659,7 @@ export function registerIpc(): void {
           ) {
             throw new AutomationError('structure', 'Lớp đã chọn không hợp lệ.')
           }
-          const section = (sections[ref.courseCode] ?? []).find(
-            (item) => item.id === ref.sectionId
-          )
+          const section = (sections[ref.courseCode] ?? []).find((item) => item.id === ref.sectionId)
           if (!section) {
             throw new AutomationError('structure', 'Không tìm thấy lớp đã chọn.')
           }
@@ -693,5 +699,4 @@ export function registerIpc(): void {
       }
     }
   )
-
 }

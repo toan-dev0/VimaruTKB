@@ -33,6 +33,7 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của spec:
 
 - [x] Bật/tắt nhớ đăng nhập.
+- [x] Nút Đăng xuất.
 - [x] Xoá dữ liệu.
 - [x] Không plaintext.
 

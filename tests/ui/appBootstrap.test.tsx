@@ -93,6 +93,23 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
     expect(await screen.findByRole('button', { name: 'Môn học của tôi' })).toBeInTheDocument()
   })
 
+  it('báo đã tự đăng xuất sau khi tải xong toàn bộ dữ liệu', async () => {
+    setApi({
+      bootstrapData: vi.fn(async () => ({
+        ok: true,
+        total: 2,
+        loaded: 2,
+        loggedOut: true,
+        warnings: []
+      }))
+    })
+    render(<App />)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Môn học của tôi' })).toBeInTheDocument()
+    )
+    expect(await screen.findByText(/đăng xuất khỏi Vimaru/)).toBeInTheDocument()
+  })
+
   it('hiện banner và cho khởi động lại khi đã tải bản cập nhật', async () => {
     const installUpdate = vi.fn(async () => undefined)
     setApi({

@@ -192,6 +192,8 @@ export interface BootstrapResult {
   noClasses?: string[]
   failed?: string[]
   sessionExpired?: boolean
+  /** Đã tải xong toàn bộ dữ liệu và tự đăng xuất khỏi Vimaru. */
+  loggedOut?: boolean
 }
 
 export interface TeacherOptionsResult {

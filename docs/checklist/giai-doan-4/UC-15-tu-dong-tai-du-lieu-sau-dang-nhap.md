@@ -24,10 +24,11 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 
 ## B3. Code
 
-- AccountManager.bootstrapCurrent + prefetchEntry + khóa tải sections.
-- IPC data:bootstrap có kiểm tra.
-- App hiển thị màn hình chờ và tự chuyển sang dữ liệu.
-- Planner/GroupPlanner tự gọi teacher options.
+- AccountManager.bootstrapCurrent + prefetchEntry(allSemesters) + khóa tải sections.
+- AccountManager.logoutCurrent + BrowserSession.logout (best-effort).
+- IPC data:bootstrap trả cờ loggedOut và xoá cookie.
+- App hiển thị màn hình chờ, thông báo đã đăng xuất.
+- Xếp lịch dùng cache trước để chạy offline sau đăng xuất.
 - Cache schema mới để bỏ sections cũ thiếu dữ liệu.
 
 ## B4. Test
@@ -35,6 +36,9 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của spec:
 
 - [x] Bootstrap tự động.
+- [x] Tải đủ sections của tất cả học kỳ.
+- [x] Tự đăng xuất sau khi tải xong.
+- [x] Xếp lịch được sau khi đăng xuất.
 - [x] Không còn nút tải.
 - [x] GV đầy đủ.
 - [x] Lỗi mạng dùng cache.

@@ -22,6 +22,7 @@ export default function App(): React.JSX.Element {
   const [selectedCourses, setSelectedCourses] = useState<string[]>([])
   const [bootstrapError, setBootstrapError] = useState<string | null>(null)
   const [bootstrapNotice, setBootstrapNotice] = useState<string | null>(null)
+  const [bootstrapInfo, setBootstrapInfo] = useState<string | null>(null)
   const [bootstrapNonce, setBootstrapNonce] = useState(0)
   const [dataReady, setDataReady] = useState(false)
   const [authNotice, setAuthNotice] = useState<string | null>(null)
@@ -57,7 +58,7 @@ export default function App(): React.JSX.Element {
     try {
       const result = (await window.api?.switchAccount()) ?? { ok: false }
       if (result.ok) {
-        setAuthNotice('Đã đăng xuất. Vui lòng đăng nhập bằng tài khoản khác.')
+        setAuthNotice('Đã đăng xuất. Vui lòng đăng nhập để tiếp tục.')
         setLoggedIn(false)
         setDataReady(false)
         setSelectedCourses([])
@@ -119,11 +120,13 @@ export default function App(): React.JSX.Element {
       setDataReady(false)
       setBootstrapError(null)
       setBootstrapNotice(null)
+      setBootstrapInfo(null)
       return
     }
     let alive = true
     setBootstrapError(null)
     setBootstrapNotice(null)
+    setBootstrapInfo(null)
     window.api
       ?.bootstrapData({ refresh: forceRefresh.current })
       .then((result) => {
@@ -154,6 +157,11 @@ export default function App(): React.JSX.Element {
             `Đã tải ${result.loaded ?? 0}/${result.total ?? 0} môn có lớp của ${
               result.semester ?? 'học kỳ'
             }. ${parts.join(' ')}`
+          )
+        }
+        if (result.loggedOut) {
+          setBootstrapInfo(
+            'Đã tải toàn bộ dữ liệu và đăng xuất khỏi Vimaru. Dữ liệu vẫn được giữ trên máy.'
           )
         }
       })
@@ -313,15 +321,16 @@ export default function App(): React.JSX.Element {
             <section className="card" aria-live="polite">
               <h2>Đang tải dữ liệu…</h2>
               <p className="muted">
-                Đang tải chương trình và toàn bộ lớp của các môn trong học kỳ hiện tại, bao gồm lịch
-                học và giảng viên. Các học kỳ khác sẽ tự tải khi bạn chọn môn. Bạn không cần thao
-                tác tải.
+                Đang tải chương trình và lớp của tất cả học kỳ, bao gồm lịch học và giảng viên. Quá
+                trình này có thể mất vài phút. Sau khi tải xong, ứng dụng tự đăng xuất khỏi Vimaru
+                và giữ dữ liệu trên máy. Bạn không cần thao tác tải.
               </p>
             </section>
           )
         ) : (
           <>
             {bootstrapNotice && <p className="notice warn">{bootstrapNotice}</p>}
+            {bootstrapInfo && <p className="notice success">{bootstrapInfo}</p>}
             {visitedTabs.has('semester') && (
               <div className="tab-panel" hidden={tab !== 'semester'}>
                 <Semester onReauth={() => setLoggedIn(false)} />

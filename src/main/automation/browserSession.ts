@@ -1,6 +1,6 @@
 import { AutomationError, toAutomationError } from './errors'
 import type { AutomationDriver, AutomationPage, StorageState } from './types'
-import { VIMARU_HOST } from './types'
+import { VIMARU_HOST, VIMARU_ORIGIN } from './types'
 
 export interface BrowserSessionOptions {
   timeoutMs?: number
@@ -11,7 +11,6 @@ export interface BrowserSessionOptions {
 
 const defaultSleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms))
-
 
 /**
  * Lớp automation READ-ONLY (QĐ-06):
@@ -115,6 +114,29 @@ export class BrowserSession {
   async restoreState(state: StorageState): Promise<void> {
     await this.open()
     await this.requirePage().setCookies(state.cookies)
+  }
+
+  /** Đăng xuất khỏi Vimaru (best-effort), dùng link Thoát thật nếu có. */
+  async logout(): Promise<void> {
+    try {
+      await this.open()
+      const href = await this.requirePage().eval<string | null>(
+        `(function(){const links=[...document.querySelectorAll('a[href]')];const found=links.find(function(a){return /logout/i.test(a.getAttribute('href')||'')});return found?found.getAttribute('href'):null})()`
+      )
+      if (href && !/^javascript:/i.test(href)) {
+        const target = new URL(href, VIMARU_ORIGIN).href
+        this.assertAllowedUrl(target)
+        await this.goto(target)
+        return
+      }
+    } catch {
+      // Không đọc được link Thoát: thử URL chuẩn bên dưới.
+    }
+    try {
+      await this.goto(`${VIMARU_ORIGIN}/logout`)
+    } catch {
+      // Trang có thể không có /logout; phiên vẫn được xoá cục bộ.
+    }
   }
 
   async close(): Promise<void> {
