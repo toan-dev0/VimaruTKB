@@ -38,6 +38,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Phân trang gallery.
 - [x] Đổi lớp cùng giờ.
 - [x] Lọc alternative.
+- [x] Lớp đầy vẫn là alternative.
 - [x] Real 268 khung giờ.
 
 - [x] Không thực hiện thao tác ghi lên tài khoản (không click Đăng ký/Đổi lịch/Hủy); không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.

@@ -200,7 +200,6 @@ export function sectionAlternatives(
 
     for (const section of input.sections[code] ?? []) {
       for (const variant of sectionVariants(section)) {
-        if (variant.full) continue
         if (variant.blocks.length > 0 && hasSelfOverlap(variant.blocks)) continue
         if (variant.blocks.some((block) => overlapsAny(block, blocked))) continue
         const teachers = variantTeachers(variant)
@@ -426,7 +425,6 @@ export function solve(input: SolveInput): SolveResult {
     for (const section of sections) {
       for (const variant of sectionVariants(section)) {
         if (fixedKey && variantKey(variant) !== fixedKey) continue
-        if (variant.full) continue
         if (variant.blocks.length > 0 && hasSelfOverlap(variant.blocks)) continue
         if (
           variant.blocks.length > 0 &&
@@ -456,7 +454,7 @@ export function solve(input: SolveInput): SolveResult {
       return {
         solutions: [],
         exhausted: true,
-        reason: `Môn ${course} không có lớp phù hợp (đã đầy, trùng thời gian bận${
+        reason: `Môn ${course} không có lớp phù hợp (trùng thời gian bận${
           avoiding ? ', bị loại do giảng viên không mong muốn' : ''
         } hoặc chưa có dữ liệu lớp).`,
         suggestions: [

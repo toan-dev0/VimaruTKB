@@ -44,7 +44,7 @@ Bấm Tạo một lần sinh toàn bộ khung giờ khác nhau; người dùng c
 - [ ] Không còn nút Tạo phương án khác.
 - [ ] Tất cả khung giờ sinh trong một lần; gallery phân trang.
 - [ ] Đổi lớp cùng giờ cập nhật TKB và bảng chi tiết.
-- [ ] Lớp thay thế tôn trọng tòa, ô bận, giảng viên tránh, lớp đầy.
+- [ ] Lớp thay thế tôn trọng tòa, ô bận, giảng viên tránh (kể cả lớp đã đầy).
 - [ ] Có test solver/UI/E2E và kiểm chứng dữ liệu thật.
 
 ## Test tối thiểu
@@ -55,6 +55,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Phân trang gallery.
 - [ ] Đổi lớp cùng giờ.
 - [ ] Lọc alternative.
+- [ ] Lớp đầy vẫn là alternative.
 - [ ] Real 268 khung giờ.
 
 ## Định nghĩa hoàn thành

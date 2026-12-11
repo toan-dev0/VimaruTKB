@@ -91,7 +91,6 @@ function supportedKeys(user: JointUserInput): Map<string, Set<string>> {
     const keys = new Set<string>()
     for (const section of user.sections[course] ?? []) {
       for (const variant of sectionVariants(section)) {
-        if (variant.full) continue
         if (
           variant.blocks.length > 0 &&
           variant.blocks.some((block) => overlapsAny(block, user.blocked))

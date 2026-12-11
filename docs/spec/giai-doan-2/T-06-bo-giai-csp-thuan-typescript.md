@@ -19,7 +19,7 @@
 
 ## Mô tả
 
-Giải bài toán xếp lịch: mỗi môn chọn 1 section; ràng buộc cứng (đúng 1 lớp/môn, không trùng ô, cấm ô người dùng chặn, loại section đầy/đã đạt/không đủ ĐK, chọn 1 nhóm thể thao); tối ưu (ít ngày, ít tiết trống, tránh tiết 9–10); sinh nhiều nghiệm.
+Giải bài toán xếp lịch: mỗi môn chọn 1 section; ràng buộc cứng (đúng 1 lớp/môn, không trùng ô, cấm ô người dùng chặn, loại section đã đạt/không đủ ĐK, chọn 1 nhóm thể thao); tối ưu (ít ngày, ít tiết trống, tránh tiết 9–10); sinh nhiều nghiệm. Lớp đã đầy sinh viên vẫn được tính như lớp bình thường.
 
 ## Điều kiện trước
 
@@ -27,7 +27,7 @@ Giải bài toán xếp lịch: mỗi môn chọn 1 section; ràng buộc cứng
 
 ## Luồng chính
 
-1. Dựng biến x[môn][section]; tiền xử lý: loại section không hợp lệ/đầy hoặc dùng ô bị chặn.
+1. Dựng biến x[môn][section]; tiền xử lý: loại section không hợp lệ hoặc dùng ô bị chặn.
 2. Backtracking với kiểm tra trùng ô; ràng buộc nhóm thể thao chọn 1.
 3. Chấm điểm mục tiêu và chọn nghiệm tốt nhất; hỗ trợ lấy nghiệm kế tiếp (nogood/randomize).
 4. Trả nghiệm hoặc báo vô nghiệm kèm lý do gợi ý.
@@ -43,6 +43,7 @@ Giải bài toán xếp lịch: mỗi môn chọn 1 section; ràng buộc cứng
 - [ ] Mọi nghiệm tuân thủ 100% ràng buộc cứng.
 - [ ] Bấm 'tạo khác' trả nghiệm chưa xuất hiện; hết nghiệm báo rõ.
 - [ ] Chạy < 1 giây với dữ liệu HK thực tế (≤10 môn, ≤ ~60 section).
+- [ ] Lớp đã đầy sinh viên vẫn được tính như lớp bình thường.
 
 ## Test tối thiểu
 
@@ -52,6 +53,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Ô người dùng chặn.
 - [ ] Trường hợp vô nghiệm.
 - [ ] Sinh nghiệm khác (nogood).
+- [ ] Lớp đã đầy vẫn được tính.
 - [ ] Hiệu năng.
 
 ## Định nghĩa hoàn thành

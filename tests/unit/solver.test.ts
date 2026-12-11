@@ -394,6 +394,23 @@ describe('T-06 solver ràng buộc cứng', () => {
     expect(options.A).toEqual([])
   })
 
+  it('vẫn gợi ý lớp đã đầy cùng khung giờ', () => {
+    const sections = {
+      A: [
+        section('N01', 'A', [blk(2, [1], '312-A4')]),
+        section('N02', 'A', [blk(2, [1], '312-A4')], { full: true })
+      ]
+    }
+    const chosen = {
+      courseCode: 'A',
+      sectionId: 'N01',
+      section: sections.A[0]!,
+      blocks: [blk(2, [1], '312-A4')]
+    }
+    const options = sectionAlternatives({ courses: ['A'], sections }, [chosen])
+    expect(options.A?.map((item) => item.sectionId)).toEqual(['N01', 'N02'])
+  })
+
   it('chỉ cho tối đa một buổi thể chất trong cùng buổi', () => {
     const result = solve({
       courses: ['S1', 'S2'],
@@ -406,12 +423,13 @@ describe('T-06 solver ràng buộc cứng', () => {
     expect(result.solutions).toHaveLength(0)
   })
 
-  it('loại lớp đã đầy', () => {
+  it('vẫn nhận lớp đã đầy sinh viên', () => {
     const result = solve({
       courses: ['A'],
       sections: { A: [section('N01', 'A', [blk(2, [1])], { full: true })] }
     })
-    expect(result.solutions).toHaveLength(0)
+    expect(result.solutions).toHaveLength(1)
+    expect(result.solutions[0]?.assignments[0]?.section.id).toBe('N01')
   })
 
   it('bỏ qua môn Đã đạt / Không đủ điều kiện', () => {

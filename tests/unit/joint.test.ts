@@ -71,18 +71,28 @@ describe('UC-13 bộ giải học chung', () => {
   })
 
   it('báo rõ khi một người không có lịch hợp lệ', () => {
-    const full: Section = {
-      ...section('N01', 'Z', [blk(2, [1])]),
-      full: true,
-      components: [{ name: 'N01', blocks: [blk(2, [1])], full: true }]
-    }
+    const conflict = section('N01', 'Z', [blk(2, [1])])
     const result = solveJoint([
       user('u1', 'An', ['A'], sectionsAB),
-      user('u2', 'Bình', ['Z'], { Z: [full] })
+      user('u2', 'Bình', ['Z'], { Z: [conflict] }, [blk(2, [1])])
     ])
     expect(result.ok).toBe(false)
     expect(result.reason).toContain('Bình')
     expect(result.suggestions?.length).toBeGreaterThan(0)
+  })
+
+  it('vẫn dùng lớp đã đầy sinh viên', () => {
+    const full: Section = {
+      ...section('N01', 'A', [blk(2, [1])]),
+      full: true,
+      components: [{ name: 'N01', blocks: [blk(2, [1])], full: true }]
+    }
+    const result = solveJoint([
+      user('u1', 'An', ['A'], { A: [full] }),
+      user('u2', 'Bình', ['A'], { A: [full] })
+    ])
+    expect(result.ok).toBe(true)
+    expect(result.plan?.shared[0]?.all).toBe(true)
   })
 
   it('mọi thời khóa biểu trả về đều hợp lệ với ô bận', () => {
@@ -107,16 +117,16 @@ describe('UC-13 bộ giải học chung', () => {
 
   it('tôn trọng giáo viên mong muốn/không mong muốn của từng người', () => {
     const sharedSections = {
-      A: [
-        section('N01', 'A', [blk(2, [1])]),
-        section('N02', 'A', [blk(3, [1])])
-      ]
+      A: [section('N01', 'A', [blk(2, [1])]), section('N02', 'A', [blk(3, [1])])]
     }
     sharedSections.A[0]!.teacher = 'GV X'
     sharedSections.A[1]!.teacher = 'GV Y'
     const result = solveJoint([
       user('u1', 'An', ['A'], sharedSections),
-      { ...user('u2', 'Bình', ['A'], sharedSections), teacherPreferences: { A: { prefer: [], avoid: ['GV X'] } } }
+      {
+        ...user('u2', 'Bình', ['A'], sharedSections),
+        teacherPreferences: { A: { prefer: [], avoid: ['GV X'] } }
+      }
     ])
     expect(result.ok).toBe(true)
     const plan = result.plan!
@@ -125,29 +135,25 @@ describe('UC-13 bộ giải học chung', () => {
     expect(plan.shared[0]?.userNames).toHaveLength(2)
   })
 
-  it(
-    'chạy trong thời gian hợp lý với 3 người × 7 môn',
-    () => {
-      const courses = Array.from({ length: 7 }, (_, course) => `C${course}`)
-      const sections: Record<string, Section[]> = {}
-      for (const [courseIndex, code] of courses.entries()) {
-        sections[code] = Array.from({ length: 4 }, (_, index) =>
-          section(`N${index}`, code, [blk(((courseIndex + index) % 6) + 2, [(index % 3) + 1])])
-        )
-      }
-      const users = [1, 2, 3].map((n) => user(`u${n}`, `Người ${n}`, courses, sections))
-      const startedAt = Date.now()
-      const result = solveJoint(users, {
-        restarts: 3,
-        sweeps: 2,
-        solverTimeMs: 120,
-        generationBudgetMs: 5000,
-        totalBudgetMs: 8000
-      })
-      expect(result.ok).toBe(true)
-      expect(result.plan?.users).toHaveLength(3)
-      expect(Date.now() - startedAt).toBeLessThan(10000)
-    },
-    20000
-  )
+  it('chạy trong thời gian hợp lý với 3 người × 7 môn', () => {
+    const courses = Array.from({ length: 7 }, (_, course) => `C${course}`)
+    const sections: Record<string, Section[]> = {}
+    for (const [courseIndex, code] of courses.entries()) {
+      sections[code] = Array.from({ length: 4 }, (_, index) =>
+        section(`N${index}`, code, [blk(((courseIndex + index) % 6) + 2, [(index % 3) + 1])])
+      )
+    }
+    const users = [1, 2, 3].map((n) => user(`u${n}`, `Người ${n}`, courses, sections))
+    const startedAt = Date.now()
+    const result = solveJoint(users, {
+      restarts: 3,
+      sweeps: 2,
+      solverTimeMs: 120,
+      generationBudgetMs: 5000,
+      totalBudgetMs: 8000
+    })
+    expect(result.ok).toBe(true)
+    expect(result.plan?.users).toHaveLength(3)
+    expect(Date.now() - startedAt).toBeLessThan(10000)
+  }, 20000)
 })

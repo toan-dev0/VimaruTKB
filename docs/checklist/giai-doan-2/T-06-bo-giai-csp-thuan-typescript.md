@@ -37,6 +37,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Ô người dùng chặn.
 - [x] Trường hợp vô nghiệm.
 - [x] Sinh nghiệm khác (nogood).
+- [x] Lớp đã đầy vẫn được tính.
 - [x] Hiệu năng.
 
 - [x] Không thực hiện thao tác ghi lên tài khoản (không click Đăng ký/Đổi lịch/Hủy); không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.
