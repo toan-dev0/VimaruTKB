@@ -39,6 +39,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Vô nghiệm do GV bị tránh.
 - [x] UI chọn GV.
 - [x] Joint tôn trọng prefer/avoid.
+- [x] GV chung áp dụng cho mọi thành viên môn chung.
 
 - [x] Không thực hiện thao tác ghi lên tài khoản (không click Đăng ký/Đổi lịch/Hủy); không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.
 

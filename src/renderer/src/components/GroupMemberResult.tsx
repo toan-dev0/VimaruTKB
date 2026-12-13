@@ -14,6 +14,7 @@ export interface GroupMemberResultProps {
   generatedAt: string
   teacherPreferences: TeacherPreferences
   allowRegistration?: boolean
+  defaultOpen?: boolean
   onChooseAlternative: (courseCode: string, choice: SectionChoice) => void
 }
 
@@ -26,6 +27,7 @@ export default function GroupMemberResult({
   generatedAt,
   teacherPreferences,
   allowRegistration = false,
+  defaultOpen = false,
   onChooseAlternative
 }: GroupMemberResultProps): React.JSX.Element {
   const gridRef = useRef<HTMLDivElement | null>(null)
@@ -92,7 +94,7 @@ export default function GroupMemberResult({
   }
 
   return (
-    <details className="account-card">
+    <details className="account-card member-result" open={defaultOpen}>
       <summary>Thời khóa biểu của {name}</summary>
       <div className="toolbar">
         <button type="button" onClick={() => void exportImage()} disabled={capturingImage}>

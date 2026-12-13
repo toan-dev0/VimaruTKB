@@ -7,8 +7,8 @@
 | Tác nhân | Sinh viên / nhóm |
 | Loại | MỚI |
 | Đợt | 4 – Học chung nhiều tài khoản (Group planner) |
-| Màn hình / IPC | Bảng chọn GV theo từng môn; teacherPreferences trong solve/joint |
-| Dữ liệu | Danh sách GV lấy từ lớp học phần; prefer/avoid theo môn và theo tài khoản |
+| Màn hình / IPC | Bảng chọn GV theo từng môn; bảng GV chung cho môn học chung; teacherPreferences trong solve/joint |
+| Dữ liệu | Danh sách GV lấy từ lớp học phần; prefer/avoid theo môn, cá nhân hoặc dùng chung cho môn chung |
 
 ## Phụ thuộc
 
@@ -31,8 +31,9 @@ Cho phép chọn giáo viên mong muốn hoặc không mong muốn cho từng m�
 1. Tải danh sách giáo viên của các môn đã chọn (từ cache hoặc modal read-only).
 2. Với mỗi môn, người dùng chọn GV mong muốn / không mong muốn.
 3. Bộ giải loại lớp có GV không mong muốn; ưu tiên lớp có GV mong muốn.
-4. Áp dụng tương tự cho từng tài khoản trong tab Học chung.
-5. Hiển thị TKB và bảng chi tiết kèm GV đã chọn.
+4. Trong tab Học chung, môn từ 2 thành viên trở lên gộp vào một bảng chọn GV chung.
+5. Lựa chọn GV chung được áp dụng cho mọi thành viên đang chọn môn đó.
+6. Hiển thị TKB và bảng chi tiết kèm GV đã chọn.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -45,7 +46,8 @@ Cho phép chọn giáo viên mong muốn hoặc không mong muốn cho từng m�
 - [ ] Chọn được GV mong muốn/không mong muốn theo từng môn.
 - [ ] Lớp có GV không mong muốn không xuất hiện trong TKB nếu còn phương án.
 - [ ] GV mong muốn được ưu tiên khi không vi phạm ràng buộc.
-- [ ] Học chung vẫn tối ưu môn chung và tôn trọng lựa chọn GV từng người.
+- [ ] Học chung vẫn tối ưu môn chung và tôn trọng lựa chọn GV.
+- [ ] Môn học chung dùng chung một bộ chọn GV, không chọn lệch giữa các thành viên.
 - [ ] Có test unit/UI và kiểm chứng dữ liệu thật.
 
 ## Test tối thiểu
@@ -57,6 +59,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Vô nghiệm do GV bị tránh.
 - [ ] UI chọn GV.
 - [ ] Joint tôn trọng prefer/avoid.
+- [ ] GV chung áp dụng cho mọi thành viên môn chung.
 
 ## Định nghĩa hoàn thành
 

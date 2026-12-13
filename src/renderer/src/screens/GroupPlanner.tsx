@@ -15,11 +15,12 @@ import type {
   Course,
   CourseStatus,
   SemesterCourses,
+  TeacherPreference,
   TeacherPreferences
 } from '@shared/types'
 import { toggleTeacherState } from '@shared/teacherPrefs'
 import { summarizePlan, type JointPlan } from '@services/joint'
-import type { SectionChoice } from '@services/solver'
+import { variantKey, type SectionChoice } from '@services/solver'
 import { loadGroupAccountState, saveGroupAccountState, type GroupAccountState } from '../uiState'
 
 const EMPTY_BLOCKS: Block[] = []
@@ -305,8 +306,25 @@ export default function GroupPlanner(): React.JSX.Element {
   function chooseJointAlternative(userId: string, courseCode: string, choice: SectionChoice): void {
     setPlan((previous) => {
       if (!previous) return previous
+      const source = previous.users.find((userPlan) => userPlan.id === userId)
+      const sourceAssignment = source?.solution.assignments.find(
+        (assignment) => assignment.courseCode === courseCode
+      )
+      if (!sourceAssignment) return previous
+      const oldKey = variantKey({
+        sectionId: sourceAssignment.sectionId,
+        cohort: sourceAssignment.cohort
+      })
       const users = previous.users.map((userPlan) => {
-        if (userPlan.id !== userId) return userPlan
+        const current = userPlan.solution.assignments.find(
+          (assignment) => assignment.courseCode === courseCode
+        )
+        if (
+          !current ||
+          variantKey({ sectionId: current.sectionId, cohort: current.cohort }) !== oldKey
+        ) {
+          return userPlan
+        }
         const assignments = userPlan.solution.assignments.map((assignment) =>
           assignment.courseCode === courseCode
             ? {
@@ -342,7 +360,7 @@ export default function GroupPlanner(): React.JSX.Element {
           accountId: account.id,
           courses: selectedFor(account),
           blocked: blocked[account.id] ?? [],
-          teacherPreferences: teacherPrefs[account.id] ?? {}
+          teacherPreferences: effectiveTeacherPrefs(account)
         }))
       })
       if (!result.ok || !result.plan) {
@@ -358,6 +376,96 @@ export default function GroupPlanner(): React.JSX.Element {
     } finally {
       setBusy(false)
     }
+  }
+
+  const owners = new Map<string, Set<string>>()
+  const allCourseNames: Record<string, string> = {}
+  for (const account of accounts) {
+    for (const semesterItem of account.semesters) {
+      for (const course of semesterItem.courses) allCourseNames[course.code] = course.name
+    }
+    for (const code of selectedFor(account)) {
+      const set = owners.get(code) ?? new Set<string>()
+      set.add(account.id)
+      owners.set(code, set)
+    }
+  }
+  const sharedCourseCodes = [...owners.entries()]
+    .filter(([, ids]) => ids.size >= 2)
+    .map(([code]) => code)
+    .sort()
+  const sharedCourseSet = new Set(sharedCourseCodes)
+
+  const groupOptions: Record<string, string[]> = {}
+  for (const code of sharedCourseCodes) {
+    const teachers = new Set<string>()
+    for (const account of accounts) {
+      for (const teacher of teacherOptions[account.id]?.[code] ?? []) teachers.add(teacher)
+    }
+    groupOptions[code] = [...teachers]
+  }
+
+  function mergedSharedPreference(code: string): TeacherPreference {
+    const prefer = new Set<string>()
+    const avoid = new Set<string>()
+    for (const account of accounts) {
+      if (!selectedFor(account).includes(code)) continue
+      const preference = teacherPrefs[account.id]?.[code]
+      if (!preference) continue
+      for (const teacher of preference.prefer) prefer.add(teacher)
+      for (const teacher of preference.avoid) avoid.add(teacher)
+    }
+    return { prefer: [...prefer].filter((teacher) => !avoid.has(teacher)), avoid: [...avoid] }
+  }
+
+  const groupTeacherPrefs: TeacherPreferences = {}
+  for (const code of sharedCourseCodes) {
+    const merged = mergedSharedPreference(code)
+    if (merged.prefer.length > 0 || merged.avoid.length > 0) groupTeacherPrefs[code] = merged
+  }
+
+  const sharedBusy = accounts.some(
+    (account) =>
+      (teacherBusy[account.id] ?? false) &&
+      selectedFor(account).some((code) => sharedCourseSet.has(code))
+  )
+  const sharedLoaded = sharedCourseCodes.every((code) =>
+    accounts
+      .filter((account) => selectedFor(account).includes(code))
+      .every((account) => teacherLoaded[account.id] === selectedFor(account).join('|'))
+  )
+  const sharedError =
+    accounts
+      .filter((account) => selectedFor(account).some((code) => sharedCourseSet.has(code)))
+      .map((account) => teacherErrors[account.id])
+      .find(Boolean) ?? null
+
+  function effectiveTeacherPrefs(account: AccountInfo): TeacherPreferences {
+    const next: TeacherPreferences = { ...(teacherPrefs[account.id] ?? EMPTY_TEACHER_PREFS) }
+    for (const code of sharedCourseCodes) {
+      const merged = groupTeacherPrefs[code]
+      if (merged) next[code] = merged
+      else delete next[code]
+    }
+    return next
+  }
+
+  function toggleSharedTeacher(code: string, teacher: string): void {
+    const current = groupTeacherPrefs[code] ?? { prefer: [], avoid: [] }
+    const toggled = toggleTeacherState({ [code]: current }, code, teacher)
+    const next = toggled[code] ?? { prefer: [], avoid: [] }
+    setTeacherPrefs((prev) => {
+      const updated = { ...prev }
+      for (const account of accounts) {
+        if (!selectedFor(account).includes(code)) continue
+        const accountPrefs = { ...(prev[account.id] ?? {}) }
+        if (next.prefer.length === 0 && next.avoid.length === 0) delete accountPrefs[code]
+        else accountPrefs[code] = next
+        updated[account.id] = accountPrefs
+      }
+      return updated
+    })
+    setPlan(null)
   }
 
   return (
@@ -387,6 +495,26 @@ export default function GroupPlanner(): React.JSX.Element {
         Quy tắc tòa: trong mỗi buổi sáng/chiều, các môn không thể chất phải cùng một tòa A/B/C; lớp
         thể chất được phép đi cùng tòa A hoặc C.
       </p>
+
+      {sharedCourseCodes.length > 0 && (
+        <section className="group-teacher-panel" aria-labelledby="group-teacher-title">
+          <h3 id="group-teacher-title">Giảng viên chung</h3>
+          <p className="muted small">
+            Các môn từ 2 thành viên trở lên dùng chung một lựa chọn giảng viên; thay đổi áp dụng cho
+            tất cả các bạn đang chọn môn đó.
+          </p>
+          <TeacherPanel
+            courses={sharedCourseCodes}
+            courseNames={allCourseNames}
+            options={groupOptions}
+            preferences={groupTeacherPrefs}
+            busy={sharedBusy}
+            loaded={sharedLoaded}
+            error={sharedError}
+            onToggle={toggleSharedTeacher}
+          />
+        </section>
+      )}
 
       <form className="add-account-form" onSubmit={addAccount}>
         <label htmlFor="new-student-id">Tài khoản Vimaru (mã sinh viên)</label>
@@ -430,6 +558,8 @@ export default function GroupPlanner(): React.JSX.Element {
           const courses = semester?.courses ?? []
           const chosen = new Set(selectedFor(account))
           const chosenCount = chosen.size
+          const privateCourses = selectedFor(account).filter((code) => !sharedCourseSet.has(code))
+          const userPlan = plan?.users.find((item) => item.id === account.id)
           const sport = courses.find(
             (course) => groupOf(course) === SPORTS_GROUP && chosen.has(course.code)
           )
@@ -438,7 +568,11 @@ export default function GroupPlanner(): React.JSX.Element {
             for (const course of semesterItem.courses) names[course.code] = course.name
           }
           return (
-            <details key={account.id} className="account-card" open={account.current || undefined}>
+            <details
+              key={account.id}
+              className="account-card"
+              open={account.current || Boolean(plan) || undefined}
+            >
               <summary>
                 <strong>{account.name}</strong>
                 {account.studentId && <span className="muted"> · {account.studentId}</span>}
@@ -503,42 +637,71 @@ export default function GroupPlanner(): React.JSX.Element {
                 ))}
               </ul>
 
-              <TeacherPanel
-                courses={selectedFor(account)}
-                courseNames={names}
-                options={teacherOptions[account.id] ?? {}}
-                preferences={teacherPrefs[account.id] ?? EMPTY_TEACHER_PREFS}
-                busy={teacherBusy[account.id] ?? false}
-                loaded={teacherLoaded[account.id] === selectedFor(account).join('|')}
-                error={teacherErrors[account.id] ?? null}
-                onToggle={(code, teacher) => {
-                  setTeacherPrefs((prev) => ({
-                    ...prev,
-                    [account.id]: toggleTeacherState(prev[account.id] ?? {}, code, teacher)
-                  }))
-                  setPlan(null)
-                }}
-              />
-
-              <fieldset className="busy-panel">
-                <legend>Chọn thời gian bận của {account.name}</legend>
-                <div className="toolbar">
-                  <span className="muted small">Nhấn vào ô để đánh dấu hoặc bỏ đánh dấu.</span>
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => clearBlocked(account)}
-                    disabled={(blocked[account.id]?.length ?? 0) === 0}
-                  >
-                    Xoá tất cả
-                  </button>
-                </div>
-                <TimetableGrid
-                  blocked={blocked[account.id] ?? EMPTY_BLOCKS}
+              {privateCourses.length > 0 && (
+                <TeacherPanel
+                  courses={privateCourses}
                   courseNames={names}
-                  onToggle={(day, period) => toggleBlocked(account, day, period)}
+                  options={teacherOptions[account.id] ?? {}}
+                  preferences={teacherPrefs[account.id] ?? EMPTY_TEACHER_PREFS}
+                  busy={teacherBusy[account.id] ?? false}
+                  loaded={teacherLoaded[account.id] === selectedFor(account).join('|')}
+                  error={teacherErrors[account.id] ?? null}
+                  onToggle={(code, teacher) => {
+                    setTeacherPrefs((prev) => ({
+                      ...prev,
+                      [account.id]: toggleTeacherState(prev[account.id] ?? {}, code, teacher)
+                    }))
+                    setPlan(null)
+                  }}
                 />
-              </fieldset>
+              )}
+
+              {userPlan ? (
+                <div className="member-plan">
+                  <div className="toolbar">
+                    <span className="muted small">
+                      Kết quả cho {account.name} · đổi lớp cùng khung giờ ngay bên dưới
+                    </span>
+                    <button type="button" className="secondary" onClick={() => setPlan(null)}>
+                      Chỉnh thời gian bận
+                    </button>
+                  </div>
+                  <GroupMemberResult
+                    name={account.name}
+                    solution={userPlan.solution}
+                    blocked={blocked[account.id] ?? EMPTY_BLOCKS}
+                    courseNames={names}
+                    semesterName={semesterNames[account.id]}
+                    generatedAt={generatedAt}
+                    teacherPreferences={effectiveTeacherPrefs(account)}
+                    allowRegistration={account.id === 'current'}
+                    defaultOpen
+                    onChooseAlternative={(courseCode, choice) =>
+                      chooseJointAlternative(account.id, courseCode, choice)
+                    }
+                  />
+                </div>
+              ) : (
+                <fieldset className="busy-panel">
+                  <legend>Chọn thời gian bận của {account.name}</legend>
+                  <div className="toolbar">
+                    <span className="muted small">Nhấn vào ô để đánh dấu hoặc bỏ đánh dấu.</span>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => clearBlocked(account)}
+                      disabled={(blocked[account.id]?.length ?? 0) === 0}
+                    >
+                      Xoá tất cả
+                    </button>
+                  </div>
+                  <TimetableGrid
+                    blocked={blocked[account.id] ?? EMPTY_BLOCKS}
+                    courseNames={names}
+                    onToggle={(day, period) => toggleBlocked(account, day, period)}
+                  />
+                </fieldset>
+              )}
             </details>
           )
         })}
@@ -583,30 +746,9 @@ export default function GroupPlanner(): React.JSX.Element {
               ))}
             </ul>
           )}
-
-          {plan.users.map((userPlan) => {
-            const account = accounts.find((item) => item.id === userPlan.id)
-            const names: Record<string, string> = {}
-            for (const semesterItem of account?.semesters ?? []) {
-              for (const course of semesterItem.courses) names[course.code] = course.name
-            }
-            return (
-              <GroupMemberResult
-                key={userPlan.id}
-                name={userPlan.name}
-                solution={userPlan.solution}
-                blocked={blocked[userPlan.id] ?? EMPTY_BLOCKS}
-                courseNames={names}
-                semesterName={semesterNames[userPlan.id]}
-                generatedAt={generatedAt}
-                teacherPreferences={teacherPrefs[userPlan.id] ?? EMPTY_TEACHER_PREFS}
-                allowRegistration={userPlan.id === 'current'}
-                onChooseAlternative={(courseCode, choice) =>
-                  chooseJointAlternative(userPlan.id, courseCode, choice)
-                }
-              />
-            )
-          })}
+          <p className="muted small">
+            Thời khóa biểu từng thành viên hiển thị ngay trong thẻ tài khoản của người đó.
+          </p>
         </section>
       )}
     </section>

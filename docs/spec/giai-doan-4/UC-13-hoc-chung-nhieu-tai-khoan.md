@@ -7,8 +7,8 @@
 | Tác nhân | Nhóm sinh viên |
 | Loại | MỚI |
 | Đợt | 4 – Học chung nhiều tài khoản (Group planner) |
-| Màn hình / IPC | Tab Học chung: thêm tài khoản, chọn môn/ô bận/GV từng người, xếp lịch chung, xuất ảnh và phiếu |
-| Dữ liệu | Phiên riêng theo tài khoản (RAM), chương trình/lớp theo tài khoản, ô bận riêng |
+| Màn hình / IPC | Tab Học chung: thêm tài khoản, chọn môn/ô bận, GV chung cho môn chung, xếp lịch, xuất ảnh và phiếu |
+| Dữ liệu | Phiên riêng theo tài khoản (RAM), chương trình/lớp theo tài khoản, ô bận riêng, GV chung theo môn chung |
 
 ## Phụ thuộc
 
@@ -31,10 +31,12 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 1. Đăng nhập tài khoản hiện tại và thêm tài khoản khác bằng mã sinh viên/mật khẩu.
 2. Hệ thống lấy tên, chương trình học kỳ và danh sách lớp của từng tài khoản (read-only).
 3. Với mỗi người: chọn môn cần xếp và tích ô bận/không muốn học.
-4. Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.
-5. Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung và TKB từng người.
-6. Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.
-7. Đổi lớp cùng khung giờ cho từng người; danh sách môn học chung được tính lại ngay.
+4. Môn từ 2 thành viên trở lên dùng chung một bảng chọn GV; thay đổi áp dụng cho tất cả.
+5. Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.
+6. Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung.
+7. TKB từng thành viên hiển thị ngay trong thẻ tài khoản của người đó, không tạo bảng riêng bên dưới.
+8. Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.
+9. Đổi lớp cùng khung giờ: các bạn đang học cùng lớp cũ cũng đổi sang lớp mới; danh sách môn chung tính lại ngay.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -48,8 +50,10 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 - [ ] Chọn môn/ô bận riêng cho từng người.
 - [ ] Mọi người nhận TKB hợp lệ, không trùng lịch/ô bận.
 - [ ] Số môn học chung được tối đa hoá và hiển thị rõ.
+- [ ] Môn học chung dùng chung một bộ chọn GV cho cả nhóm.
+- [ ] TKB từng thành viên hiển thị ngay trong thẻ tài khoản.
 - [ ] Xuất được ảnh/phiếu/.ics cho từng thành viên; ảnh không chứa ô bận.
-- [ ] Đổi được lớp cùng khung giờ; số môn học chung cập nhật lại đúng.
+- [ ] Đổi lớp cùng khung giờ đồng bộ cho các bạn đang học cùng lớp; số môn chung cập nhật đúng.
 - [ ] Không lưu mật khẩu; không thao tác ghi lên Vimaru.
 
 ## Test tối thiểu
@@ -61,7 +65,9 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Tối ưu môn chung.
 - [ ] Vô nghiệm báo rõ.
 - [ ] Xuất ảnh/phiếu từng người.
-- [ ] Đổi lớp cùng khung giờ.
+- [ ] GV chung cho môn chung.
+- [ ] TKB hiển thị trong thẻ tài khoản.
+- [ ] Đổi lớp cùng khung giờ đồng bộ.
 - [ ] Không lưu mật khẩu.
 
 ## Định nghĩa hoàn thành

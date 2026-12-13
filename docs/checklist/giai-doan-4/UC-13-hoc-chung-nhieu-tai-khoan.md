@@ -38,6 +38,9 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Ô bận riêng.
 - [x] Tối ưu môn chung.
 - [x] Vô nghiệm báo rõ.
+- [x] GV chung cho môn chung.
+- [x] TKB hiển thị trong thẻ tài khoản.
+- [x] Đổi lớp cùng khung giờ đồng bộ.
 - [x] Không lưu mật khẩu.
 
 - [x] Không thực hiện thao tác ghi lên tài khoản (không click Đăng ký/Đổi lịch/Hủy); không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.

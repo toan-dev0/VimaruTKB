@@ -63,6 +63,7 @@ const accountB: AccountInfo = {
   regId: 'r2',
   semesters: [semesterB]
 }
+const sharedAccountB: AccountInfo = { ...accountB, semesters: [semester] }
 
 const blocks = [{ day: 2, periods: [1, 2], room: 'P1' }]
 const sectionA: Section = {
@@ -93,6 +94,42 @@ const plan: JointSolveResponse = {
     users: [
       { id: 'current', name: 'Sinh viên A', solution: solutionA },
       { id: 'acct-b', name: 'Sinh viên B', solution: solutionB }
+    ],
+    shared: [
+      {
+        courseCode: 'A1',
+        sectionId: 'N01',
+        userIds: ['current', 'acct-b'],
+        userNames: ['Sinh viên A', 'Sinh viên B'],
+        all: true,
+        blocks,
+        courseName: 'Môn A'
+      }
+    ],
+    score: 1002,
+    fullSharedCourses: 1,
+    coAttendance: 2
+  }
+}
+
+const sharedSolution: Solution = {
+  assignments: [{ courseCode: 'A1', sectionId: 'N01', section: sectionA, blocks }],
+  score: 1,
+  signature: 'A1:N01'
+}
+const sharedPlan: JointSolveResponse = {
+  ok: true,
+  plan: {
+    users: [
+      { id: 'current', name: 'Sinh viên A', solution: sharedSolution },
+      {
+        id: 'acct-b',
+        name: 'Sinh viên B',
+        solution: {
+          ...sharedSolution,
+          assignments: sharedSolution.assignments.map((assignment) => ({ ...assignment }))
+        }
+      }
     ],
     shared: [
       {
@@ -312,6 +349,93 @@ describe('UC-13 màn hình học chung', () => {
         'true'
       )
     )
+  })
+
+  it('hiển thị thời khóa biểu ngay trong thẻ tài khoản sau khi xếp lịch', async () => {
+    setApi({ solveJoint: vi.fn(async () => plan) })
+    render(<GroupPlanner />)
+    await screen.findByText('Sinh viên A')
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
+    await screen.findByText('Kết quả xếp lịch nhóm')
+
+    expect(screen.queryByText('Chọn thời gian bận của Sinh viên A')).not.toBeInTheDocument()
+    const card = screen.getByText('Sinh viên A').closest('details') as HTMLElement
+    expect(within(card).getByText('Thời khóa biểu của Sinh viên A')).toBeInTheDocument()
+  })
+
+  it('gộp chọn giảng viên cho môn học chung của nhóm', async () => {
+    const solveJoint = vi.fn(async (_payload: JointSolvePayload) => plan)
+    setApi({
+      listAccounts: vi.fn(async () => ({ accounts: [accountA, sharedAccountB] })),
+      ensureAccount: vi.fn(async (id: string) => ({
+        ok: true,
+        account: id === 'current' ? accountA : sharedAccountB
+      })),
+      solveJoint,
+      getAccountTeacherOptions: vi.fn(async () => ({
+        ok: true,
+        options: { A1: ['GV A', 'GV B'] }
+      }))
+    })
+    render(<GroupPlanner />)
+    await screen.findByText('Sinh viên A')
+
+    expect(await screen.findByText('Giảng viên chung')).toBeInTheDocument()
+    const group = screen.getByText('Giảng viên chung').closest('section') as HTMLElement
+    fireEvent.click(within(group).getByText('Chọn giảng viên (không bắt buộc)'))
+    fireEvent.click(await within(group).findByRole('button', { name: /GV A/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
+
+    await waitFor(() => expect(solveJoint).toHaveBeenCalled())
+    const payload = solveJoint.mock.calls[0]?.[0]
+    expect(payload?.users).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          accountId: 'current',
+          teacherPreferences: { A1: { prefer: ['GV A'], avoid: [] } }
+        }),
+        expect.objectContaining({
+          accountId: 'acct-b',
+          teacherPreferences: { A1: { prefer: ['GV A'], avoid: [] } }
+        })
+      ])
+    )
+  })
+
+  it('đổi lớp cùng khung giờ đồng bộ cho các bạn học chung', async () => {
+    const choice: SectionChoice = {
+      courseCode: 'A1',
+      sectionId: 'N02',
+      blocks,
+      section: { ...sectionA, id: 'N02', teacher: 'GV B' }
+    }
+    const getSectionAlternatives = vi.fn(async () => ({
+      ok: true,
+      options: {
+        A1: [choice, { courseCode: 'A1', sectionId: 'N01', blocks, section: sectionA }]
+      }
+    }))
+    setApi({
+      listAccounts: vi.fn(async () => ({ accounts: [accountA, sharedAccountB] })),
+      ensureAccount: vi.fn(async (id: string) => ({
+        ok: true,
+        account: id === 'current' ? accountA : sharedAccountB
+      })),
+      solveJoint: vi.fn(async () => sharedPlan),
+      getSectionAlternatives
+    })
+    render(<GroupPlanner />)
+    await screen.findByText('Sinh viên A')
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
+    await screen.findByText('Kết quả xếp lịch nhóm')
+
+    const member = screen.getByText('Thời khóa biểu của Sinh viên A').closest('details')
+    expect(member).not.toBeNull()
+    const card = member as HTMLElement
+    fireEvent.click(await within(card).findByRole('button', { name: /N02/ }))
+
+    const summary = screen.getByText('Kết quả xếp lịch nhóm').closest('section') as HTMLElement
+    await waitFor(() => expect(within(summary).getByText(/N02/)).toBeInTheDocument())
   })
 
   it('xuất ảnh và phiếu cho từng thành viên', async () => {
