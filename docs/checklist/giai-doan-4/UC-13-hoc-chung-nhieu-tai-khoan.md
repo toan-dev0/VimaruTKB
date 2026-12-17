@@ -40,6 +40,9 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Vô nghiệm báo rõ.
 - [x] GV chung cho môn chung.
 - [x] TKB hiển thị trong thẻ tài khoản.
+- [x] Sửa ô bận sau khi xếp lịch.
+- [x] Khôi phục tài khoản nhóm sau khi mở lại.
+- [x] Khôi phục kết quả xếp lịch nhóm.
 - [x] Đổi lớp cùng khung giờ đồng bộ.
 - [x] Không lưu mật khẩu.
 

@@ -22,12 +22,12 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 16. **Thư viện khung giờ**: hiển thị nhiều bố cục thời gian khác nhau để chọn ngay; không cần bấm tạo thêm.
 17. **Chọn môn xuyên học kỳ**: giữ môn đã chọn khi chuyển học kỳ, xem lại theo từng kỳ và xếp chung một thời khóa biểu.
 18. **Quy tắc tòa**: mã tòa cụ thể (A1, A6, B1, B2, C1, C2…). Hai lớp liền kề phải cùng tòa; đổi tòa cần ít nhất một tiết nghỉ. Thể chất tối đa một buổi, không liền kề B, ưu tiên tiết nghỉ khi gần A/C.
-19. **Đổi tài khoản**: Cài đặt có nút **Đăng nhập bằng tài khoản khác**, xoá phiên/mật khẩu đã nhớ của tài khoản cũ và quay về màn hình đăng nhập.
+19. **Đăng xuất**: Cài đặt có nút **Đăng xuất**, xoá phiên/mật khẩu đã nhớ của tài khoản cũ và quay về màn hình đăng nhập; dữ liệu đã tải vẫn được giữ.
 20. **Sinh tất cả khung giờ**: bấm Tạo một lần sinh toàn bộ bố cục, phân trang thư viện; chọn lớp khác cùng giờ để đổi giảng viên/phòng.
 21. **Chi tiết Lý thuyết/Thực hành**: bảng tách dòng LT/TH với thời gian, phòng, giảng viên riêng; lưới ghi (TH1) ở ô thực hành.
 
 > App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
-> Tài khoản thêm vào nhóm **chỉ tồn tại trong phiên chạy hiện tại** (không lưu mật khẩu). Đóng app thì thêm lại.
+> Tài khoản thêm vào nhóm được **lưu metadata + dữ liệu chương trình/lớp đã tải trên máy** (không lưu mật khẩu). Mở lại app vẫn còn; muốn cập nhật dữ liệu mới, xoá tài khoản rồi thêm lại.
 
 ## Yêu cầu
 
@@ -84,7 +84,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 
 - Section của nhiều môn được ghi cache **một lần theo lô**, tránh đọc/ghi lại toàn bộ JSON mỗi môn.
 - Việc tải section được **xếp hàng theo tài khoản**, không chạy song song giữa tự-tải nền và bấm tạo lịch.
-- Tài khoản thêm trong nhóm **đóng cửa sổ Chromium ẩn** sau mỗi lần đọc; chỉ giữ phiên trong RAM.
+- Tài khoản thêm trong nhóm **đóng cửa sổ Chromium ẩn** sau mỗi lần đọc; không lưu phiên/mật khẩu, chỉ lưu dữ liệu đã tải trên đĩa.
 - Thư viện khung giờ giới hạn tối đa **48 phương án** để tránh phình DOM/bộ nhớ.
 - Cập nhật được kiểm tra ngay khi mở app, không chặn đăng nhập hay tải dữ liệu.
 

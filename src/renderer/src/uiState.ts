@@ -1,5 +1,6 @@
 import { sanitizeTeacherPreferences } from '@shared/teacherPrefs'
 import type { Block, TeacherPreferences } from '@shared/types'
+import type { JointPlan } from '@services/joint'
 import type { Solution } from '@services/solver'
 
 const PREFIX = 'vimaru-tkb.ui.v1'
@@ -127,6 +128,33 @@ export function loadPlannerSolution(regId: string, selectedKey: string): Solutio
 
 export function savePlannerSolution(regId: string, selectedKey: string, solution: Solution): void {
   write('plannerSolution', regId, { selectedKey, solution })
+}
+
+function isJointPlan(value: unknown): value is JointPlan {
+  if (!value || typeof value !== 'object') return false
+  const plan = value as Partial<JointPlan>
+  if (!Array.isArray(plan.users)) return false
+  if (
+    !plan.users.every((user) => user && typeof user.id === 'string' && isSolution(user.solution))
+  ) {
+    return false
+  }
+  return (
+    Array.isArray(plan.shared) &&
+    typeof plan.score === 'number' &&
+    typeof plan.fullSharedCourses === 'number' &&
+    typeof plan.coAttendance === 'number'
+  )
+}
+
+export function loadGroupPlan(key: string): JointPlan | null {
+  const value = read('groupPlan', key) as { key?: unknown; plan?: unknown } | null
+  if (!value || value.key !== key) return null
+  return isJointPlan(value.plan) ? value.plan : null
+}
+
+export function saveGroupPlan(key: string, plan: JointPlan): void {
+  write('groupPlan', key, { key, plan })
 }
 
 export function clearUiState(): void {

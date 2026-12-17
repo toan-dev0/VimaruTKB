@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { rm } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { BrowserSession } from '../automation/browserSession'
 import { AutomationError, toAutomationError } from '../automation/errors'
@@ -58,6 +58,14 @@ interface AccountEntry {
   semesters: SemesterCourses[]
 }
 
+interface PersistedAccount {
+  id: string
+  studentId: string
+  name: string
+  regId?: string
+  coursesUrl?: string
+}
+
 function errorMessage(error: unknown): string {
   if (error instanceof AutomationError) return error.message
   return toAutomationError(error).message
@@ -88,6 +96,64 @@ export class AccountManager {
     const entry = this.accounts.get(id)
     if (!entry) throw new AutomationError('session', 'Không tìm thấy tài khoản trong nhóm.')
     return entry
+  }
+
+  private async saveAccountMeta(entry: AccountEntry): Promise<void> {
+    try {
+      await mkdir(entry.accountDir, { recursive: true })
+      const meta: PersistedAccount = {
+        id: entry.id,
+        studentId: entry.studentId,
+        name: entry.name,
+        regId: entry.regId,
+        coursesUrl: entry.coursesUrl
+      }
+      await writeFile(join(entry.accountDir, 'account.json'), JSON.stringify(meta), 'utf8')
+    } catch {
+      // Không lưu được metadata: tài khoản vẫn dùng được trong phiên hiện tại.
+    }
+  }
+
+  /**
+   * Khôi phục các tài khoản Học chung đã thêm trước đó từ cache trên đĩa.
+   * Không khôi phục mật khẩu/phiên; dữ liệu chương trình và sections đã tải vẫn dùng offline.
+   */
+  private async restoreAccounts(): Promise<void> {
+    const root = join(this.deps.dataDir, 'accounts')
+    let ids: string[]
+    try {
+      ids = await readdir(root)
+    } catch {
+      return
+    }
+    for (const id of ids) {
+      if (!SAFE_ACCOUNT_ID.test(id) || this.accounts.has(id)) continue
+      const accountDir = join(root, id)
+      try {
+        const raw = await readFile(join(accountDir, 'account.json'), 'utf8')
+        const meta = JSON.parse(raw) as Partial<PersistedAccount>
+        if (!meta.studentId || !meta.name) continue
+        const cache = new CurriculumCache(accountDir)
+        const cached = await cache.load()
+        if (!cached) continue
+        this.accounts.set(id, {
+          id,
+          studentId: meta.studentId,
+          name: meta.name,
+          current: false,
+          session: this.createSession(`persist:vimaru-${id}`),
+          sessionStore: new MemorySessionStore(),
+          cache,
+          blockedStore: new BlockedStore(accountDir),
+          accountDir,
+          regId: meta.regId || cached.regId,
+          coursesUrl: meta.coursesUrl || cached.coursesUrl,
+          semesters: cached.semesters
+        })
+      } catch {
+        // Bỏ qua thư mục tài khoản hỏng/không đọc được.
+      }
+    }
   }
 
   async ensureCurrent(): Promise<AccountEntry | null> {
@@ -171,6 +237,7 @@ export class AccountManager {
 
   async list(): Promise<AccountsListResult> {
     await this.ensureCurrent()
+    await this.restoreAccounts()
     const accounts = [...this.accounts.values()].sort(
       (a, b) => Number(b.current) - Number(a.current)
     )
@@ -184,7 +251,15 @@ export class AccountManager {
     }
     await this.ensureCurrent()
     const existing = [...this.accounts.values()].find((entry) => entry.studentId === studentId)
-    if (existing) return { ok: true, account: this.info(existing), reused: true }
+    if (existing) {
+      const state = await existing.sessionStore.load()
+      if (state) return { ok: true, account: this.info(existing), reused: true }
+      return {
+        ok: false,
+        message:
+          'Tài khoản đã có trong nhóm với dữ liệu lưu trên máy. Xoá tài khoản rồi thêm lại để cập nhật dữ liệu mới.'
+      }
+    }
 
     const id = `acct-${randomUUID().replace(/-/g, '').slice(0, 12)}`
     const accountDir = join(this.deps.dataDir, 'accounts', id)
@@ -231,9 +306,10 @@ export class AccountManager {
         semesters: loaded.curriculum.semesters
       }
       this.accounts.set(id, entry)
+      await this.saveAccountMeta(entry)
       let warning: string | undefined
       try {
-        const prefetched = await this.prefetchEntry(entry)
+        const prefetched = await this.prefetchEntry(entry, undefined, true)
         if (prefetched.warnings.length > 0) warning = prefetched.warnings[0]
       } catch (error) {
         warning = errorMessage(error)

@@ -363,6 +363,39 @@ describe('UC-13 màn hình học chung', () => {
     expect(within(card).getByText('Thời khóa biểu của Sinh viên A')).toBeInTheDocument()
   })
 
+  it('vẫn sửa được ô bận sau khi xếp lịch', async () => {
+    const saveAccountBlocked = vi.fn(async () => true)
+    setApi({ solveJoint: vi.fn(async () => plan), saveAccountBlocked })
+    render(<GroupPlanner />)
+    await screen.findByText('Sinh viên A')
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
+    await screen.findByText('Kết quả xếp lịch nhóm')
+
+    const card = screen.getByText('Sinh viên A').closest('details') as HTMLElement
+    fireEvent.click(within(card).getByRole('button', { name: 'Ô bận' }))
+    expect(within(card).getByText('Chọn thời gian bận của Sinh viên A')).toBeInTheDocument()
+    const grid = card.querySelector('.busy-panel') as HTMLElement
+    fireEvent.click(grid.querySelector('button[aria-label="Thứ 3 tiết 4"]') as HTMLElement)
+    await waitFor(() =>
+      expect(saveAccountBlocked).toHaveBeenCalledWith({
+        accountId: 'current',
+        cells: [{ day: 3, periods: [4] }]
+      })
+    )
+  })
+
+  it('khôi phục kết quả xếp lịch nhóm sau khi mở lại', async () => {
+    setApi({ solveJoint: vi.fn(async () => plan) })
+    const first = render(<GroupPlanner />)
+    await screen.findByText('Sinh viên A')
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
+    await screen.findByText('Kết quả xếp lịch nhóm')
+    first.unmount()
+
+    render(<GroupPlanner />)
+    expect(await screen.findByText('Kết quả xếp lịch nhóm')).toBeInTheDocument()
+  })
+
   it('gộp chọn giảng viên cho môn học chung của nhóm', async () => {
     const solveJoint = vi.fn(async (_payload: JointSolvePayload) => plan)
     setApi({

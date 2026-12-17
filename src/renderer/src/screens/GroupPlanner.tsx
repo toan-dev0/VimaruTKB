@@ -21,7 +21,13 @@ import type {
 import { toggleTeacherState } from '@shared/teacherPrefs'
 import { summarizePlan, type JointPlan } from '@services/joint'
 import { variantKey, type SectionChoice } from '@services/solver'
-import { loadGroupAccountState, saveGroupAccountState, type GroupAccountState } from '../uiState'
+import {
+  loadGroupAccountState,
+  loadGroupPlan,
+  saveGroupAccountState,
+  saveGroupPlan,
+  type GroupAccountState
+} from '../uiState'
 
 const EMPTY_BLOCKS: Block[] = []
 const EMPTY_TEACHER_PREFS: TeacherPreferences = {}
@@ -81,6 +87,7 @@ export default function GroupPlanner(): React.JSX.Element {
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [ready, setReady] = useState(false)
+  const [busyView, setBusyView] = useState<Record<string, boolean>>({})
   const [generatedAt] = useState(() => new Date().toLocaleDateString('vi-VN'))
 
   const [newStudentId, setNewStudentId] = useState('')
@@ -370,6 +377,7 @@ export default function GroupPlanner(): React.JSX.Element {
         return
       }
       setPlan(result.plan)
+      setBusyView({})
       setSuggestions([])
     } catch {
       setError('Không kết nối được với ứng dụng để xếp lịch chung.')
@@ -468,6 +476,37 @@ export default function GroupPlanner(): React.JSX.Element {
     setPlan(null)
   }
 
+  function canonicalPrefs(prefs: TeacherPreferences | undefined): unknown {
+    const source = prefs ?? {}
+    return Object.keys(source)
+      .sort()
+      .map((code) => [code, [...source[code]!.prefer].sort(), [...source[code]!.avoid].sort()])
+  }
+
+  const planKey = JSON.stringify(
+    accounts.map((account) => ({
+      id: account.id,
+      regId: account.regId,
+      semester: semesterNames[account.id] ?? '',
+      courses: [...selectedFor(account)].sort(),
+      teacherPrefs: canonicalPrefs(teacherPrefs[account.id]),
+      blocked: (blocked[account.id] ?? []).map((item) => ({
+        day: item.day,
+        periods: [...item.periods].sort((a, b) => a - b)
+      }))
+    }))
+  )
+
+  useEffect(() => {
+    if (!ready || accounts.length === 0 || plan) return
+    const stored = loadGroupPlan(planKey)
+    if (stored) setPlan(stored)
+  }, [ready, accounts.length, plan, planKey])
+
+  useEffect(() => {
+    if (plan) saveGroupPlan(planKey, plan)
+  }, [plan, planKey])
+
   return (
     <section className="card wide" aria-labelledby="group-title">
       <div className="section-head">
@@ -539,8 +578,9 @@ export default function GroupPlanner(): React.JSX.Element {
         </button>
       </form>
       <p className="muted small">
-        Mật khẩu chỉ dùng để đăng nhập, không được lưu ra đĩa. Tài khoản thêm vào nhóm chỉ dùng
-        trong phiên làm việc này; đóng ứng dụng sẽ cần thêm lại.
+        Mật khẩu chỉ dùng để đăng nhập, không được lưu ra đĩa. Dữ liệu chương trình/lớp, môn học và
+        giảng viên của tài khoản đã thêm được lưu trên máy để dùng lại; muốn cập nhật dữ liệu mới,
+        hãy xoá tài khoản rồi thêm lại.
       </p>
       {addError && (
         <p className="notice error" role="alert">
@@ -571,7 +611,7 @@ export default function GroupPlanner(): React.JSX.Element {
             <details
               key={account.id}
               className="account-card"
-              open={account.current || Boolean(plan) || undefined}
+              open={account.current || Boolean(plan) || Boolean(busyView[account.id]) || undefined}
             >
               <summary>
                 <strong>{account.name}</strong>
@@ -656,31 +696,41 @@ export default function GroupPlanner(): React.JSX.Element {
                 />
               )}
 
-              {userPlan ? (
-                <div className="member-plan">
-                  <div className="toolbar">
-                    <span className="muted small">
-                      Kết quả cho {account.name} · đổi lớp cùng khung giờ ngay bên dưới
-                    </span>
-                    <button type="button" className="secondary" onClick={() => setPlan(null)}>
-                      Chỉnh thời gian bận
-                    </button>
-                  </div>
-                  <GroupMemberResult
-                    name={account.name}
-                    solution={userPlan.solution}
-                    blocked={blocked[account.id] ?? EMPTY_BLOCKS}
-                    courseNames={names}
-                    semesterName={semesterNames[account.id]}
-                    generatedAt={generatedAt}
-                    teacherPreferences={effectiveTeacherPrefs(account)}
-                    allowRegistration={account.id === 'current'}
-                    defaultOpen
-                    onChooseAlternative={(courseCode, choice) =>
-                      chooseJointAlternative(account.id, courseCode, choice)
-                    }
-                  />
+              {userPlan && (
+                <div className="toolbar member-plan-tabs">
+                  <span className="muted small">Kết quả cho {account.name}</span>
+                  <button
+                    type="button"
+                    className={busyView[account.id] ? 'secondary' : ''}
+                    onClick={() => setBusyView((prev) => ({ ...prev, [account.id]: false }))}
+                  >
+                    Thời khóa biểu
+                  </button>
+                  <button
+                    type="button"
+                    className={busyView[account.id] ? '' : 'secondary'}
+                    onClick={() => setBusyView((prev) => ({ ...prev, [account.id]: true }))}
+                  >
+                    Ô bận
+                  </button>
                 </div>
+              )}
+
+              {userPlan && !busyView[account.id] ? (
+                <GroupMemberResult
+                  name={account.name}
+                  solution={userPlan.solution}
+                  blocked={blocked[account.id] ?? EMPTY_BLOCKS}
+                  courseNames={names}
+                  semesterName={semesterNames[account.id]}
+                  generatedAt={generatedAt}
+                  teacherPreferences={effectiveTeacherPrefs(account)}
+                  allowRegistration={account.id === 'current'}
+                  defaultOpen
+                  onChooseAlternative={(courseCode, choice) =>
+                    chooseJointAlternative(account.id, courseCode, choice)
+                  }
+                />
               ) : (
                 <fieldset className="busy-panel">
                   <legend>Chọn thời gian bận của {account.name}</legend>

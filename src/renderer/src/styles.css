@@ -584,11 +584,11 @@ button.secondary {
   font-size: 15px;
 }
 
-.member-plan {
-  margin-top: 12px;
+.member-plan-tabs {
+  margin-top: 10px;
 }
 
-.member-plan > .member-result {
+.member-result {
   margin-top: 8px;
   background: #fff;
 }
