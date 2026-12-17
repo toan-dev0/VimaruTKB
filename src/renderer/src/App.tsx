@@ -7,7 +7,7 @@ import Settings from './screens/Settings'
 import GroupPlanner from './screens/GroupPlanner'
 import { DonateButton, DonateDialog, DonateToast } from './components/Donate'
 import UpdateBanner from './components/UpdateBanner'
-import type { UpdateStatus } from '@shared/ipc'
+import type { LoginProgress, UpdateStatus } from '@shared/ipc'
 import { defaultSelectedCodes, isLegacyDefaultSelection } from './selection'
 import { loadSelectedCourses, saveSelectedCourses } from './uiState'
 
@@ -23,6 +23,7 @@ export default function App(): React.JSX.Element {
   const [bootstrapError, setBootstrapError] = useState<string | null>(null)
   const [bootstrapNotice, setBootstrapNotice] = useState<string | null>(null)
   const [bootstrapInfo, setBootstrapInfo] = useState<string | null>(null)
+  const [loginProgress, setLoginProgress] = useState<LoginProgress | null>(null)
   const [remainingStatus, setRemainingStatus] = useState<'idle' | 'loading' | 'done' | 'failed'>(
     'idle'
   )
@@ -74,6 +75,13 @@ export default function App(): React.JSX.Element {
       return { ok: false, message: 'Không kết nối được với ứng dụng để đổi tài khoản.' }
     }
   }
+
+  useEffect(() => {
+    const unsubscribe = window.api?.onLoginProgress?.((progress) => setLoginProgress(progress))
+    return () => {
+      unsubscribe?.()
+    }
+  }, [])
 
   useEffect(() => {
     const unsubscribe = window.api?.onAuthExpired?.(() => {
@@ -369,6 +377,16 @@ export default function App(): React.JSX.Element {
                 Các học kỳ còn lại sẽ tự tải tiếp sau khi bạn vào app. Bạn không cần thao tác tải.
               </p>
               <div className="loading-bar" aria-hidden="true" />
+              {loginProgress && loginProgress.phase !== 'done' && (
+                <p className="notice info" role="status">
+                  {loginProgress.phase === 'queue'
+                    ? `Bạn đang trong hàng đợi${
+                        loginProgress.position ? ` – vị trí ${loginProgress.position}` : ''
+                      }.`
+                    : loginProgress.message}
+                  {loginProgress.detail && <span className="muted"> {loginProgress.detail}</span>}
+                </p>
+              )}
             </section>
           )
         ) : (

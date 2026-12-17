@@ -5,7 +5,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BrowserSession } from '../../src/main/automation/browserSession'
 import { AutomationError } from '../../src/main/automation/errors'
 import { MemorySessionStore, SessionStore } from '../../src/main/automation/sessionStore'
-import type { AutomationDriver, AutomationPage, StoredCookie, StorageState } from '../../src/main/automation/types'
+import type {
+  AutomationDriver,
+  AutomationPage,
+  StoredCookie,
+  StorageState
+} from '../../src/main/automation/types'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -37,6 +42,7 @@ class FakePage implements AutomationPage {
   async setCookies(cookies: StoredCookie[]): Promise<void> {
     this.cookies = cookies
   }
+  async show(): Promise<void> {}
   async close(): Promise<void> {}
 }
 
@@ -169,7 +175,6 @@ describe('T-03 SessionStore', () => {
     expect(await store.load()).toBeNull()
   })
 })
-
 
 describe('UC-13 phiên trong RAM cho tài khoản nhóm', () => {
   it('lưu/đọc/xoá không ghi ra đĩa', async () => {

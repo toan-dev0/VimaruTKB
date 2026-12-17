@@ -34,6 +34,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 
 - [x] Nội dung phiếu.
 - [x] Mở URL đúng regId.
+- [x] Mở đăng ký theo tài khoản nhóm.
 - [x] Xuất file.
 
 - [x] Không thực hiện thao tác ghi lên tài khoản (không click Đăng ký/Đổi lịch/Hủy); không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.

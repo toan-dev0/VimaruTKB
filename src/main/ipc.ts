@@ -5,7 +5,6 @@ import {
   ipcMain,
   screen,
   session as electronSession,
-  shell,
   type WebContents
 } from 'electron'
 import {
@@ -32,6 +31,7 @@ import {
   type JointSolveResponse,
   type TeacherOptionsResult,
   type BootstrapResult,
+  type LoginProgress,
   type DonateStateView,
   type DonateRecordResult,
   type UpdateStatus
@@ -40,6 +40,7 @@ import { AutomationError, toAutomationError } from './automation/errors'
 import {
   getAccountManager,
   getBlockedStore,
+  getBrowserSession,
   getCurriculumCache,
   getLoginService,
   getSemesterService,
@@ -59,7 +60,6 @@ import { groupOf, SPORTS_GROUP } from '@shared/courseGroups'
 import { sectionAlternatives, sectionVariants, solve } from '@services/solver'
 import { buildReceipt, sanitizeReceiptBlocks, type ReceiptAssignment } from './export/receipt'
 import { buildIcs } from './export/ics'
-import { buildCoursesUrl } from './vimaru/curriculum'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -68,6 +68,10 @@ function notifyAuthExpired(sender: WebContents): void {
     .clear()
     .catch(() => undefined)
   if (!sender.isDestroyed()) sender.send(IpcChannels.authExpired)
+}
+
+function notifyLoginProgress(sender: WebContents, progress: LoginProgress): void {
+  if (!sender.isDestroyed()) sender.send(IpcChannels.authProgress, progress)
 }
 
 function describeError(error: unknown): string {
@@ -112,12 +116,14 @@ export function registerIpc(): void {
 
   ipcMain.handle(
     IpcChannels.authLogin,
-    async (_event, credentials: unknown): Promise<LoginResult> => {
+    async (event, credentials: unknown): Promise<LoginResult> => {
       if (!isLoginCredentials(credentials)) {
         return { ok: false, message: 'Dữ liệu đăng nhập không hợp lệ.' }
       }
       try {
-        await getLoginService().login(credentials)
+        await getLoginService().login(credentials, (progress) =>
+          notifyLoginProgress(event.sender, progress)
+        )
         try {
           await getSettingsService().rememberCredentials(credentials)
         } catch {
@@ -137,7 +143,12 @@ export function registerIpc(): void {
 
   ipcMain.handle(IpcChannels.authRestore, async (): Promise<boolean> => {
     try {
-      return await getLoginService().restoreSession()
+      const restored = await getLoginService().restoreSession()
+      if (restored)
+        await getBrowserSession()
+          .show()
+          .catch(() => undefined)
+      return restored
     } catch {
       return false
     }
@@ -259,16 +270,10 @@ export function registerIpc(): void {
 
   ipcMain.handle(
     IpcChannels.registrationOpen,
-    async (): Promise<{ ok: boolean; message?: string }> => {
-      const cache = await getCurriculumCache().load()
-      if (!cache?.regId) {
-        return {
-          ok: false,
-          message: 'Chưa có mã đợt đăng ký. Vui lòng đăng nhập và tải dữ liệu học kỳ trước.'
-        }
-      }
-      await shell.openExternal(buildCoursesUrl(cache.regId))
-      return { ok: true }
+    async (_event, accountId: unknown): Promise<{ ok: boolean; message?: string }> => {
+      return getAccountManager().openRegistration(
+        typeof accountId === 'string' ? accountId : undefined
+      )
     }
   )
 
@@ -427,11 +432,13 @@ export function registerIpc(): void {
     }
   })
 
-  ipcMain.handle(IpcChannels.authAuto, async (): Promise<LoginResult> => {
+  ipcMain.handle(IpcChannels.authAuto, async (event): Promise<LoginResult> => {
     try {
       const remembered = await getSettingsService().getRemembered()
       if (!remembered) return { ok: false }
-      await getLoginService().login(remembered)
+      await getLoginService().login(remembered, (progress) =>
+        notifyLoginProgress(event.sender, progress)
+      )
       try {
         await getAccountManager().registerCurrent(remembered.studentId)
       } catch {
@@ -464,12 +471,14 @@ export function registerIpc(): void {
 
   ipcMain.handle(
     IpcChannels.accountsAdd,
-    async (_event, credentials: unknown): Promise<AddAccountResult> => {
+    async (event, credentials: unknown): Promise<AddAccountResult> => {
       if (!isLoginCredentials(credentials)) {
         return { ok: false, message: 'Dữ liệu đăng nhập không hợp lệ.' }
       }
       try {
-        return await getAccountManager().addAccount(credentials)
+        return await getAccountManager().addAccount(credentials, (progress) =>
+          notifyLoginProgress(event.sender, progress)
+        )
       } catch (error) {
         return { ok: false, message: describeError(error) }
       }

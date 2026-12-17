@@ -9,7 +9,7 @@ import {
   SPORTS_GROUP,
   toggleCourseSelection
 } from '../selection'
-import type { AccountInfo } from '@shared/ipc'
+import type { AccountInfo, LoginProgress } from '@shared/ipc'
 import type {
   Block,
   Course,
@@ -93,6 +93,7 @@ export default function GroupPlanner(): React.JSX.Element {
   const [newStudentId, setNewStudentId] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [addError, setAddError] = useState<string | null>(null)
+  const [addProgress, setAddProgress] = useState<LoginProgress | null>(null)
   const [adding, setAdding] = useState(false)
 
   useEffect(() => {
@@ -257,6 +258,8 @@ export default function GroupPlanner(): React.JSX.Element {
     event.preventDefault()
     setAdding(true)
     setAddError(null)
+    setAddProgress(null)
+    const unsubscribe = window.api.onLoginProgress?.((next) => setAddProgress(next))
     try {
       const result = await window.api.addAccount({
         studentId: newStudentId,
@@ -293,6 +296,8 @@ export default function GroupPlanner(): React.JSX.Element {
     } catch {
       setAddError('Không kết nối được với ứng dụng để thêm tài khoản.')
     } finally {
+      unsubscribe?.()
+      setAddProgress(null)
       setNewPassword('')
       setAdding(false)
     }
@@ -587,6 +592,14 @@ export default function GroupPlanner(): React.JSX.Element {
           {addError}
         </p>
       )}
+      {adding && addProgress && (
+        <p className="notice info" role="status">
+          {addProgress.phase === 'queue'
+            ? `Bạn đang trong hàng đợi${addProgress.position ? ` – vị trí ${addProgress.position}` : ''}.`
+            : addProgress.message}
+          {addProgress.detail && <span className="muted"> {addProgress.detail}</span>}
+        </p>
+      )}
 
       {ready && accounts.length === 0 && (
         <p className="muted">Chưa có tài khoản trong nhóm. Hãy thêm tài khoản ở trên.</p>
@@ -725,7 +738,8 @@ export default function GroupPlanner(): React.JSX.Element {
                   semesterName={semesterNames[account.id]}
                   generatedAt={generatedAt}
                   teacherPreferences={effectiveTeacherPrefs(account)}
-                  allowRegistration={account.id === 'current'}
+                  allowRegistration
+                  accountId={account.id}
                   defaultOpen
                   onChooseAlternative={(courseCode, choice) =>
                     chooseJointAlternative(account.id, courseCode, choice)

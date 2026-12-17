@@ -97,6 +97,13 @@ class ElectronPage implements AutomationPage {
     }
   }
 
+  async show(): Promise<void> {
+    if (!this.win.isDestroyed()) {
+      this.win.show()
+      this.win.focus()
+    }
+  }
+
   async close(): Promise<void> {
     if (!this.win.isDestroyed()) this.win.destroy()
   }

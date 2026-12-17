@@ -7,7 +7,7 @@
 | Tác nhân | Nhóm sinh viên |
 | Loại | MỚI |
 | Đợt | 4 – Học chung nhiều tài khoản (Group planner) |
-| Màn hình / IPC | Tab Học chung: tài khoản lưu trên máy, chọn môn/ô bận, GV chung, xếp lịch, lưu kết quả, xuất ảnh/phiếu |
+| Màn hình / IPC | Tab Học chung: tài khoản lưu trên máy, chọn môn/ô bận, GV chung, xếp lịch, mở đăng ký, lưu kết quả, xuất ảnh/phiếu |
 | Dữ liệu | Metadata + cache từng tài khoản trên đĩa, ô bận riêng, GV chung theo môn chung, groupPlan trong uiState |
 
 ## Phụ thuộc
@@ -29,17 +29,19 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 ## Luồng chính
 
 1. Đăng nhập tài khoản hiện tại và thêm tài khoản khác bằng mã sinh viên/mật khẩu.
-2. Hệ thống lấy tên, chương trình học kỳ và danh sách lớp của từng tài khoản (read-only).
-3. Lưu metadata + cache chương trình/lớp của từng tài khoản trên máy để mở lại app vẫn còn.
-4. Lưu kết quả xếp lịch nhóm (môn chung, lớp, giảng viên, TKB từng người) và khôi phục khi cấu hình không đổi.
-5. Với mỗi người: chọn môn cần xếp và tích ô bận/không muốn học.
-6. Môn từ 2 thành viên trở lên dùng chung một bảng chọn GV; thay đổi áp dụng cho tất cả.
-7. Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.
-8. Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung.
-9. TKB từng thành viên hiển thị ngay trong thẻ tài khoản của người đó, không tạo bảng riêng bên dưới.
-10. Sau khi xếp lịch, mỗi thẻ có tab Thời khóa biểu / Ô bận để vẫn sửa được ngày bận.
-11. Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.
-12. Đổi lớp cùng khung giờ: các bạn đang học cùng lớp cũ cũng đổi sang lớp mới; danh sách môn chung tính lại ngay.
+2. Khi thêm tài khoản, hiển thị trạng thái đang đăng nhập / đang đợi / vị trí hàng đợi.
+3. Hệ thống lấy tên, chương trình học kỳ và danh sách lớp của từng tài khoản (read-only).
+4. Lưu metadata + cache chương trình/lớp của từng tài khoản trên máy để mở lại app vẫn còn.
+5. Lưu kết quả xếp lịch nhóm (môn chung, lớp, giảng viên, TKB từng người) và khôi phục khi cấu hình không đổi.
+6. Với mỗi người: chọn môn cần xếp và tích ô bận/không muốn học.
+7. Môn từ 2 thành viên trở lên dùng chung một bảng chọn GV; thay đổi áp dụng cho tất cả.
+8. Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.
+9. Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung.
+10. TKB từng thành viên hiển thị ngay trong thẻ tài khoản của người đó, không tạo bảng riêng bên dưới.
+11. Sau khi xếp lịch, mỗi thẻ có tab Thời khóa biểu / Ô bận để vẫn sửa được ngày bận.
+12. Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.
+13. Từng thành viên có nút mở trang đăng ký Vimaru trong cửa sổ trình duyệt hiển thị của app.
+14. Đổi lớp cùng khung giờ: các bạn đang học cùng lớp cũ cũng đổi sang lớp mới; danh sách môn chung tính lại ngay.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -52,6 +54,7 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 
 - [ ] Thêm được nhiều tài khoản, lấy đúng tên và môn học.
 - [ ] Tài khoản Học chung và dữ liệu chương trình/lớp của họ còn sau khi mở lại app.
+- [ ] Hiển thị được hàng đợi khi thêm tài khoản.
 - [ ] Kết quả xếp lịch nhóm được khôi phục khi cấu hình không đổi.
 - [ ] Chọn môn/ô bận riêng cho từng người.
 - [ ] Mọi người nhận TKB hợp lệ, không trùng lịch/ô bận.
@@ -60,6 +63,7 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 - [ ] TKB từng thành viên hiển thị ngay trong thẻ tài khoản.
 - [ ] Sau khi xếp lịch vẫn chuyển sang Ô bận để sửa được ngày bận.
 - [ ] Xuất được ảnh/phiếu/.ics cho từng thành viên; ảnh không chứa ô bận.
+- [ ] Mở được trang đăng ký của từng thành viên trong cửa sổ app.
 - [ ] Đổi lớp cùng khung giờ đồng bộ cho các bạn đang học cùng lớp; số môn chung cập nhật đúng.
 - [ ] Không lưu mật khẩu; không thao tác ghi lên Vimaru.
 
@@ -68,6 +72,8 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 Mỗi dòng dưới đây cần ít nhất một test:
 
 - [ ] Thêm 2 tài khoản.
+- [ ] Hàng đợi khi thêm tài khoản.
+- [ ] Mở trang đăng ký theo tài khoản nhóm.
 - [ ] Ô bận riêng.
 - [ ] Tối ưu môn chung.
 - [ ] Vô nghiệm báo rõ.

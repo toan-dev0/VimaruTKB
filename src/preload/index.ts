@@ -10,7 +10,8 @@ import {
   type IcsPayload,
   type CaptureRect,
   type AccountBlockedPayload,
-  type JointSolvePayload
+  type JointSolvePayload,
+  type LoginProgress
 } from '@shared/ipc'
 import type { Block } from '@shared/types'
 
@@ -27,7 +28,8 @@ const api: AppApi = {
   runSolver: (payload: SolvePayload) => ipcRenderer.invoke(IpcChannels.solveRun, payload),
   getSectionAlternatives: (payload: AlternativesPayload) =>
     ipcRenderer.invoke(IpcChannels.solveAlternatives, payload),
-  openRegistration: () => ipcRenderer.invoke(IpcChannels.registrationOpen),
+  openRegistration: (accountId?: string) =>
+    ipcRenderer.invoke(IpcChannels.registrationOpen, accountId),
   exportReceipt: (payload: ReceiptPayload) =>
     ipcRenderer.invoke(IpcChannels.receiptExport, payload),
   exportIcs: (payload: IcsPayload) => ipcRenderer.invoke(IpcChannels.icsExport, payload),
@@ -59,6 +61,13 @@ const api: AppApi = {
     ipcRenderer.on(IpcChannels.authExpired, listener)
     return () => {
       ipcRenderer.removeListener(IpcChannels.authExpired, listener)
+    }
+  },
+  onLoginProgress: (callback: (progress: LoginProgress) => void) => {
+    const listener = (_event: unknown, progress: LoginProgress): void => callback(progress)
+    ipcRenderer.on(IpcChannels.authProgress, listener)
+    return () => {
+      ipcRenderer.removeListener(IpcChannels.authProgress, listener)
     }
   },
   getDonateState: () => ipcRenderer.invoke(IpcChannels.donateGet),

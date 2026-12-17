@@ -25,6 +25,7 @@ export interface AutomationPage {
   click(selector: string): Promise<void>
   getCookies(): Promise<StoredCookie[]>
   setCookies(cookies: StoredCookie[]): Promise<void>
+  show(): Promise<void>
   close(): Promise<void>
 }
 

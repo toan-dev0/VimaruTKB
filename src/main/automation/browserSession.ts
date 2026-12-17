@@ -73,6 +73,12 @@ export class BrowserSession {
     return this.requirePage().html()
   }
 
+  /** Hiển thị cửa sổ automation để người dùng xem hàng đợi/đăng ký. */
+  async show(): Promise<void> {
+    if (!this.page) await this.open()
+    await this.requirePage().show()
+  }
+
   async eval<T>(expression: string): Promise<T> {
     return this.requirePage().eval<T>(expression)
   }

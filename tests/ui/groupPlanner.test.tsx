@@ -352,7 +352,8 @@ describe('UC-13 màn hình học chung', () => {
   })
 
   it('hiển thị thời khóa biểu ngay trong thẻ tài khoản sau khi xếp lịch', async () => {
-    setApi({ solveJoint: vi.fn(async () => plan) })
+    const openRegistration = vi.fn(async () => ({ ok: true }))
+    setApi({ solveJoint: vi.fn(async () => plan), openRegistration })
     render(<GroupPlanner />)
     await screen.findByText('Sinh viên A')
     fireEvent.click(screen.getByRole('button', { name: 'Xếp lịch cho nhóm' }))
@@ -361,6 +362,8 @@ describe('UC-13 màn hình học chung', () => {
     expect(screen.queryByText('Chọn thời gian bận của Sinh viên A')).not.toBeInTheDocument()
     const card = screen.getByText('Sinh viên A').closest('details') as HTMLElement
     expect(within(card).getByText('Thời khóa biểu của Sinh viên A')).toBeInTheDocument()
+    fireEvent.click(within(card).getByRole('button', { name: 'Mở trang đăng ký Vimaru' }))
+    await waitFor(() => expect(openRegistration).toHaveBeenCalledWith('current'))
   })
 
   it('vẫn sửa được ô bận sau khi xếp lịch', async () => {

@@ -14,6 +14,7 @@ export interface GroupMemberResultProps {
   generatedAt: string
   teacherPreferences: TeacherPreferences
   allowRegistration?: boolean
+  accountId?: string
   defaultOpen?: boolean
   onChooseAlternative: (courseCode: string, choice: SectionChoice) => void
 }
@@ -27,6 +28,7 @@ export default function GroupMemberResult({
   generatedAt,
   teacherPreferences,
   allowRegistration = false,
+  accountId,
   defaultOpen = false,
   onChooseAlternative
 }: GroupMemberResultProps): React.JSX.Element {
@@ -143,7 +145,11 @@ export default function GroupMemberResult({
         error={alternativesError}
         onChoose={onChooseAlternative}
       />
-      <ResultActions solution={solution} allowRegistration={allowRegistration} />
+      <ResultActions
+        solution={solution}
+        allowRegistration={allowRegistration}
+        accountId={accountId}
+      />
     </details>
   )
 }

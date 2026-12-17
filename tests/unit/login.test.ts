@@ -2,13 +2,10 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import {
-  LOGIN_SUCCESS_SELECTOR,
-  LoginService,
-  type LoginSession
-} from '../../src/main/auth/login'
+import { LOGIN_SUCCESS_SELECTOR, LoginService, type LoginSession } from '../../src/main/auth/login'
 import { SessionStore } from '../../src/main/automation/sessionStore'
 import type { StoredCookie, StorageState } from '../../src/main/automation/types'
+import type { LoginProgress } from '@shared/ipc'
 
 class FakeLoginSession implements LoginSession {
   calls: string[] = []
@@ -34,7 +31,7 @@ class FakeLoginSession implements LoginSession {
   async click(selector: string): Promise<void> {
     this.calls.push(`click:${selector}`)
   }
-  async eval<T>(): Promise<T> {
+  async eval<T>(_expression?: string): Promise<T> {
     return this.errorText as unknown as T
   }
   async captureState(): Promise<StorageState> {
@@ -43,6 +40,26 @@ class FakeLoginSession implements LoginSession {
   async restoreState(state: StorageState): Promise<void> {
     this.calls.push('restore')
     this.restored = state
+  }
+}
+
+class QueueLoginSession extends FakeLoginSession {
+  queuePolls = 2
+
+  override async eval<T>(expression: string): Promise<T> {
+    if (expression.includes('querySelector("#waiting")')) {
+      const waiting = this.queuePolls > 0
+      if (waiting) this.queuePolls -= 1
+      return waiting as unknown as T
+    }
+    if (expression.includes("getElementById('state')")) {
+      return {
+        state: 'Bạn đang trong hàng đợi',
+        position: '123',
+        detail: 'Số thứ tự hiện tại.'
+      } as T
+    }
+    return super.eval<T>()
   }
 }
 
@@ -71,6 +88,18 @@ describe('UC-01 LoginService', () => {
     const raw = await readFile(join(dir, 'session.json'), 'utf8')
     expect(raw).not.toContain('mat-khau-bi-mat')
     expect(raw.toLowerCase()).not.toContain('password')
+  })
+
+  it('báo vị trí hàng đợi rồi đăng nhập khi được admission', async () => {
+    const session = new QueueLoginSession()
+    const progress: LoginProgress[] = []
+    const service = new LoginService(session, store, async () => undefined)
+
+    await service.login({ studentId: 'SV001', password: 'mat-khau' }, (item) => progress.push(item))
+
+    expect(progress.some((item) => item.phase === 'queue' && item.position === '123')).toBe(true)
+    expect(progress.at(-1)?.phase).toBe('done')
+    expect(session.calls).toContain('click:button[type="submit"], input[type="submit"]')
   })
 
   it('đăng nhập sai thì báo lỗi và không lưu phiên', async () => {

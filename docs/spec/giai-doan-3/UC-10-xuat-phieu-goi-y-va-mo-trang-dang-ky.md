@@ -18,7 +18,7 @@
 
 ## Mô tả
 
-Tạo 'phiếu gợi ý đăng ký' để người dùng tự đăng ký thủ công trên web: danh sách mã lớp (Nxx/Nxx.THn), lịch, phòng, GV. Nút mở thẳng trang đăng ký; xuất file cục bộ.
+Tạo 'phiếu gợi ý đăng ký' để người dùng tự đăng ký thủ công trên web: danh sách mã lớp (Nxx/Nxx.THn), lịch, phòng, GV. Nút mở thẳng trang đăng ký trong cửa sổ trình duyệt hiển thị của app; hỗ trợ mở cho từng tài khoản Học chung; xuất file cục bộ.
 
 ## Điều kiện trước
 
@@ -27,8 +27,9 @@ Tạo 'phiếu gợi ý đăng ký' để người dùng tự đăng ký thủ c
 ## Luồng chính
 
 1. Sinh bảng phiếu từ nghiệm.
-2. Nút 'Mở trang đăng ký' mở `registration/{regId}/courses` bằng trình duyệt mặc định.
-3. Xuất CSV/text ra thư mục người dùng chọn.
+2. Nút 'Mở trang đăng ký' mở `registration/{regId}/courses` trong cửa sổ trình duyệt hiển thị của app.
+3. Trong Học chung, nút mở trang đăng ký theo đúng tài khoản thành viên.
+4. Xuất CSV/text ra thư mục người dùng chọn.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -37,7 +38,8 @@ Tạo 'phiếu gợi ý đăng ký' để người dùng tự đăng ký thủ c
 ## Tiêu chí nghiệm thu
 
 - [ ] Phiếu đủ thông tin để tự đăng ký.
-- [ ] Nút mở đúng trang courses với regId hiện tại.
+- [ ] Nút mở đúng trang courses với regId hiện tại trong cửa sổ app.
+- [ ] Mở được trang đăng ký cho từng tài khoản Học chung.
 - [ ] Xuất file lưu cục bộ được.
 
 ## Test tối thiểu
@@ -46,6 +48,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 
 - [ ] Nội dung phiếu.
 - [ ] Mở URL đúng regId.
+- [ ] Mở đăng ký theo tài khoản nhóm.
 - [ ] Xuất file.
 
 ## Định nghĩa hoàn thành

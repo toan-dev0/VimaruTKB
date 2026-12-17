@@ -11,8 +11,8 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ
 5. Tab **Chọn môn đăng ký** (mặc định môn bắt buộc; thể thao chọn đúng 1).
 6. Tự tạo thời khóa biểu hợp lệ bằng bộ giải CSP thuần TypeScript; một lần sinh toàn bộ khung giờ để chọn.
 7. Hiển thị kết quả dạng tuần + danh sách lớp (phòng, giảng viên); xuất phiếu CSV/text, `.ics`, ảnh PNG.
-8. Mở thẳng trang `registration/{regId}/courses` bằng trình duyệt mặc định để người dùng tự đăng ký.
-9. Cài đặt nhớ đăng nhập (OS keyring) và xoá dữ liệu cục bộ.
+8. Mở thẳng trang `registration/{regId}/courses` trong **cửa sổ trình duyệt hiển thị của app** để người dùng tự đăng ký; Học chung mở được theo từng tài khoản.
+9. Cài đặt nhớ đăng nhập (OS keyring) và xoá dữ liệu cục bộ. Đăng nhập có phòng chờ sẽ hiển thị trạng thái và vị trí hàng đợi.
 10. **Xếp lịch nhóm**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
 11. **Chọn giảng viên mong muốn / không mong muốn** theo từng môn: giảng viên bị loại trừ không được xếp nếu còn lớp khác; giảng viên mong muốn được ưu tiên. Áp dụng cho cả lịch cá nhân và học chung.
 12. **Tự động nạp toàn bộ dữ liệu** chương trình, lớp, lịch, giảng viên ngay sau đăng nhập/khôi phục phiên — không cần bấm “Tải dữ liệu” hay “Tải danh sách giảng viên”.

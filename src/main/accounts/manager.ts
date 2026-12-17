@@ -12,7 +12,7 @@ import {
 import { LoginService } from '../auth/login'
 import { CurriculumCache } from '../store/cache'
 import { BlockedStore, sanitizeBlocked } from '../store/blocked'
-import { loadCurriculum } from '../vimaru/curriculum'
+import { buildCoursesUrl, loadCurriculum } from '../vimaru/curriculum'
 import { SectionsService } from '../vimaru/sectionsService'
 import { ProfileStore, readStudentProfile } from './profile'
 import { solveJoint, type JointUserInput } from '@services/joint'
@@ -26,6 +26,7 @@ import type {
   JointSolvePayload,
   JointSolveResponse,
   LoginCredentials,
+  LoginProgress,
   TeacherOptionsResult,
   BootstrapResult
 } from '@shared/ipc'
@@ -244,7 +245,10 @@ export class AccountManager {
     return { accounts: accounts.map((entry) => this.info(entry)) }
   }
 
-  async addAccount(credentials: LoginCredentials): Promise<AddAccountResult> {
+  async addAccount(
+    credentials: LoginCredentials,
+    onProgress?: (progress: LoginProgress) => void
+  ): Promise<AddAccountResult> {
     const studentId = credentials.studentId?.trim() ?? ''
     if (!studentId || !credentials.password) {
       return { ok: false, message: 'Vui lòng nhập mã sinh viên và mật khẩu.' }
@@ -269,10 +273,13 @@ export class AccountManager {
     const blockedStore = new BlockedStore(accountDir)
 
     try {
-      await new LoginService(session, sessionStore).login({
-        studentId,
-        password: credentials.password
-      })
+      await new LoginService(session, sessionStore).login(
+        {
+          studentId,
+          password: credentials.password
+        },
+        onProgress
+      )
       const profile = await readStudentProfile(session).catch(() => null)
       const resolvedId = profile?.studentId || studentId
       const name = profile?.name || studentId
@@ -314,6 +321,7 @@ export class AccountManager {
       } catch (error) {
         warning = errorMessage(error)
       }
+      await session.close().catch(() => undefined)
       return { ok: true, account: this.info(entry), reused: false, message: warning }
     } catch (error) {
       await session.close().catch(() => undefined)
@@ -613,6 +621,34 @@ export class AccountManager {
     await entry.session.close().catch(() => undefined)
     await rm(entry.accountDir, { recursive: true, force: true }).catch(() => undefined)
     return true
+  }
+
+  /** Mở trang đăng ký của một tài khoản trong cửa sổ trình duyệt hiển thị. */
+  async openRegistration(accountId?: string): Promise<{ ok: boolean; message?: string }> {
+    const entry = accountId
+      ? accountId === 'current'
+        ? await this.ensureCurrent()
+        : this.accounts.get(accountId)
+      : await this.ensureCurrent()
+    if (!entry) return { ok: false, message: 'Không tìm thấy tài khoản để mở đăng ký.' }
+    try {
+      const state = await entry.sessionStore.load()
+      if (!state) {
+        return {
+          ok: false,
+          message:
+            'Tài khoản chưa có phiên đăng nhập. Hãy đăng nhập lại (hoặc xoá và thêm lại tài khoản nhóm) rồi thử lại.'
+        }
+      }
+      await entry.session.restoreState(state)
+      const url = entry.coursesUrl || (entry.regId ? buildCoursesUrl(entry.regId) : '')
+      if (!url) return { ok: false, message: 'Chưa có mã đợt đăng ký của tài khoản này.' }
+      await entry.session.goto(url)
+      await entry.session.show()
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, message: errorMessage(error) }
+    }
   }
 
   async getBlocked(id: string): Promise<Block[]> {

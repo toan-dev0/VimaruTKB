@@ -7,6 +7,7 @@ export const IpcChannels = {
   appVersion: 'app:version',
   authLogin: 'auth:login',
   authRestore: 'auth:restore',
+  authProgress: 'auth:progress',
   semesterGet: 'semester:get',
   semesterRefresh: 'semester:refresh',
   blockedGet: 'blocked:get',
@@ -52,6 +53,16 @@ export interface LoginCredentials {
 export interface LoginResult {
   ok: boolean
   message?: string
+}
+
+export type LoginPhase = 'logging-in' | 'queue' | 'done'
+
+export interface LoginProgress {
+  phase: LoginPhase
+  message: string
+  queueState?: string
+  position?: string
+  detail?: string
 }
 
 export interface SemesterView {
@@ -247,7 +258,7 @@ export interface AppApi {
   saveBlocked: (cells: Block[]) => Promise<boolean>
   runSolver: (payload: SolvePayload) => Promise<SolveResponse>
   getSectionAlternatives: (payload: AlternativesPayload) => Promise<AlternativesResponse>
-  openRegistration: () => Promise<{ ok: boolean; message?: string }>
+  openRegistration: (accountId?: string) => Promise<{ ok: boolean; message?: string }>
   exportReceipt: (payload: ReceiptPayload) => Promise<ExportResult>
   exportIcs: (payload: IcsPayload) => Promise<ExportResult>
   exportImage: (rect: CaptureRect) => Promise<ExportResult>
@@ -267,6 +278,7 @@ export interface AppApi {
   getAccountTeacherOptions: (accountId: string, courses: string[]) => Promise<TeacherOptionsResult>
   bootstrapData: (options?: { refresh?: boolean; remaining?: boolean }) => Promise<BootstrapResult>
   onAuthExpired: (callback: () => void) => () => void
+  onLoginProgress?: (callback: (progress: LoginProgress) => void) => () => void
   getDonateState: () => Promise<DonateStateView>
   recordDonationGeneration: () => Promise<DonateRecordResult>
   dismissDonationNotices: () => Promise<DonateStateView>

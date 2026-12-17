@@ -35,6 +35,8 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của spec:
 
 - [x] Thêm 2 tài khoản.
+- [x] Hàng đợi khi thêm tài khoản.
+- [x] Mở trang đăng ký theo tài khoản nhóm.
 - [x] Ô bận riêng.
 - [x] Tối ưu môn chung.
 - [x] Vô nghiệm báo rõ.

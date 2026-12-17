@@ -19,7 +19,7 @@
 
 ## Mô tả
 
-Người dùng nhập mã sinh viên + mật khẩu; app đăng nhập `dktt.vimaru.edu.vn`, xác nhận vào được trang chính, lưu phiên tạm để tải dữ liệu. Sau khi tải xong, app tự đăng xuất (UC-15); nếu bật nhớ đăng nhập, lần sau app tự đăng nhập lại.
+Người dùng nhập mã sinh viên + mật khẩu; app đăng nhập `dktt.vimaru.edu.vn`, xác nhận vào được trang chính, lưu phiên tạm để tải dữ liệu. Nếu web có phòng chờ, app hiển thị đang đợi và số thứ tự cho đến khi được vào. Sau khi tải xong, app tự đăng xuất (UC-15); nếu bật nhớ đăng nhập, lần sau app tự đăng nhập lại.
 
 ## Điều kiện trước
 
@@ -28,20 +28,24 @@ Người dùng nhập mã sinh viên + mật khẩu; app đăng nhập `dktt.vim
 ## Luồng chính
 
 1. Hiển thị form (Mã sinh viên, Mật khẩu).
-2. Điền `#name`, `#password` và bấm nút ĐĂNG NHẬP.
-3. Kiểm tra đăng nhập thành công (thấy menu/Đăng ký học phần).
-4. Lưu storage_state; xoá mật khẩu khỏi bộ nhớ.
+2. Nếu gặp trang chờ (admission), hiển thị trạng thái, vị trí hàng đợi và tự chờ đến khi được vào.
+3. Hiển thị 'đang đăng nhập' trong lúc gửi thông tin.
+4. Điền `#name`, `#password` và bấm nút ĐĂNG NHẬP.
+5. Kiểm tra đăng nhập thành công (thấy menu/Đăng ký học phần).
+6. Lưu storage_state; xoá mật khẩu khỏi bộ nhớ.
 
 ## Luồng thay thế / ngoại lệ
 
 - Sai mật khẩu: báo lỗi, không lưu phiên.
 - Tài khoản bị khoá hoặc trang đổi form: báo lỗi rõ ràng.
+- Hàng đợi quá lâu: báo hết thời gian chờ, cho thử lại.
 
 ## Tiêu chí nghiệm thu
 
 - [ ] Đăng nhập đúng → vào được trang chính và lưu phiên tạm.
 - [ ] Đăng nhập sai → thông báo lỗi, không lưu phiên.
 - [ ] Phiên được xoá sau khi tải xong dữ liệu (UC-15).
+- [ ] Hiển thị được đang đăng nhập / đang đợi / vị trí hàng đợi.
 - [ ] Mật khẩu không được ghi ra đĩa hay log.
 
 ## Test tối thiểu
@@ -52,6 +56,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Không lưu mật khẩu.
 - [ ] Khôi phục phiên tạm để tải dữ liệu.
 - [ ] Tự đăng xuất sau khi tải xong.
+- [ ] Báo vị trí hàng đợi.
 
 ## Định nghĩa hoàn thành
 

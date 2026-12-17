@@ -59,6 +59,7 @@ export interface ResultDetailsProps {
 export interface ResultActionsProps {
   solution: Solution
   allowRegistration?: boolean
+  accountId?: string
 }
 
 export interface ResultViewProps {
@@ -162,17 +163,20 @@ export function ResultDetails({
 
 export function ResultActions({
   solution,
-  allowRegistration = false
+  allowRegistration = false,
+  accountId
 }: ResultActionsProps): React.JSX.Element {
   const [actionMessage, setActionMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState(false)
 
   async function openRegistration(): Promise<void> {
     try {
-      const result = await window.api.openRegistration()
+      const result = await window.api.openRegistration(accountId)
       setActionError(!result.ok)
       setActionMessage(
-        result.ok ? 'Đã mở trang đăng ký trong trình duyệt.' : (result.message ?? '')
+        result.ok
+          ? 'Đã mở trang đăng ký trong cửa sổ trình duyệt của ứng dụng.'
+          : (result.message ?? '')
       )
     } catch {
       setActionError(true)
