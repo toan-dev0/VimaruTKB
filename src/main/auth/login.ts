@@ -10,7 +10,7 @@ export const LOGIN_PASSWORD_SELECTOR = '#password'
 export const LOGIN_SUBMIT_SELECTOR = 'button[type="submit"], input[type="submit"]'
 export const LOGIN_SUCCESS_SELECTOR = 'a[href*="registration"], nav'
 export const LOGIN_ERROR_SELECTOR = '.validation-summary-errors, .alert-danger, .text-danger'
-export const LOGIN_WAIT_SELECTOR = '#waiting, #name'
+export const LOGIN_WAIT_SELECTOR = '#waiting, #name, .dktt-notice, #dktt-notice-title'
 export const QUEUE_TIMEOUT_MS = 15 * 60 * 1000
 
 export interface LoginCredentials {
@@ -107,7 +107,24 @@ export class LoginService {
       } catch {
         // Không đọc được DOM (trang đang reload): coi như chưa có hàng đợi.
       }
-      if (waiting !== true) return
+      if (waiting !== true) {
+        let notice: unknown = false
+        try {
+          notice =
+            (await this.session.eval<boolean>(
+              '!!document.querySelector(".dktt-notice, #dktt-notice-title")'
+            )) === true
+        } catch {
+          // Không đọc được DOM: bỏ qua kiểm tra notice.
+        }
+        if (notice) {
+          throw new AutomationError(
+            'not-open',
+            'Vimaru đang báo "Chưa thể truy cập đăng ký học phần". Vui lòng thử lại sau hoặc khi đến đợt đăng ký.'
+          )
+        }
+        return
+      }
 
       if (Date.now() >= deadline) {
         throw new AutomationError('session', 'Hết thời gian chờ hàng đợi. Vui lòng thử lại.')

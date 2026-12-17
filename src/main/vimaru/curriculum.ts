@@ -8,6 +8,12 @@ export function looksLikeLoginPage(html: string): boolean {
   return /id=["']name["']/i.test(html) && /type=["']password["']/i.test(html)
 }
 
+function looksLikeAccessNotice(html: string): boolean {
+  return /dktt-notice-title|Chưa thể truy cập đăng ký học phần|Đang kiểm tra quyền đăng ký/i.test(
+    html
+  )
+}
+
 export interface CurriculumResult {
   registrationOpen: boolean
   semesters: SemesterCourses[]
@@ -240,9 +246,18 @@ function delay(ms: number): Promise<void> {
 
 /** Đọc link đăng ký động rồi tải trang courses và parse chương trình. */
 export async function loadCurriculum(session: CurriculumReadSession): Promise<LoadedCurriculum> {
-  const home = await session.readPage(`${VIMARU_ORIGIN}/`, 'a[href*="registration"], #name')
+  const home = await session.readPage(
+    `${VIMARU_ORIGIN}/`,
+    'a[href*="registration"], #name, .dktt-notice, #dktt-notice-title'
+  )
   if (looksLikeLoginPage(home)) {
     throw new AutomationError('session', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
+  }
+  if (looksLikeAccessNotice(home)) {
+    throw new AutomationError(
+      'not-open',
+      'Vimaru đang báo "Chưa thể truy cập đăng ký học phần". Bạn vẫn có thể vào app và bấm Cập nhật lịch khi đến đợt.'
+    )
   }
   const regId = extractRegId(home)
   if (!regId) {
@@ -253,15 +268,33 @@ export async function loadCurriculum(session: CurriculumReadSession): Promise<Lo
   }
 
   const coursesUrl = buildCoursesUrl(regId)
-  let html = await session.readPage(coursesUrl, 'table, .course-list')
+  let html = await session.readPage(
+    coursesUrl,
+    'table, .course-list, .dktt-notice, #dktt-notice-title'
+  )
   if (looksLikeLoginPage(html)) {
     throw new AutomationError('session', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
+  }
+  if (looksLikeAccessNotice(html)) {
+    throw new AutomationError(
+      'not-open',
+      'Vimaru đang báo "Chưa thể truy cập đăng ký học phần". Bạn vẫn có thể vào app và bấm Cập nhật lịch khi đến đợt.'
+    )
   }
   let curriculum = parseCurriculum(html)
   // Blazor có thể render bảng sau khi trang đã tải: chờ thêm và đọc lại có giới hạn.
   for (let attempt = 0; attempt < 3 && curriculum.semesters.length === 0; attempt += 1) {
     await delay(500)
-    html = await session.readPage(coursesUrl, 'table, .course-list')
+    html = await session.readPage(
+      coursesUrl,
+      'table, .course-list, .dktt-notice, #dktt-notice-title'
+    )
+    if (looksLikeAccessNotice(html)) {
+      throw new AutomationError(
+        'not-open',
+        'Vimaru đang báo "Chưa thể truy cập đăng ký học phần". Bạn vẫn có thể vào app và bấm Cập nhật lịch khi đến đợt.'
+      )
+    }
     curriculum = parseCurriculum(html)
   }
   if (curriculum.semesters.length === 0) {
