@@ -35,9 +35,10 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Nội dung phiếu.
 - [x] Mở URL đúng regId.
 - [x] Mở đăng ký theo tài khoản nhóm.
+- [x] Tự động đăng ký đúng lớp sau xác nhận.
 - [x] Xuất file.
 
-- [x] Không thực hiện thao tác ghi lên tài khoản (không click Đăng ký/Đổi lịch/Hủy); không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.
+- [x] Chỉ bấm Đăng ký sau khi người dùng xác nhận; không bấm Đổi lịch/Hủy; không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.
 
 ## B5. Tự kiểm trước khi mở PR
 

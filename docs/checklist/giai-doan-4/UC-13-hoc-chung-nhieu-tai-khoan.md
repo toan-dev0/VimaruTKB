@@ -37,6 +37,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Thêm 2 tài khoản.
 - [x] Hàng đợi khi thêm tài khoản.
 - [x] Mở trang đăng ký theo tài khoản nhóm.
+- [x] Tự động đăng ký lớp của thành viên.
 - [x] Ô bận riêng.
 - [x] Tối ưu môn chung.
 - [x] Vô nghiệm báo rõ.
@@ -48,7 +49,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Đổi lớp cùng khung giờ đồng bộ.
 - [x] Không lưu mật khẩu.
 
-- [x] Không thực hiện thao tác ghi lên tài khoản (không click Đăng ký/Đổi lịch/Hủy); không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.
+- [x] Chỉ bấm Đăng ký sau khi người dùng xác nhận; không bấm Đổi lịch/Hủy; không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.
 
 ## B5. Tự kiểm trước khi mở PR
 

@@ -60,6 +60,7 @@ export interface ResultActionsProps {
   solution: Solution
   allowRegistration?: boolean
   accountId?: string
+  courseNames?: Record<string, string>
 }
 
 export interface ResultViewProps {
@@ -164,7 +165,8 @@ export function ResultDetails({
 export function ResultActions({
   solution,
   allowRegistration = false,
-  accountId
+  accountId,
+  courseNames
 }: ResultActionsProps): React.JSX.Element {
   const [actionMessage, setActionMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState(false)
@@ -181,6 +183,50 @@ export function ResultActions({
     } catch {
       setActionError(true)
       setActionMessage('Không mở được trang đăng ký.')
+    }
+  }
+
+  async function autoRegister(): Promise<void> {
+    if (!window.api.autoRegister) {
+      setActionError(true)
+      setActionMessage('Bản ứng dụng này không hỗ trợ tự đăng ký.')
+      return
+    }
+    const targets = solution.assignments.map((assignment) => ({
+      courseCode: assignment.courseCode,
+      courseName: courseNames?.[assignment.courseCode],
+      sectionId: assignment.sectionId,
+      cohort: assignment.cohort,
+      components: assignment.section.components
+        .filter((component) => !component.cohort || component.cohort === assignment.cohort)
+        .map((component) => ({ sectionId: component.name, cohort: component.cohort }))
+    }))
+    const lines = targets.map(
+      (target) =>
+        `${courseNames?.[target.courseCode] ?? target.courseCode} (${target.sectionId}${
+          target.cohort ? `-${target.cohort}` : ''
+        })`
+    )
+    if (
+      !window.confirm(
+        `Tự động bấm Đăng ký cho ${targets.length} lớp?\n\n${lines.join('\n')}\n\nChỉ tiếp tục nếu đây là các lớp bạn muốn đăng ký.`
+      )
+    ) {
+      return
+    }
+    try {
+      const result = await window.api.autoRegister(accountId, targets)
+      setActionError(!result.ok)
+      const detail = result.results
+        .map(
+          (item) =>
+            `${item.courseCode} (${item.sectionId}): ${item.ok ? 'đã bấm Đăng ký' : (item.message ?? 'lỗi')}`
+        )
+        .join(' · ')
+      setActionMessage([result.message, detail].filter(Boolean).join(' '))
+    } catch {
+      setActionError(true)
+      setActionMessage('Không tự đăng ký được. Hãy thử lại hoặc đăng ký thủ công.')
     }
   }
 
@@ -255,9 +301,14 @@ export function ResultActions({
           Xuất lịch (.ics)
         </button>
         {allowRegistration && (
-          <button type="button" onClick={() => void openRegistration()}>
-            Mở trang đăng ký Vimaru
-          </button>
+          <>
+            <button type="button" onClick={() => void autoRegister()}>
+              Tự động đăng ký
+            </button>
+            <button type="button" onClick={() => void openRegistration()}>
+              Mở trang đăng ký Vimaru
+            </button>
+          </>
         )}
       </div>
       {actionMessage && (
@@ -368,7 +419,11 @@ export default function ResultView({
         showGrid={showGrid}
         courseNames={courseNames}
       />
-      <ResultActions solution={solution} allowRegistration={allowRegistration} />
+      <ResultActions
+        solution={solution}
+        allowRegistration={allowRegistration}
+        courseNames={courseNames}
+      />
     </div>
   )
 }

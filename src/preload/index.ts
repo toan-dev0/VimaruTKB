@@ -11,7 +11,8 @@ import {
   type CaptureRect,
   type AccountBlockedPayload,
   type JointSolvePayload,
-  type LoginProgress
+  type LoginProgress,
+  type RegisterTarget
 } from '@shared/ipc'
 import type { Block } from '@shared/types'
 
@@ -30,6 +31,8 @@ const api: AppApi = {
     ipcRenderer.invoke(IpcChannels.solveAlternatives, payload),
   openRegistration: (accountId?: string) =>
     ipcRenderer.invoke(IpcChannels.registrationOpen, accountId),
+  autoRegister: (accountId: string | undefined, targets: RegisterTarget[]) =>
+    ipcRenderer.invoke(IpcChannels.registrationAuto, { accountId, targets }),
   exportReceipt: (payload: ReceiptPayload) =>
     ipcRenderer.invoke(IpcChannels.receiptExport, payload),
   exportIcs: (payload: IcsPayload) => ipcRenderer.invoke(IpcChannels.icsExport, payload),

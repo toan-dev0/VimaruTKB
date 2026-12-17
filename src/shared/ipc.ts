@@ -15,6 +15,7 @@ export const IpcChannels = {
   solveRun: 'solve:run',
   solveAlternatives: 'solve:alternatives',
   registrationOpen: 'registration:open',
+  registrationAuto: 'registration:auto',
   receiptExport: 'receipt:export',
   icsExport: 'ics:export',
   imageExport: 'image:export',
@@ -116,6 +117,32 @@ export interface ReceiptAssignmentPayload {
   cohort?: string
   blocks: Block[]
   teacher?: string
+}
+
+export interface RegisterComponent {
+  sectionId: string
+  cohort?: string
+}
+
+export interface RegisterTarget {
+  courseCode: string
+  courseName?: string
+  sectionId: string
+  cohort?: string
+  components: RegisterComponent[]
+}
+
+export interface RegisterCourseResult {
+  courseCode: string
+  sectionId: string
+  ok: boolean
+  message?: string
+}
+
+export interface RegisterResponse {
+  ok: boolean
+  results: RegisterCourseResult[]
+  message?: string
 }
 
 export interface ReceiptPayload {
@@ -259,6 +286,10 @@ export interface AppApi {
   runSolver: (payload: SolvePayload) => Promise<SolveResponse>
   getSectionAlternatives: (payload: AlternativesPayload) => Promise<AlternativesResponse>
   openRegistration: (accountId?: string) => Promise<{ ok: boolean; message?: string }>
+  autoRegister?: (
+    accountId: string | undefined,
+    targets: RegisterTarget[]
+  ) => Promise<RegisterResponse>
   exportReceipt: (payload: ReceiptPayload) => Promise<ExportResult>
   exportIcs: (payload: IcsPayload) => Promise<ExportResult>
   exportImage: (rect: CaptureRect) => Promise<ExportResult>

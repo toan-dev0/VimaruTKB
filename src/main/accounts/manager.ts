@@ -13,6 +13,7 @@ import { LoginService } from '../auth/login'
 import { CurriculumCache } from '../store/cache'
 import { BlockedStore, sanitizeBlocked } from '../store/blocked'
 import { buildCoursesUrl, loadCurriculum } from '../vimaru/curriculum'
+import { RegistrationService } from '../vimaru/registration'
 import { SectionsService } from '../vimaru/sectionsService'
 import { ProfileStore, readStudentProfile } from './profile'
 import { solveJoint, type JointUserInput } from '@services/joint'
@@ -27,6 +28,9 @@ import type {
   JointSolveResponse,
   LoginCredentials,
   LoginProgress,
+  RegisterComponent,
+  RegisterResponse,
+  RegisterTarget,
   TeacherOptionsResult,
   BootstrapResult
 } from '@shared/ipc'
@@ -649,6 +653,94 @@ export class AccountManager {
     } catch (error) {
       return { ok: false, message: errorMessage(error) }
     }
+  }
+
+  /** Tự bấm Đăng ký các lớp đã chọn trên trang courses của tài khoản. */
+  async autoRegister(
+    accountId: string | undefined,
+    targetsInput: unknown
+  ): Promise<RegisterResponse> {
+    const targets = this.sanitizeRegisterTargets(targetsInput)
+    if (targets.length === 0) {
+      return { ok: false, results: [], message: 'Không có lớp hợp lệ để đăng ký.' }
+    }
+    const entry = accountId
+      ? accountId === 'current'
+        ? await this.ensureCurrent()
+        : this.accounts.get(accountId)
+      : await this.ensureCurrent()
+    if (!entry) {
+      return { ok: false, results: [], message: 'Không tìm thấy tài khoản để đăng ký.' }
+    }
+    try {
+      const state = await entry.sessionStore.load()
+      if (!state) {
+        return {
+          ok: false,
+          results: [],
+          message:
+            'Tài khoản chưa có phiên đăng nhập. Hãy đăng nhập lại (hoặc xoá và thêm lại tài khoản nhóm) rồi thử lại.'
+        }
+      }
+      await entry.session.restoreState(state)
+      const url = entry.coursesUrl || (entry.regId ? buildCoursesUrl(entry.regId) : '')
+      if (!url) {
+        return { ok: false, results: [], message: 'Chưa có mã đợt đăng ký của tài khoản này.' }
+      }
+      await entry.session.goto(url)
+      await entry.session.show()
+      const results = await new RegistrationService(entry.session).run(targets)
+      return {
+        ok: results.every((item) => item.ok),
+        results,
+        message: results.some((item) => !item.ok)
+          ? 'Một số lớp chưa đăng ký được; xem chi tiết bên dưới.'
+          : 'Đã bấm Đăng ký cho tất cả lớp đã chọn. Hãy kiểm tra lại trên trang Vimaru.'
+      }
+    } catch (error) {
+      return { ok: false, results: [], message: errorMessage(error) }
+    }
+  }
+
+  private sanitizeRegisterTargets(value: unknown): RegisterTarget[] {
+    if (!Array.isArray(value)) return []
+    const seen = new Set<string>()
+    const targets: RegisterTarget[] = []
+    for (const item of value.slice(0, 20)) {
+      if (!item || typeof item !== 'object') continue
+      const candidate = item as Partial<RegisterTarget>
+      const courseCode = typeof candidate.courseCode === 'string' ? candidate.courseCode.trim() : ''
+      const sectionId = typeof candidate.sectionId === 'string' ? candidate.sectionId.trim() : ''
+      if (!courseCode || !sectionId) continue
+      const key = `${courseCode}|${sectionId}|${candidate.cohort ?? ''}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const components: RegisterComponent[] = []
+      if (Array.isArray(candidate.components)) {
+        for (const component of candidate.components.slice(0, 20)) {
+          if (!component || typeof component !== 'object') continue
+          const componentId =
+            typeof (component as { sectionId?: unknown }).sectionId === 'string'
+              ? (component as { sectionId: string }).sectionId.trim()
+              : ''
+          if (!componentId) continue
+          const cohort = (component as { cohort?: unknown }).cohort
+          components.push({
+            sectionId: componentId,
+            cohort: typeof cohort === 'string' ? cohort : undefined
+          })
+        }
+      }
+      targets.push({
+        courseCode,
+        courseName:
+          typeof candidate.courseName === 'string' ? candidate.courseName.trim() : undefined,
+        sectionId,
+        cohort: typeof candidate.cohort === 'string' ? candidate.cohort : undefined,
+        components
+      })
+    }
+    return targets
   }
 
   async getBlocked(id: string): Promise<Block[]> {

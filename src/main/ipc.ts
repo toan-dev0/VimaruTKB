@@ -32,6 +32,7 @@ import {
   type TeacherOptionsResult,
   type BootstrapResult,
   type LoginProgress,
+  type RegisterResponse,
   type DonateStateView,
   type DonateRecordResult,
   type UpdateStatus
@@ -273,6 +274,20 @@ export function registerIpc(): void {
     async (_event, accountId: unknown): Promise<{ ok: boolean; message?: string }> => {
       return getAccountManager().openRegistration(
         typeof accountId === 'string' ? accountId : undefined
+      )
+    }
+  )
+
+  ipcMain.handle(
+    IpcChannels.registrationAuto,
+    async (_event, payload: unknown): Promise<RegisterResponse> => {
+      const candidate =
+        payload && typeof payload === 'object'
+          ? (payload as { accountId?: unknown; targets?: unknown })
+          : {}
+      return getAccountManager().autoRegister(
+        typeof candidate.accountId === 'string' ? candidate.accountId : undefined,
+        candidate.targets
       )
     }
   )

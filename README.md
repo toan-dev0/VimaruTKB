@@ -1,17 +1,17 @@
 # VIMARU TKB
 
-App desktop **chạy cục bộ trên Windows và Linux**, **chỉ đọc** dữ liệu từ `dktt.vimaru.edu.vn` để **dựng và gợi ý thời khóa biểu** đăng ký học phần. Người dùng tự đăng ký thủ công trên web. **Không backend, không cloud, dữ liệu không gửi đi đâu.**
+App desktop **chạy cục bộ trên Windows và Linux**, **chủ yếu đọc** dữ liệu từ `dktt.vimaru.edu.vn` để **dựng và gợi ý thời khóa biểu** đăng ký học phần. App chỉ bấm **Đăng ký** khi bạn bấm “Tự động đăng ký” và xác nhận danh sách lớp; không tự bấm Đổi lịch/Hủy. **Không backend, không cloud, dữ liệu không gửi đi đâu.**
 
 ## Tính năng
 
-1. Đăng nhập Vimaru (read-only), lưu phiên bằng cookie; mật khẩu chỉ trong RAM.
+1. Đăng nhập Vimaru, lưu phiên bằng cookie; mật khẩu chỉ trong RAM. Đăng ký chỉ khi người dùng xác nhận.
 2. Tải chương trình đào tạo theo học kỳ (mã môn, tên, tín chỉ, trạng thái Đã đạt / Không đủ ĐK / trống).
 3. Tải chi tiết lớp học phần (Nxx, Nxx.THn, lịch, phòng, giảng viên, sĩ số); nhận diện bundle Lý thuyết + TH và lớp 2 buổi/tuần.
 4. Lưới thời khóa biểu Thứ 2–7 × tiết 1–10, đánh dấu thời gian bận/nghỉ (lưu cục bộ).
 5. Tab **Chọn môn đăng ký** (mặc định môn bắt buộc; thể thao chọn đúng 1).
 6. Tự tạo thời khóa biểu hợp lệ bằng bộ giải CSP thuần TypeScript; một lần sinh toàn bộ khung giờ để chọn.
 7. Hiển thị kết quả dạng tuần + danh sách lớp (phòng, giảng viên); xuất phiếu CSV/text, `.ics`, ảnh PNG.
-8. Mở thẳng trang `registration/{regId}/courses` trong **cửa sổ trình duyệt hiển thị của app** để người dùng tự đăng ký; Học chung mở được theo từng tài khoản.
+8. Mở thẳng trang `registration/{regId}/courses` trong **cửa sổ trình duyệt hiển thị của app** hoặc **Tự động đăng ký** sau khi xác nhận danh sách lớp; Học chung mở/tự động theo từng tài khoản.
 9. Cài đặt nhớ đăng nhập (OS keyring) và xoá dữ liệu cục bộ. Đăng nhập có phòng chờ sẽ hiển thị trạng thái và vị trí hàng đợi.
 10. **Xếp lịch nhóm**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
 11. **Chọn giảng viên mong muốn / không mong muốn** theo từng môn: giảng viên bị loại trừ không được xếp nếu còn lớp khác; giảng viên mong muốn được ưu tiên. Áp dụng cho cả lịch cá nhân và học chung.
@@ -94,7 +94,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 - Mật khẩu **không** ghi ra đĩa/log. Chỉ khi bật **Ghi nhớ đăng nhập** và kho bảo mật của hệ điều hành khả dụng, mật khẩu mới được mã hoá qua Electron `safeStorage` (Windows Credential Manager / Linux Secret Service). Kho bảo mật không khả dụng: chỉ lưu phiên đăng nhập.
 - Traffic chỉ tới `dktt.vimaru.edu.vn` (đọc dữ liệu) và GitHub Releases (kiểm tra cập nhật); không telemetry.
 - **Xoá dữ liệu trên máy này** trong tab Cài đặt xoá dữ liệu tạm, phiên đăng nhập, thời gian bận, cài đặt và mật khẩu đã lưu.
-- Màn hình đăng nhập ghi rõ phải dùng tài khoản của `dktt.vimaru.edu.vn`; ứng dụng chỉ đọc dữ liệu, mặc định không lưu mật khẩu và không gửi mật khẩu đến máy chủ khác.
+- Màn hình đăng nhập ghi rõ phải dùng tài khoản của `dktt.vimaru.edu.vn`; ứng dụng chỉ đọc dữ liệu, chỉ bấm Đăng ký khi bạn xác nhận, mặc định không lưu mật khẩu và không gửi mật khẩu đến máy chủ khác.
 
 ## Kiến trúc
 

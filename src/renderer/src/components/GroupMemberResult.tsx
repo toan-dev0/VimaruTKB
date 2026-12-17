@@ -149,6 +149,7 @@ export default function GroupMemberResult({
         solution={solution}
         allowRegistration={allowRegistration}
         accountId={accountId}
+        courseNames={courseNames}
       />
     </details>
   )

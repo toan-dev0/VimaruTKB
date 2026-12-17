@@ -81,6 +81,7 @@ function installApi(overrides: Record<string, unknown> = {}): void {
 describe('UC-10 hành động trên kết quả', () => {
   afterEach(() => {
     delete (window as unknown as { api?: unknown }).api
+    vi.restoreAllMocks()
   })
 
   it('xuất phiếu CSV với đúng dữ liệu lớp', async () => {
@@ -113,6 +114,31 @@ describe('UC-10 hành động trên kết quả', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mở trang đăng ký Vimaru' }))
     await waitFor(() => expect(openRegistration).toHaveBeenCalled())
     expect(await screen.findByRole('status')).toHaveTextContent('Đã mở trang đăng ký')
+  })
+
+  it('tự động đăng ký gọi API với đúng tài khoản và lớp đã chọn', async () => {
+    const autoRegister = vi.fn(async () => ({
+      ok: true,
+      results: [{ courseCode: '17209', sectionId: 'N04', ok: true }],
+      message: 'Đã bấm Đăng ký.'
+    }))
+    installApi({ autoRegister })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(
+      <ResultView
+        solution={solution}
+        allowRegistration
+        courseNames={{ '17209': 'Lý thuyết đồ thị' }}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tự động đăng ký' }))
+    await waitFor(() => expect(autoRegister).toHaveBeenCalled())
+    expect(autoRegister).toHaveBeenCalledWith(
+      undefined,
+      expect.arrayContaining([expect.objectContaining({ courseCode: '17209', sectionId: 'N04' })])
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent('đã bấm Đăng ký')
   })
 
   it('ẩn nút mở trang đăng ký khi chưa có regId', () => {
