@@ -201,7 +201,7 @@ export default function App(): React.JSX.Element {
             setBootstrapInfo(
               rest.stopped
                 ? 'Đã tạm dừng tải nền để ưu tiên đăng ký. Phiên đăng nhập vẫn được giữ.'
-                : 'Đã tải xong dữ liệu các học kỳ còn lại. Phiên đăng nhập được giữ để bạn xếp lịch và tự đăng ký.'
+                : 'Đã tải xong dữ liệu các học kỳ còn lại. Phiên đăng nhập được giữ để bạn xếp lịch và đăng ký.'
             )
           })
           .catch(() => {

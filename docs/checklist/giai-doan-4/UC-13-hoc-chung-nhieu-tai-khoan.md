@@ -37,7 +37,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Thêm 2 tài khoản.
 - [x] Hàng đợi khi thêm tài khoản.
 - [x] Mở trang đăng ký theo tài khoản nhóm.
-- [x] Tự động đăng ký lớp của thành viên.
+- [x] Đăng ký lớp của thành viên.
 - [x] Lớp có TH chỉ bấm lớp TH.
 - [x] Ô bận riêng.
 - [x] Tối ưu môn chung.

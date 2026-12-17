@@ -1,6 +1,6 @@
 # VIMARU TKB
 
-App desktop **chạy cục bộ trên Windows và Linux**, **chủ yếu đọc** dữ liệu từ `dktt.vimaru.edu.vn` để **dựng và gợi ý thời khóa biểu** đăng ký học phần. App chỉ bấm **Đăng ký** khi bạn bấm “Tự động đăng ký” và xác nhận danh sách lớp; không tự bấm Đổi lịch/Hủy. **Không backend, không cloud, dữ liệu không gửi đi đâu.**
+App desktop **chạy cục bộ trên Windows và Linux**, **chủ yếu đọc** dữ liệu từ `dktt.vimaru.edu.vn` để **dựng và gợi ý thời khóa biểu** đăng ký học phần. App chỉ bấm **Đăng ký** khi bạn bấm nút “Đăng ký” và xác nhận danh sách lớp; không tự đăng ký, không tự bấm Đổi lịch/Hủy. **Không backend, không cloud, dữ liệu không gửi đi đâu.**
 
 ## Tính năng
 
@@ -11,7 +11,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chủ yếu đọc*
 5. Tab **Chọn môn đăng ký** (mặc định môn bắt buộc; thể thao chọn đúng 1).
 6. Tự tạo thời khóa biểu hợp lệ bằng bộ giải CSP thuần TypeScript; một lần sinh toàn bộ khung giờ để chọn.
 7. Hiển thị kết quả dạng tuần + danh sách lớp (phòng, giảng viên); xuất phiếu CSV/text, `.ics`, ảnh PNG.
-8. Mở thẳng trang `registration/{regId}/courses` trong **cửa sổ trình duyệt hiển thị của app** hoặc **Tự động đăng ký** sau khi xác nhận danh sách lớp; lớp có TH chỉ cần bấm TH (LT tự đăng ký kèm); Học chung mở/tự động theo từng tài khoản.
+8. Mở thẳng trang `registration/{regId}/courses` trong **cửa sổ trình duyệt hiển thị của app** hoặc bấm **Đăng ký** rồi xác nhận danh sách lớp để app bấm đăng ký; lớp có TH chỉ cần bấm TH (LT tự đăng ký kèm); Học chung đăng ký theo từng tài khoản.
 9. Cài đặt nhớ đăng nhập (OS keyring) và xoá dữ liệu cục bộ. Đăng nhập có phòng chờ sẽ hiển thị trạng thái và vị trí hàng đợi.
 10. **Xếp lịch nhóm**: thêm tài khoản, chọn môn/thời gian bận riêng, xếp lịch chung và tối đa số môn mọi người học cùng lớp.
 11. **Chọn giảng viên mong muốn / không mong muốn** theo từng môn: giảng viên bị loại trừ không được xếp nếu còn lớp khác; giảng viên mong muốn được ưu tiên. Áp dụng cho cả lịch cá nhân và học chung.
@@ -26,8 +26,8 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chủ yếu đọc*
 20. **Sinh tất cả khung giờ**: bấm Tạo một lần sinh toàn bộ bố cục, phân trang thư viện; chọn lớp khác cùng giờ để đổi giảng viên/phòng.
 21. **Chi tiết Lý thuyết/Thực hành**: bảng tách dòng LT/TH với thời gian, phòng, giảng viên riêng; lưới ghi (TH1) ở ô thực hành.
 
-> App chỉ bấm `Đăng ký` khi bạn dùng nút **Tự động đăng ký** và xác nhận danh sách lớp; không bấm `Đổi lịch` / `Hủy đăng ký`.
-> Tài khoản thêm vào nhóm được **lưu metadata + dữ liệu chương trình/lớp + cookie phiên trên máy** (không lưu mật khẩu) để mở lại app vẫn còn và tiếp tục tự đăng ký được. Muốn cập nhật dữ liệu mới, xoá tài khoản rồi thêm lại.
+> App chỉ bấm `Đăng ký` khi bạn dùng nút **Đăng ký** và xác nhận danh sách lớp; không bấm `Đổi lịch` / `Hủy đăng ký`.
+> Tài khoản thêm vào nhóm được **lưu metadata + dữ liệu chương trình/lớp + cookie phiên trên máy** (không lưu mật khẩu) để mở lại app vẫn còn và tiếp tục đăng ký được. Muốn cập nhật dữ liệu mới, xoá tài khoản rồi thêm lại.
 
 ## Yêu cầu
 
@@ -76,7 +76,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 ### Smoke test trên máy sạch
 
 1. Cài/chạy gói vừa build (không cài Node/Electron).
-2. Mở app → đăng nhập bằng tài khoản dktt.vimaru.edu.vn; app tự tải dữ liệu tất cả học kỳ và giữ phiên để xếp lịch/tự đăng ký (không cần nhấn tải). Bấm Đăng xuất trong Cài đặt khi không dùng nữa.
+2. Mở app → đăng nhập bằng tài khoản dktt.vimaru.edu.vn; app tự tải dữ liệu tất cả học kỳ và giữ phiên để xếp lịch/đăng ký (không cần nhấn tải). Bấm Đăng xuất trong Cài đặt khi không dùng nữa.
 3. Tab **Chọn môn đăng ký** → tích môn; tab **Xếp thời khóa biểu** → đánh dấu thời gian bận → **Tạo thời khóa biểu**.
 4. Xuất phiếu Excel (CSV), lịch (.ics), ảnh; nhấn **Mở trang đăng ký Vimaru**.
 

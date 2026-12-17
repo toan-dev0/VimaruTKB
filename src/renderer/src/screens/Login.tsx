@@ -49,9 +49,9 @@ export default function Login({ onSuccess }: LoginProps): React.JSX.Element {
 
       <div className="login-security" role="note">
         <strong>Cam kết bảo mật:</strong> ứng dụng chủ yếu đọc dữ liệu; chỉ bấm Đăng ký khi bạn xác
-        nhận ở nút “Tự động đăng ký”. Mật khẩu chỉ dùng để đăng nhập trực tiếp vào
-        dktt.vimaru.edu.vn; mặc định không lưu trên máy và không gửi đến máy chủ nào khác. Nếu bạn
-        bật “Ghi nhớ đăng nhập”, mật khẩu chỉ được lưu bằng kho bảo mật của hệ điều hành.
+        nhận ở nút “Đăng ký”. Mật khẩu chỉ dùng để đăng nhập trực tiếp vào dktt.vimaru.edu.vn; mặc
+        định không lưu trên máy và không gửi đến máy chủ nào khác. Nếu bạn bật “Ghi nhớ đăng nhập”,
+        mật khẩu chỉ được lưu bằng kho bảo mật của hệ điều hành.
       </div>
 
       <form onSubmit={handleSubmit} className="form-grid">

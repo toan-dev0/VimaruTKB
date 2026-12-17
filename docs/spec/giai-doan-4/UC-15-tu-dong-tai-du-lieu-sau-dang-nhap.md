@@ -7,7 +7,7 @@
 | Tác nhân | Sinh viên |
 | Loại | MỚI |
 | Đợt | 4 – Học chung nhiều tài khoản (Group planner) |
-| Màn hình / IPC | IPC data:bootstrap; tải kỳ hiện tại trước, tải nền kỳ còn lại; giữ phiên để tự đăng ký |
+| Màn hình / IPC | IPC data:bootstrap; tải kỳ hiện tại trước, tải nền kỳ còn lại; giữ phiên để đăng ký |
 | Dữ liệu | Cache chương trình + sections của tất cả học kỳ |
 
 ## Phụ thuộc
@@ -19,7 +19,7 @@
 
 ## Mô tả
 
-Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình và lớp/lịch/giảng viên của học kỳ hiện tại trước để vào app ngay; các học kỳ còn lại tải tiếp ở nền. App giữ phiên đăng nhập để xếp lịch và tự đăng ký; chỉ đăng xuất khi người dùng bấm Đăng xuất.
+Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình và lớp/lịch/giảng viên của học kỳ hiện tại trước để vào app ngay; các học kỳ còn lại tải tiếp ở nền. App giữ phiên đăng nhập để xếp lịch và đăng ký; chỉ đăng xuất khi người dùng bấm Đăng xuất.
 
 ## Điều kiện trước
 
@@ -33,7 +33,7 @@ Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình v�
 3. Tải lớp (kèm lịch, GV, sĩ số) của học kỳ hiện tại rồi mở màn hình chính ngay.
 4. Hiển thị trạng thái đang tải nền các học kỳ còn lại.
 5. Tác vụ nền tải tiếp lớp của các học kỳ còn lại; giữ phiên và cache.
-6. Khi người dùng mở/tự đăng ký, tạm dừng tải nền để ưu tiên đăng ký.
+6. Khi người dùng mở/đăng ký, tạm dừng tải nền để ưu tiên đăng ký.
 7. Thông báo rõ khi tải nền xong, tạm dừng hoặc gặp lỗi.
 
 ## Luồng thay thế / ngoại lệ
@@ -49,8 +49,8 @@ Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình v�
 - [ ] Màn hình chờ có animation/trạng thái để biết app đang hoạt động.
 - [ ] Các học kỳ còn lại được tải tiếp ở nền.
 - [ ] Tải nền không chặn xếp lịch với dữ liệu kỳ hiện tại đã có.
-- [ ] Khi tự đăng ký, tải nền được tạm dừng để ưu tiên đăng ký.
-- [ ] Giữ phiên sau khi tải nền để xếp lịch và tự đăng ký.
+- [ ] Khi đăng ký, tải nền được tạm dừng để ưu tiên đăng ký.
+- [ ] Giữ phiên sau khi tải nền để xếp lịch và đăng ký.
 - [ ] Vẫn xếp lịch/đăng ký được bằng cache + phiên đã giữ.
 - [ ] Có thông báo lỗi/cảnh báo rõ ràng.
 - [ ] Áp dụng cho tài khoản chính và tài khoản thêm trong Học chung.

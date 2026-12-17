@@ -13,13 +13,13 @@
 ## Phụ thuộc
 
 - [T-01 Khung dự án Electron + TypeScript + React](T-01-khung-du-an-electron-typescript-react.md)
-- [T-03 Lớp automation read-only & quản lý phiên](T-03-lop-automation-read-only-va-phien.md)
+- [T-03 Lớp automation & quản lý phiên](T-03-lop-automation-read-only-va-phien.md)
 
 Được dùng bởi: UC-02, UC-12, UC-15
 
 ## Mô tả
 
-Người dùng nhập mã sinh viên + mật khẩu; app đăng nhập `dktt.vimaru.edu.vn`, xác nhận vào được trang chính, lưu phiên để tải dữ liệu. Nếu web có phòng chờ, app hiển thị đang đợi và số thứ tự cho đến khi được vào. App giữ phiên để xếp lịch và tự đăng ký; chỉ đăng xuất khi người dùng bấm Đăng xuất (UC-12) hoặc phiên hết hạn.
+Người dùng nhập mã sinh viên + mật khẩu; app đăng nhập `dktt.vimaru.edu.vn`, xác nhận vào được trang chính, lưu phiên để tải dữ liệu. Nếu web có phòng chờ, app hiển thị đang đợi và số thứ tự cho đến khi được vào. App giữ phiên để xếp lịch và đăng ký; chỉ đăng xuất khi người dùng bấm Đăng xuất (UC-12) hoặc phiên hết hạn.
 
 ## Điều kiện trước
 
@@ -44,7 +44,7 @@ Người dùng nhập mã sinh viên + mật khẩu; app đăng nhập `dktt.vim
 
 - [ ] Đăng nhập đúng → vào được trang chính và lưu phiên tạm.
 - [ ] Đăng nhập sai → thông báo lỗi, không lưu phiên.
-- [ ] Phiên được giữ để xếp lịch/tự đăng ký; chỉ xoá khi bấm Đăng xuất (UC-12).
+- [ ] Phiên được giữ để xếp lịch/đăng ký; chỉ xoá khi bấm Đăng xuất (UC-12).
 - [ ] Hiển thị được đang đăng nhập / đang đợi / vị trí hàng đợi.
 - [ ] Mật khẩu không được ghi ra đĩa hay log.
 
@@ -55,7 +55,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Đăng nhập đúng và sai.
 - [ ] Không lưu mật khẩu.
 - [ ] Khôi phục phiên tạm để tải dữ liệu.
-- [ ] Giữ phiên để xếp lịch/tự đăng ký.
+- [ ] Giữ phiên để xếp lịch/đăng ký.
 - [ ] Báo vị trí hàng đợi.
 
 ## Định nghĩa hoàn thành

@@ -1,4 +1,4 @@
-# T-03: Lớp automation read-only & quản lý phiên
+# T-03: Lớp automation & quản lý phiên
 
 | | |
 | --- | --- |
@@ -7,18 +7,18 @@
 | Tác nhân | Dev |
 | Loại | MỚI |
 | Đợt | 1 – Nền tảng & đọc dữ liệu (read-only) |
-| Màn hình / IPC | Hàm mở trang ẩn, chờ selector, đọc DOM; lưu/khôi phục storage_state |
+| Màn hình / IPC | Hàm mở trang ẩn/hiện, chờ selector, đọc DOM; lưu/khôi phục storage_state |
 | Dữ liệu | storage_state (cookie) cục bộ |
 
 ## Phụ thuộc
 
 - [T-01 Khung dự án Electron + TypeScript + React](T-01-khung-du-an-electron-typescript-react.md)
 
-Được dùng bởi: UC-01, UC-02, UC-03, T-07
+Được dùng bởi: UC-01, UC-02, UC-03, UC-10, T-07
 
 ## Mô tả
 
-Bọc Chromium ẩn (BrowserWindow ẩn của Electron hoặc Playwright) CHỈ để đọc. Không tồn tại lệnh click nút ghi (Đăng ký/Đổi lịch/Hủy). Quản lý cookie để tái dùng phiên.
+Bọc Chromium (cửa sổ ẩn hoặc hiện) để đăng nhập/đọc dữ liệu. Chỉ module Đăng ký (UC-10) được click nút Đăng ký sau khi người dùng xác nhận; không bấm Đổi lịch/Hủy. Quản lý cookie để tái dùng phiên.
 
 ## Điều kiện trước
 
@@ -27,8 +27,8 @@ Bọc Chromium ẩn (BrowserWindow ẩn của Electron hoặc Playwright) CHỈ 
 
 ## Luồng chính
 
-1. Mở trang trong cửa sổ ẩn, chờ theo selector (không dùng networkidle vì Blazor giữ WebSocket).
-2. Đọc DOM/text trả về cho service; không thao tác ghi.
+1. Mở trang trong cửa sổ ẩn/hiện theo yêu cầu, chờ theo selector (không dùng networkidle vì Blazor giữ WebSocket).
+2. Đọc DOM/text trả về cho service; chỉ module Đăng ký được click Đăng ký sau xác nhận.
 3. Lưu storage_state (cookie) sau khi đăng nhập; khôi phục ở lần sau.
 4. Đóng trang/giải phóng tài nguyên sau khi đọc xong.
 
@@ -40,7 +40,7 @@ Bọc Chromium ẩn (BrowserWindow ẩn của Electron hoặc Playwright) CHỈ 
 ## Tiêu chí nghiệm thu
 
 - [ ] Mở được trang và đọc được DOM theo selector.
-- [ ] Module không chứa bất kỳ lệnh click nút ghi nào.
+- [ ] Không có lệnh click Đổi lịch/Hủy; click Đăng ký chỉ trong UC-10 sau xác nhận.
 - [ ] Lưu và khôi phục được phiên qua storage_state.
 
 ## Test tối thiểu
@@ -50,7 +50,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Đọc dữ liệu khi có phiên hợp lệ.
 - [ ] Khôi phục phiên không cần đăng nhập lại.
 - [ ] Xử lý lỗi circuit/mạng có kiểm soát.
-- [ ] Rà soát mã: không có hành động ghi.
+- [ ] Rà soát mã: click Đăng ký chỉ ở module có xác nhận; không click Đổi lịch/Hủy.
 
 ## Định nghĩa hoàn thành
 

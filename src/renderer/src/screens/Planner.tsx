@@ -426,7 +426,9 @@ export default function Planner({
         )}
         <footer className="export-foot">
           <span>Tạo bởi VIMARU TKB</span>
-          <span>Thời khóa biểu chỉ mang tính gợi ý, bạn tự đăng ký trên Vimaru.</span>
+          <span>
+            Thời khóa biểu chỉ mang tính gợi ý; bấm Đăng ký để app đăng ký sau khi bạn xác nhận.
+          </span>
         </footer>
       </div>
 

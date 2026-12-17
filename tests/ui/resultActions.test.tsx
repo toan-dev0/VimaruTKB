@@ -116,14 +116,13 @@ describe('UC-10 hành động trên kết quả', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Đã mở trang đăng ký')
   })
 
-  it('tự động đăng ký gọi API với đúng tài khoản và lớp đã chọn', async () => {
+  it('chỉ đăng ký sau khi người dùng bấm nút xác nhận', async () => {
     const autoRegister = vi.fn(async () => ({
       ok: true,
       results: [{ courseCode: '17209', sectionId: 'N04', ok: true }],
       message: 'Đã bấm Đăng ký.'
     }))
     installApi({ autoRegister })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(
       <ResultView
         solution={solution}
@@ -132,13 +131,28 @@ describe('UC-10 hành động trên kết quả', () => {
       />
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tự động đăng ký' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký' }))
+    expect(autoRegister).not.toHaveBeenCalled()
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Lý thuyết đồ thị')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đăng ký' }))
     await waitFor(() => expect(autoRegister).toHaveBeenCalled())
     expect(autoRegister).toHaveBeenCalledWith(
       undefined,
       expect.arrayContaining([expect.objectContaining({ courseCode: '17209', sectionId: 'N04' })])
     )
     expect(await screen.findByRole('status')).toHaveTextContent('đã bấm Đăng ký')
+  })
+
+  it('huỷ xác nhận thì không gọi đăng ký', () => {
+    const autoRegister = vi.fn()
+    installApi({ autoRegister })
+    render(<ResultView solution={solution} allowRegistration />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Huỷ' }))
+    expect(autoRegister).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('ẩn nút mở trang đăng ký khi chưa có regId', () => {

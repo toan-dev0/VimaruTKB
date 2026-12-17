@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { RegisterTarget } from '@shared/ipc'
 import { overlaps, overlapsAny } from '@shared/time'
 import type { Block } from '@shared/types'
 import type { SectionChoice, Solution } from '@services/solver'
@@ -171,6 +172,7 @@ export function ResultActions({
   const [actionMessage, setActionMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState(false)
   const [actionBusy, setActionBusy] = useState(false)
+  const [confirmTargets, setConfirmTargets] = useState<RegisterTarget[] | null>(null)
 
   async function openRegistration(): Promise<void> {
     setActionBusy(true)
@@ -190,13 +192,8 @@ export function ResultActions({
     }
   }
 
-  async function autoRegister(): Promise<void> {
-    if (!window.api.autoRegister) {
-      setActionError(true)
-      setActionMessage('Bản ứng dụng này không hỗ trợ tự đăng ký.')
-      return
-    }
-    const targets = solution.assignments.map((assignment) => ({
+  function registrationTargets(): RegisterTarget[] {
+    return solution.assignments.map((assignment) => ({
       courseCode: assignment.courseCode,
       courseName: courseNames?.[assignment.courseCode],
       sectionId: assignment.sectionId,
@@ -205,19 +202,21 @@ export function ResultActions({
         .filter((component) => !component.cohort || component.cohort === assignment.cohort)
         .map((component) => ({ sectionId: component.name, cohort: component.cohort }))
     }))
-    const lines = targets.map(
-      (target) =>
-        `${courseNames?.[target.courseCode] ?? target.courseCode} (${target.sectionId}${
-          target.cohort ? `-${target.cohort}` : ''
-        })`
-    )
-    if (
-      !window.confirm(
-        `Tự động bấm Đăng ký cho ${targets.length} lớp?\n\n${lines.join('\n')}\n\nChỉ tiếp tục nếu đây là các lớp bạn muốn đăng ký.`
-      )
-    ) {
+  }
+
+  function prepareRegister(): void {
+    if (!window.api.autoRegister) {
+      setActionError(true)
+      setActionMessage('Bản ứng dụng này không hỗ trợ đăng ký tự động.')
       return
     }
+    setActionError(false)
+    setActionMessage(null)
+    setConfirmTargets(registrationTargets())
+  }
+
+  async function executeRegister(targets: RegisterTarget[]): Promise<void> {
+    if (!window.api.autoRegister) return
     setActionBusy(true)
     try {
       const result = await window.api.autoRegister(accountId, targets)
@@ -229,9 +228,10 @@ export function ResultActions({
         )
         .join(' · ')
       setActionMessage([result.message, detail].filter(Boolean).join(' '))
+      setConfirmTargets(null)
     } catch {
       setActionError(true)
-      setActionMessage('Không tự đăng ký được. Hãy thử lại hoặc đăng ký thủ công.')
+      setActionMessage('Không đăng ký được. Hãy thử lại hoặc đăng ký thủ công.')
     } finally {
       setActionBusy(false)
     }
@@ -309,8 +309,8 @@ export function ResultActions({
         </button>
         {allowRegistration && (
           <>
-            <button type="button" onClick={() => void autoRegister()} disabled={actionBusy}>
-              {actionBusy ? 'Đang xử lý…' : 'Tự động đăng ký'}
+            <button type="button" onClick={prepareRegister} disabled={actionBusy}>
+              Đăng ký
             </button>
             <button type="button" onClick={() => void openRegistration()} disabled={actionBusy}>
               Mở trang đăng ký Vimaru
@@ -318,6 +318,36 @@ export function ResultActions({
           </>
         )}
       </div>
+      {confirmTargets && (
+        <div className="notice warn" role="alertdialog" aria-label="Xác nhận đăng ký">
+          <p>Xác nhận để app bấm Đăng ký cho {confirmTargets.length} lớp:</p>
+          <ul>
+            {confirmTargets.map((target) => (
+              <li key={`${target.courseCode}-${target.sectionId}-${target.cohort ?? ''}`}>
+                {courseNames?.[target.courseCode] ?? target.courseCode} – {target.sectionId}
+                {target.cohort ? ` (${target.cohort})` : ''}
+              </li>
+            ))}
+          </ul>
+          <div className="toolbar">
+            <button
+              type="button"
+              onClick={() => void executeRegister(confirmTargets)}
+              disabled={actionBusy}
+            >
+              {actionBusy ? 'Đang đăng ký…' : 'Xác nhận đăng ký'}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setConfirmTargets(null)}
+              disabled={actionBusy}
+            >
+              Huỷ
+            </button>
+          </div>
+        </div>
+      )}
       {actionMessage && (
         <p className={actionError ? 'notice error' : 'notice success'} role="status">
           {actionMessage}

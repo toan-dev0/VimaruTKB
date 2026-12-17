@@ -35,7 +35,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Nội dung phiếu.
 - [x] Mở URL đúng regId.
 - [x] Mở đăng ký theo tài khoản nhóm.
-- [x] Tự động đăng ký đúng lớp sau xác nhận.
+- [x] Đăng ký đúng lớp sau xác nhận.
 - [x] Lớp có TH chỉ bấm lớp TH.
 - [x] Xuất file.
 
