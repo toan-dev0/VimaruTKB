@@ -441,7 +441,13 @@ export default function Planner({
         />
       )}
 
-      {solution && <ResultActions solution={solution} allowRegistration={Boolean(regId)} />}
+      {solution && (
+        <ResultActions
+          solution={solution}
+          allowRegistration={Boolean(regId)}
+          courseNames={courseNames}
+        />
+      )}
     </section>
   )
 }

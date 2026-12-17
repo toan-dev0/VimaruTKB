@@ -39,7 +39,8 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Vào app trước khi tải nền xong.
 - [x] Có animation ở màn hình chờ.
 - [x] Tải nền đủ sections của các học kỳ còn lại.
-- [x] Tự đăng xuất sau khi tải nền xong.
+- [x] Giữ phiên sau khi tải nền để tự đăng ký.
+- [x] Tạm dừng tải nền khi đăng ký.
 - [x] Xếp lịch được trong khi tải nền.
 - [x] Lỗi mạng dùng cache.
 - [x] Nhóm tự nạp.

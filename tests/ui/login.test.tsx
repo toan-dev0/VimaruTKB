@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Login from '@renderer/screens/Login'
-import type { AppApi } from '@shared/ipc'
+import type { AppApi, LoginProgress, LoginResult } from '@shared/ipc'
 
 function fillForm(): void {
   fireEvent.change(screen.getByLabelText(/Tài khoản Vimaru/), { target: { value: 'SV001' } })
@@ -115,6 +115,29 @@ describe('UC-01 form đăng nhập', () => {
     expect(password.type).toBe('text')
     fireEvent.click(screen.getByRole('button', { name: 'Ẩn mật khẩu' }))
     expect(password.type).toBe('password')
+  })
+
+  it('hiển thị vị trí hàng đợi khi Vimaru có phòng chờ', async () => {
+    let pushProgress: (progress: LoginProgress) => void = () => undefined
+    const login = vi.fn(() => new Promise<LoginResult>(() => undefined))
+    setApi(login)
+    ;(window.api as AppApi).onLoginProgress = (callback) => {
+      pushProgress = callback
+      return () => undefined
+    }
+    render(<Login />)
+
+    fillForm()
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập Vimaru' }))
+    pushProgress({
+      phase: 'queue',
+      message: 'Bạn đang trong hàng đợi',
+      position: '42',
+      detail: 'Số thứ tự hiện tại.'
+    })
+
+    expect(await screen.findByText(/vị trí 42/)).toBeInTheDocument()
+    expect(screen.getByText(/Số thứ tự hiện tại/)).toBeInTheDocument()
   })
 
   it('hiển thị lỗi khi đăng nhập sai', async () => {

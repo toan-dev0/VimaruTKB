@@ -32,6 +32,7 @@ export class RegistrationService {
       let opened: boolean
       try {
         await this.closeModal()
+        await sleep(300)
         opened = await this.openCourseModal(target)
       } catch {
         opened = false
@@ -129,7 +130,9 @@ export class RegistrationService {
           const buttons=[...document.querySelectorAll('.modal.show button, .modal.d-block button, .swal2-popup button')];
           const confirm=buttons.find(function(b){
             const t=(b.textContent||'').trim().toLowerCase();
-            return !b.disabled && (t==='đồng ý'||t==='xác nhận'||t==='ok');
+            if(b.disabled) return false;
+            if(t==='đồng ý'||t==='xác nhận'||t==='ok'||t==='có') return true;
+            return t==='đăng ký' && !b.closest('tbody');
           });
           if(confirm){confirm.click();return true;}
           return false;

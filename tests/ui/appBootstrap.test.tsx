@@ -125,10 +125,9 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
       loaded: 10,
       failed: [],
       noClasses: [],
-      warnings: [],
-      loggedOut: true
+      warnings: []
     })
-    expect(await screen.findByText(/đăng xuất khỏi Vimaru/)).toBeInTheDocument()
+    expect(await screen.findByText(/Phiên đăng nhập được giữ/)).toBeInTheDocument()
     await waitFor(() =>
       expect(screen.queryByText(/Đang tải dữ liệu các học kỳ còn lại/)).not.toBeInTheDocument()
     )

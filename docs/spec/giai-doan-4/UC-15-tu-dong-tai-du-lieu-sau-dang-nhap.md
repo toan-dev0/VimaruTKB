@@ -7,7 +7,7 @@
 | Tác nhân | Sinh viên |
 | Loại | MỚI |
 | Đợt | 4 – Học chung nhiều tài khoản (Group planner) |
-| Màn hình / IPC | IPC data:bootstrap; tải kỳ hiện tại trước, tải nền kỳ còn lại; tự đăng xuất khi xong |
+| Màn hình / IPC | IPC data:bootstrap; tải kỳ hiện tại trước, tải nền kỳ còn lại; giữ phiên để tự đăng ký |
 | Dữ liệu | Cache chương trình + sections của tất cả học kỳ |
 
 ## Phụ thuộc
@@ -19,7 +19,7 @@
 
 ## Mô tả
 
-Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình và lớp/lịch/giảng viên của học kỳ hiện tại trước để vào app ngay; các học kỳ còn lại tải tiếp ở nền. Khi tải nền xong, app tự đăng xuất khỏi Vimaru nhưng giữ cache để xếp lịch offline.
+Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình và lớp/lịch/giảng viên của học kỳ hiện tại trước để vào app ngay; các học kỳ còn lại tải tiếp ở nền. App giữ phiên đăng nhập để xếp lịch và tự đăng ký; chỉ đăng xuất khi người dùng bấm Đăng xuất.
 
 ## Điều kiện trước
 
@@ -32,15 +32,16 @@ Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình v�
 2. Tải chương trình đào tạo và lưu cache.
 3. Tải lớp (kèm lịch, GV, sĩ số) của học kỳ hiện tại rồi mở màn hình chính ngay.
 4. Hiển thị trạng thái đang tải nền các học kỳ còn lại.
-5. Tác vụ nền tải tiếp lớp của các học kỳ còn lại; xong thì tự đăng xuất và giữ cache.
-6. Thông báo rõ khi tải nền xong hoặc gặp lỗi.
+5. Tác vụ nền tải tiếp lớp của các học kỳ còn lại; giữ phiên và cache.
+6. Khi người dùng mở/tự đăng ký, tạm dừng tải nền để ưu tiên đăng ký.
+7. Thông báo rõ khi tải nền xong, tạm dừng hoặc gặp lỗi.
 
 ## Luồng thay thế / ngoại lệ
 
 - Mạng lỗi: dùng cache cũ + banner cảnh báo, có nút thử lại.
 - Phiên hết hạn khi tải nền: vẫn dùng dữ liệu kỳ hiện tại, báo cần đăng nhập lại để tải nốt.
-- Một số môn lỗi khi tải nền: giữ phiên để thử lại, chưa tự đăng xuất.
-- Một số môn không có lớp: ghi cảnh báo, vẫn đăng xuất nếu không còn lỗi.
+- Một số môn lỗi khi tải nền: giữ phiên để thử lại.
+- Một số môn không có lớp: ghi cảnh báo, vẫn giữ phiên.
 
 ## Tiêu chí nghiệm thu
 
@@ -48,8 +49,9 @@ Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình v�
 - [ ] Màn hình chờ có animation/trạng thái để biết app đang hoạt động.
 - [ ] Các học kỳ còn lại được tải tiếp ở nền.
 - [ ] Tải nền không chặn xếp lịch với dữ liệu kỳ hiện tại đã có.
-- [ ] Tự đăng xuất sau khi tải xong toàn bộ dữ liệu.
-- [ ] Sau khi đăng xuất vẫn xếp lịch được bằng cache đã tải.
+- [ ] Khi tự đăng ký, tải nền được tạm dừng để ưu tiên đăng ký.
+- [ ] Giữ phiên sau khi tải nền để xếp lịch và tự đăng ký.
+- [ ] Vẫn xếp lịch/đăng ký được bằng cache + phiên đã giữ.
 - [ ] Có thông báo lỗi/cảnh báo rõ ràng.
 - [ ] Áp dụng cho tài khoản chính và tài khoản thêm trong Học chung.
 - [ ] Có test/E2E và kiểm chứng dữ liệu thật.
@@ -62,8 +64,10 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Vào app trước khi tải nền xong.
 - [ ] Có animation ở màn hình chờ.
 - [ ] Tải nền đủ sections của các học kỳ còn lại.
-- [ ] Tự đăng xuất sau khi tải nền xong.
+- [ ] Giữ phiên sau khi tải nền.
+- [ ] Xếp lịch/đăng ký được sau khi tải nền.
 - [ ] Xếp lịch được trong khi tải nền.
+- [ ] Tạm dừng tải nền khi đăng ký.
 - [ ] Lỗi mạng dùng cache.
 - [ ] Nhóm tự nạp.
 

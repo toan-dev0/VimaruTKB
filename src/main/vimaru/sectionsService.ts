@@ -21,7 +21,10 @@ export class SectionsService {
    * Đọc danh sách lớp cho các môn cần xếp lịch (chỉ đọc), ưu tiên cache.
    * Môn lỗi modal bị bỏ qua kèm danh sách rỗng thay vì làm hỏng cả lượt.
    */
-  async loadForCourses(codes: string[]): Promise<Record<string, Section[]>> {
+  async loadForCourses(
+    codes: string[],
+    shouldStop?: () => boolean
+  ): Promise<Record<string, Section[]>> {
     const valid = codes.filter((code) => SAFE_CODE.test(code))
     const current = await this.cache.load()
     if (!current) {
@@ -48,6 +51,7 @@ export class SectionsService {
 
       const loaded: Record<string, Section[]> = {}
       for (const code of missing) {
+        if (shouldStop?.()) break
         try {
           loaded[code] = await loadSections(this.session, code)
         } catch {

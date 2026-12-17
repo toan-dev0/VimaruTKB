@@ -8,7 +8,7 @@
 | Loại | MỚI |
 | Đợt | 4 – Học chung nhiều tài khoản (Group planner) |
 | Màn hình / IPC | Tab Học chung: tài khoản lưu trên máy, chọn môn/ô bận, GV chung, xếp lịch, mở đăng ký, lưu kết quả, xuất ảnh/phiếu |
-| Dữ liệu | Metadata + cache từng tài khoản trên đĩa, ô bận riêng, GV chung theo môn chung, groupPlan trong uiState |
+| Dữ liệu | Metadata + cache + cookie phiên từng tài khoản trên đĩa, ô bận riêng, GV chung theo môn chung, groupPlan trong uiState |
 
 ## Phụ thuộc
 
@@ -31,7 +31,7 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 1. Đăng nhập tài khoản hiện tại và thêm tài khoản khác bằng mã sinh viên/mật khẩu.
 2. Khi thêm tài khoản, hiển thị trạng thái đang đăng nhập / đang đợi / vị trí hàng đợi.
 3. Hệ thống lấy tên, chương trình học kỳ và danh sách lớp của từng tài khoản (read-only).
-4. Lưu metadata + cache chương trình/lớp của từng tài khoản trên máy để mở lại app vẫn còn.
+4. Lưu metadata + cache chương trình/lớp + cookie phiên của từng tài khoản (không lưu mật khẩu) để mở lại app vẫn còn và tiếp tục tự đăng ký được.
 5. Lưu kết quả xếp lịch nhóm (môn chung, lớp, giảng viên, TKB từng người) và khôi phục khi cấu hình không đổi.
 6. Với mỗi người: chọn môn cần xếp và tích ô bận/không muốn học.
 7. Môn từ 2 thành viên trở lên dùng chung một bảng chọn GV; thay đổi áp dụng cho tất cả.

@@ -170,8 +170,10 @@ export function ResultActions({
 }: ResultActionsProps): React.JSX.Element {
   const [actionMessage, setActionMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState(false)
+  const [actionBusy, setActionBusy] = useState(false)
 
   async function openRegistration(): Promise<void> {
+    setActionBusy(true)
     try {
       const result = await window.api.openRegistration(accountId)
       setActionError(!result.ok)
@@ -183,6 +185,8 @@ export function ResultActions({
     } catch {
       setActionError(true)
       setActionMessage('Không mở được trang đăng ký.')
+    } finally {
+      setActionBusy(false)
     }
   }
 
@@ -214,6 +218,7 @@ export function ResultActions({
     ) {
       return
     }
+    setActionBusy(true)
     try {
       const result = await window.api.autoRegister(accountId, targets)
       setActionError(!result.ok)
@@ -227,6 +232,8 @@ export function ResultActions({
     } catch {
       setActionError(true)
       setActionMessage('Không tự đăng ký được. Hãy thử lại hoặc đăng ký thủ công.')
+    } finally {
+      setActionBusy(false)
     }
   }
 
@@ -302,10 +309,10 @@ export function ResultActions({
         </button>
         {allowRegistration && (
           <>
-            <button type="button" onClick={() => void autoRegister()}>
-              Tự động đăng ký
+            <button type="button" onClick={() => void autoRegister()} disabled={actionBusy}>
+              {actionBusy ? 'Đang xử lý…' : 'Tự động đăng ký'}
             </button>
-            <button type="button" onClick={() => void openRegistration()}>
+            <button type="button" onClick={() => void openRegistration()} disabled={actionBusy}>
               Mở trang đăng ký Vimaru
             </button>
           </>

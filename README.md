@@ -26,8 +26,8 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chủ yếu đọc*
 20. **Sinh tất cả khung giờ**: bấm Tạo một lần sinh toàn bộ bố cục, phân trang thư viện; chọn lớp khác cùng giờ để đổi giảng viên/phòng.
 21. **Chi tiết Lý thuyết/Thực hành**: bảng tách dòng LT/TH với thời gian, phòng, giảng viên riêng; lưới ghi (TH1) ở ô thực hành.
 
-> App **không** tự đăng ký/hủy, không bấm `Đăng ký` / `Đổi lịch` / `Hủy đăng ký` trong dòng lớp học phần.
-> Tài khoản thêm vào nhóm được **lưu metadata + dữ liệu chương trình/lớp đã tải trên máy** (không lưu mật khẩu). Mở lại app vẫn còn; muốn cập nhật dữ liệu mới, xoá tài khoản rồi thêm lại.
+> App chỉ bấm `Đăng ký` khi bạn dùng nút **Tự động đăng ký** và xác nhận danh sách lớp; không bấm `Đổi lịch` / `Hủy đăng ký`.
+> Tài khoản thêm vào nhóm được **lưu metadata + dữ liệu chương trình/lớp + cookie phiên trên máy** (không lưu mật khẩu) để mở lại app vẫn còn và tiếp tục tự đăng ký được. Muốn cập nhật dữ liệu mới, xoá tài khoản rồi thêm lại.
 
 ## Yêu cầu
 
@@ -76,7 +76,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 ### Smoke test trên máy sạch
 
 1. Cài/chạy gói vừa build (không cài Node/Electron).
-2. Mở app → đăng nhập bằng tài khoản dktt.vimaru.edu.vn; app tự tải dữ liệu tất cả học kỳ rồi tự đăng xuất khỏi web (không cần nhấn tải).
+2. Mở app → đăng nhập bằng tài khoản dktt.vimaru.edu.vn; app tự tải dữ liệu tất cả học kỳ và giữ phiên để xếp lịch/tự đăng ký (không cần nhấn tải). Bấm Đăng xuất trong Cài đặt khi không dùng nữa.
 3. Tab **Chọn môn đăng ký** → tích môn; tab **Xếp thời khóa biểu** → đánh dấu thời gian bận → **Tạo thời khóa biểu**.
 4. Xuất phiếu Excel (CSV), lịch (.ics), ảnh; nhấn **Mở trang đăng ký Vimaru**.
 
@@ -84,7 +84,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 
 - Section của nhiều môn được ghi cache **một lần theo lô**, tránh đọc/ghi lại toàn bộ JSON mỗi môn.
 - Việc tải section được **xếp hàng theo tài khoản**, không chạy song song giữa tự-tải nền và bấm tạo lịch.
-- Tài khoản thêm trong nhóm **đóng cửa sổ Chromium ẩn** sau mỗi lần đọc; không lưu phiên/mật khẩu, chỉ lưu dữ liệu đã tải trên đĩa.
+- Tài khoản thêm trong nhóm **đóng cửa sổ Chromium ẩn** sau mỗi lần đọc; không lưu mật khẩu, lưu cookie phiên + dữ liệu đã tải trên đĩa để dùng lại.
 - Thư viện khung giờ giới hạn tối đa **48 phương án** để tránh phình DOM/bộ nhớ.
 - Cập nhật được kiểm tra ngay khi mở app, không chặn đăng nhập hay tải dữ liệu.
 

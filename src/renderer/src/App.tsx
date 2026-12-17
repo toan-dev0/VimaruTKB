@@ -175,12 +175,6 @@ export default function App(): React.JSX.Element {
             }. ${parts.join(' ')}`
           )
         }
-        if (result.loggedOut) {
-          setBootstrapInfo(
-            'Đã tải toàn bộ dữ liệu và đăng xuất khỏi Vimaru. Dữ liệu vẫn được giữ trên máy.'
-          )
-        }
-
         setRemainingStatus('loading')
         void window.api
           ?.bootstrapData({ remaining: true })
@@ -205,9 +199,9 @@ export default function App(): React.JSX.Element {
             setRemainingStatus('done')
             setRemainingMessage(null)
             setBootstrapInfo(
-              rest.loggedOut
-                ? 'Đã tải toàn bộ dữ liệu và đăng xuất khỏi Vimaru. Dữ liệu vẫn được giữ trên máy.'
-                : 'Đã tải xong dữ liệu các học kỳ còn lại.'
+              rest.stopped
+                ? 'Đã tạm dừng tải nền để ưu tiên đăng ký. Phiên đăng nhập vẫn được giữ.'
+                : 'Đã tải xong dữ liệu các học kỳ còn lại. Phiên đăng nhập được giữ để bạn xếp lịch và tự đăng ký.'
             )
           })
           .catch(() => {

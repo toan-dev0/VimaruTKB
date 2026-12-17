@@ -35,7 +35,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Đăng nhập đúng và sai.
 - [x] Không lưu mật khẩu.
 - [x] Khôi phục phiên tạm để tải dữ liệu.
-- [x] Tự đăng xuất sau khi tải xong.
+- [x] Giữ phiên để xếp lịch/tự đăng ký.
 - [x] Báo vị trí hàng đợi.
 
 - [x] Không thực hiện thao tác ghi lên tài khoản (không click Đăng ký/Đổi lịch/Hủy); không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.

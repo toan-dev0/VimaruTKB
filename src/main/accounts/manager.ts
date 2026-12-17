@@ -4,11 +4,7 @@ import { join } from 'node:path'
 import { BrowserSession } from '../automation/browserSession'
 import { AutomationError, toAutomationError } from '../automation/errors'
 import { ElectronDriver } from '../automation/electronDriver'
-import {
-  MemorySessionStore,
-  SessionStore,
-  type SessionStateStore
-} from '../automation/sessionStore'
+import { SessionStore, type SessionStateStore } from '../automation/sessionStore'
 import { LoginService } from '../auth/login'
 import { CurriculumCache } from '../store/cache'
 import { BlockedStore, sanitizeBlocked } from '../store/blocked'
@@ -79,6 +75,7 @@ function errorMessage(error: unknown): string {
 export class AccountManager {
   private readonly accounts = new Map<string, AccountEntry>()
   private readonly sectionQueues = new Map<string, Promise<unknown>>()
+  private readonly prefetchStops = new Set<string>()
 
   constructor(private readonly deps: AccountManagerDeps) {}
 
@@ -147,7 +144,7 @@ export class AccountManager {
           name: meta.name,
           current: false,
           session: this.createSession(`persist:vimaru-${id}`),
-          sessionStore: new MemorySessionStore(),
+          sessionStore: new SessionStore(accountDir),
           cache,
           blockedStore: new BlockedStore(accountDir),
           accountDir,
@@ -272,7 +269,7 @@ export class AccountManager {
     const id = `acct-${randomUUID().replace(/-/g, '').slice(0, 12)}`
     const accountDir = join(this.deps.dataDir, 'accounts', id)
     const session = this.createSession(`persist:vimaru-${id}`)
-    const sessionStore = new MemorySessionStore()
+    const sessionStore = new SessionStore(accountDir)
     const cache = new CurriculumCache(accountDir)
     const blockedStore = new BlockedStore(accountDir)
 
@@ -318,6 +315,10 @@ export class AccountManager {
       }
       this.accounts.set(id, entry)
       await this.saveAccountMeta(entry)
+      onProgress?.({
+        phase: 'logging-in',
+        message: 'Đang tải toàn bộ dữ liệu học kỳ của tài khoản…'
+      })
       let warning: string | undefined
       try {
         const prefetched = await this.prefetchEntry(entry, undefined, true)
@@ -395,14 +396,21 @@ export class AccountManager {
   async logoutCurrent(): Promise<void> {
     const entry = await this.ensureCurrent()
     if (!entry) return
-    await entry.session.logout().catch(() => undefined)
-    await entry.sessionStore.clear()
-    await entry.session.close().catch(() => undefined)
+    this.prefetchStops.add(entry.id)
+    try {
+      await this.withSectionLock(entry.id, async () => {
+        await entry.session.logout().catch(() => undefined)
+        await entry.sessionStore.clear()
+        await entry.session.close().catch(() => undefined)
+      })
+    } finally {
+      this.prefetchStops.delete(entry.id)
+    }
   }
 
   /**
    * Trả sections từ cache nếu đủ; chỉ mở phiên khi còn môn chưa có dữ liệu.
-   * Nhờ vậy sau khi tự đăng xuất vẫn xếp lịch được với dữ liệu đã tải.
+   * Nhờ vậy xếp lịch/đăng ký không phải chờ tải nền các học kỳ khác.
    */
   private async sectionsFor(
     entry: AccountEntry,
@@ -441,7 +449,7 @@ export class AccountManager {
 
   /**
    * Tải lớp của các môn còn mở. Mặc định chỉ học kỳ hiện tại; `allSemesters`
-   * dùng sau đăng nhập để tải đủ dữ liệu trước khi tự đăng xuất.
+   * dùng sau đăng nhập để tải nền đủ dữ liệu cho các học kỳ.
    */
   async prefetchEntry(
     entry: AccountEntry,
@@ -454,6 +462,7 @@ export class AccountManager {
     noClasses: string[]
     failed: string[]
     warnings: string[]
+    stopped?: boolean
   }> {
     return this.withSectionLock(entry.id, async () => {
       await this.ensureData(entry)
@@ -472,8 +481,16 @@ export class AccountManager {
       if (codes.length === 0) {
         return { total: 0, loaded: 0, noClasses: [], failed: [], warnings: [] }
       }
+      let stopped = false
       const sections = await this.withSession(entry, () =>
-        new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(codes)
+        new SectionsService(entry.cache, entry.session, entry.sessionStore).loadForCourses(
+          codes,
+          () => {
+            const shouldStop = this.prefetchStops.has(entry.id)
+            if (shouldStop) stopped = true
+            return shouldStop
+          }
+        )
       )
       const latest = await entry.cache.load()
       const nameOf = new Map(scopeCourses.map((course) => [course.code, course.name]))
@@ -485,6 +502,8 @@ export class AccountManager {
           loaded += 1
           continue
         }
+        // Bị dừng để ưu tiên đăng ký: không coi là lỗi.
+        if (stopped && latest?.sections[code] === undefined) continue
         const name = nameOf.get(code) ?? code
         // Có entry [] trong cache nghĩa là modal đã mở thành công nhưng không có lớp.
         if (latest?.sections[code] !== undefined) noClasses.push(name)
@@ -496,7 +515,8 @@ export class AccountManager {
         semester: allSemesters ? 'tất cả học kỳ' : semester?.name,
         noClasses,
         failed,
-        warnings: failed.map((name) => `Không tải được lớp của ${name}.`)
+        warnings: failed.map((name) => `Không tải được lớp của ${name}.`),
+        stopped
       }
     })
   }
@@ -566,19 +586,17 @@ export class AccountManager {
     }
   }
 
-  /** Tải nốt các học kỳ còn lại sau khi người dùng đã vào app, rồi tự đăng xuất. */
-  async prefetchRemainingAndLogout(): Promise<BootstrapResult> {
+  /**
+   * Tải nốt các học kỳ còn lại sau khi người dùng đã vào app.
+   * Giữ phiên đăng nhập để có thể tự đăng ký ngay sau khi xếp lịch.
+   */
+  async prefetchRemaining(): Promise<BootstrapResult> {
     const entry = await this.ensureCurrent()
     if (!entry) {
       return { ok: false, message: 'Chưa đăng nhập. Vui lòng đăng nhập lại để tải dữ liệu.' }
     }
     try {
       const prefetched = await this.prefetchEntry(entry, undefined, true)
-      let loggedOut = false
-      if (prefetched.failed.length === 0) {
-        await this.logoutCurrent().catch(() => undefined)
-        loggedOut = true
-      }
       return {
         ok: true,
         account: this.info(entry),
@@ -588,7 +606,7 @@ export class AccountManager {
         warnings: prefetched.warnings,
         noClasses: prefetched.noClasses,
         failed: prefetched.failed,
-        loggedOut
+        stopped: prefetched.stopped
       }
     } catch (error) {
       if (error instanceof AutomationError && error.code === 'session') {
@@ -635,23 +653,28 @@ export class AccountManager {
         : this.accounts.get(accountId)
       : await this.ensureCurrent()
     if (!entry) return { ok: false, message: 'Không tìm thấy tài khoản để mở đăng ký.' }
+    this.prefetchStops.add(entry.id)
     try {
-      const state = await entry.sessionStore.load()
-      if (!state) {
-        return {
-          ok: false,
-          message:
-            'Tài khoản chưa có phiên đăng nhập. Hãy đăng nhập lại (hoặc xoá và thêm lại tài khoản nhóm) rồi thử lại.'
+      return await this.withSectionLock(entry.id, async () => {
+        const state = await entry.sessionStore.load()
+        if (!state) {
+          return {
+            ok: false,
+            message:
+              'Tài khoản chưa có phiên đăng nhập. Hãy đăng nhập lại (hoặc xoá và thêm lại tài khoản nhóm) rồi thử lại.'
+          }
         }
-      }
-      await entry.session.restoreState(state)
-      const url = entry.coursesUrl || (entry.regId ? buildCoursesUrl(entry.regId) : '')
-      if (!url) return { ok: false, message: 'Chưa có mã đợt đăng ký của tài khoản này.' }
-      await entry.session.goto(url)
-      await entry.session.show()
-      return { ok: true }
+        await entry.session.restoreState(state)
+        const url = entry.coursesUrl || (entry.regId ? buildCoursesUrl(entry.regId) : '')
+        if (!url) return { ok: false, message: 'Chưa có mã đợt đăng ký của tài khoản này.' }
+        await entry.session.goto(url)
+        await entry.session.show()
+        return { ok: true }
+      })
     } catch (error) {
       return { ok: false, message: errorMessage(error) }
+    } finally {
+      this.prefetchStops.delete(entry.id)
     }
   }
 
@@ -672,33 +695,38 @@ export class AccountManager {
     if (!entry) {
       return { ok: false, results: [], message: 'Không tìm thấy tài khoản để đăng ký.' }
     }
+    this.prefetchStops.add(entry.id)
     try {
-      const state = await entry.sessionStore.load()
-      if (!state) {
-        return {
-          ok: false,
-          results: [],
-          message:
-            'Tài khoản chưa có phiên đăng nhập. Hãy đăng nhập lại (hoặc xoá và thêm lại tài khoản nhóm) rồi thử lại.'
+      return await this.withSectionLock(entry.id, async () => {
+        const state = await entry.sessionStore.load()
+        if (!state) {
+          return {
+            ok: false,
+            results: [],
+            message:
+              'Tài khoản chưa có phiên đăng nhập. Hãy đăng nhập lại (hoặc xoá và thêm lại tài khoản nhóm) rồi thử lại.'
+          }
         }
-      }
-      await entry.session.restoreState(state)
-      const url = entry.coursesUrl || (entry.regId ? buildCoursesUrl(entry.regId) : '')
-      if (!url) {
-        return { ok: false, results: [], message: 'Chưa có mã đợt đăng ký của tài khoản này.' }
-      }
-      await entry.session.goto(url)
-      await entry.session.show()
-      const results = await new RegistrationService(entry.session).run(targets)
-      return {
-        ok: results.every((item) => item.ok),
-        results,
-        message: results.some((item) => !item.ok)
-          ? 'Một số lớp chưa đăng ký được; xem chi tiết bên dưới.'
-          : 'Đã bấm Đăng ký cho tất cả lớp đã chọn. Hãy kiểm tra lại trên trang Vimaru.'
-      }
+        await entry.session.restoreState(state)
+        const url = entry.coursesUrl || (entry.regId ? buildCoursesUrl(entry.regId) : '')
+        if (!url) {
+          return { ok: false, results: [], message: 'Chưa có mã đợt đăng ký của tài khoản này.' }
+        }
+        await entry.session.goto(url)
+        await entry.session.show()
+        const results = await new RegistrationService(entry.session).run(targets)
+        return {
+          ok: results.every((item) => item.ok),
+          results,
+          message: results.some((item) => !item.ok)
+            ? 'Một số lớp chưa đăng ký được; xem chi tiết bên dưới.'
+            : 'Đã bấm Đăng ký cho tất cả lớp đã chọn. Hãy kiểm tra lại trên trang Vimaru.'
+        }
+      })
     } catch (error) {
       return { ok: false, results: [], message: errorMessage(error) }
+    } finally {
+      this.prefetchStops.delete(entry.id)
     }
   }
 

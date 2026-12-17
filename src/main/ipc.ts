@@ -617,15 +617,9 @@ export function registerIpc(): void {
       )
       try {
         const result = remaining
-          ? await getAccountManager().prefetchRemainingAndLogout()
+          ? await getAccountManager().prefetchRemaining()
           : await getAccountManager().bootstrapCurrent(refresh)
         if (!result.ok && result.sessionExpired && !remaining) notifyAuthExpired(event.sender)
-        if (result.loggedOut) {
-          await electronSession
-            .fromPartition(AUTOMATION_PARTITION)
-            .clearStorageData({ storages: ['cookies'] })
-            .catch(() => undefined)
-        }
         return result
       } catch (error) {
         return { ok: false, message: describeError(error) }
