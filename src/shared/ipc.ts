@@ -231,6 +231,7 @@ export interface BootstrapResult {
   failed?: string[]
   sessionExpired?: boolean
   stopped?: boolean
+  notOpen?: boolean
 }
 
 export interface TeacherOptionsResult {

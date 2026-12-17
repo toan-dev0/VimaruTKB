@@ -1,5 +1,5 @@
 export type AutomationErrorCode =
-  'network' | 'timeout' | 'circuit' | 'structure' | 'session' | 'unknown'
+  'network' | 'timeout' | 'circuit' | 'structure' | 'session' | 'not-open' | 'unknown'
 
 export class AutomationError extends Error {
   readonly code: AutomationErrorCode
@@ -20,6 +20,7 @@ const FRIENDLY: Record<AutomationErrorCode, string> = {
     'Phiên làm việc với Vimaru bị ngắt. Ứng dụng đã thử tải lại nhưng chưa thành công. Vui lòng thử lại sau.',
   structure: 'Cấu trúc trang Vimaru đã thay đổi. Không đọc được dữ liệu mong đợi.',
   session: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  'not-open': 'Chưa tới đợt đăng ký hoặc chưa đọc được lịch học phần.',
   unknown: 'Đã xảy ra lỗi khi đọc dữ liệu Vimaru.'
 }
 

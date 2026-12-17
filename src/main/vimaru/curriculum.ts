@@ -247,8 +247,8 @@ export async function loadCurriculum(session: CurriculumReadSession): Promise<Lo
   const regId = extractRegId(home)
   if (!regId) {
     throw new AutomationError(
-      'structure',
-      'Không tìm thấy link "Đăng ký học phần". Có thể chưa tới đợt đăng ký hoặc cấu trúc trang đã đổi.'
+      'not-open',
+      'Chưa tới đợt đăng ký (chưa thấy link "Đăng ký học phần"). Bạn vẫn có thể vào app và bấm Cập nhật lịch khi đến đợt.'
     )
   }
 
@@ -265,7 +265,10 @@ export async function loadCurriculum(session: CurriculumReadSession): Promise<Lo
     curriculum = parseCurriculum(html)
   }
   if (curriculum.semesters.length === 0) {
-    throw new AutomationError('structure', 'Chưa mở đợt đăng ký hoặc không đọc được danh sách môn.')
+    throw new AutomationError(
+      'not-open',
+      'Chưa mở đợt đăng ký hoặc chưa đọc được danh sách môn. Bạn vẫn có thể vào app và bấm Cập nhật lịch khi đến đợt.'
+    )
   }
 
   return { regId, coursesUrl, curriculum }

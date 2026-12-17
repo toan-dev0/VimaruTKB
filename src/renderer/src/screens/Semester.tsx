@@ -17,9 +17,17 @@ type KindFilter = 'all' | CourseKind
 
 export interface SemesterProps {
   onReauth?: () => void
+  onRefreshed?: (view: SemesterView) => void
+  onRefreshRequest?: () => Promise<void> | void
+  reloadKey?: number
 }
 
-export default function Semester({ onReauth }: SemesterProps): React.JSX.Element {
+export default function Semester({
+  onReauth,
+  onRefreshed,
+  onRefreshRequest,
+  reloadKey = 0
+}: SemesterProps): React.JSX.Element {
   const [view, setView] = useState<SemesterView>({ cache: null, stale: false })
   const [selected, setSelected] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -43,7 +51,7 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
     return () => {
       alive = false
     }
-  }, [])
+  }, [reloadKey])
 
   const semesters = view.cache?.semesters ?? []
   const current = semesters.find((semester) => semester.name === selected) ?? semesters[0]
@@ -55,6 +63,16 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
     current?.courses.filter((course) => kindFilter === 'all' || course.kind === kindFilter) ?? []
 
   async function refresh(): Promise<void> {
+    if (!view.cache && onRefreshRequest) {
+      setBusy(true)
+      setError(null)
+      try {
+        await onRefreshRequest()
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -63,6 +81,7 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
       if (result.view.cache) {
         const names = result.view.cache.semesters.map((s) => s.name)
         setSelected((prev) => (names.includes(prev) ? prev : (names[0] ?? '')))
+        onRefreshed?.(result.view)
       }
       if (!result.ok) setError(result.message ?? 'Không tải được dữ liệu.')
     } catch {
@@ -78,7 +97,7 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
         <h2 id="semester-title">Môn học của tôi</h2>
         {ready && (
           <button type="button" onClick={refresh} disabled={busy}>
-            {busy ? 'Đang cập nhật…' : view.cache ? 'Cập nhật' : 'Tải lại'}
+            {busy ? 'Đang cập nhật…' : view.cache ? 'Cập nhật' : 'Cập nhật lịch'}
           </button>
         )}
       </div>
@@ -104,7 +123,9 @@ export default function Semester({ onReauth }: SemesterProps): React.JSX.Element
       {!ready && <p className="muted">Đang đọc dữ liệu học kỳ…</p>}
 
       {ready && !view.cache && (
-        <p className="muted">Chưa có dữ liệu học kỳ. Vui lòng đăng nhập lại hoặc nhấn “Tải lại”.</p>
+        <p className="muted">
+          Chưa có lịch học phần. Khi đến đợt đăng ký, nhấn “Cập nhật lịch” để tải lại.
+        </p>
       )}
 
       {view.cache && current && (

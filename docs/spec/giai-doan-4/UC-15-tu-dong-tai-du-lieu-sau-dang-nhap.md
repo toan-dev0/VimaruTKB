@@ -29,12 +29,13 @@ Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình v�
 ## Luồng chính
 
 1. Đăng nhập/khôi phục phiên xong, app gọi bootstrap tự động.
-2. Tải chương trình đào tạo và lưu cache.
-3. Tải lớp (kèm lịch, GV, sĩ số) của học kỳ hiện tại rồi mở màn hình chính ngay.
-4. Hiển thị trạng thái đang tải nền các học kỳ còn lại.
-5. Tác vụ nền tải tiếp lớp của các học kỳ còn lại; giữ phiên và cache.
-6. Khi người dùng mở/đăng ký, tạm dừng tải nền để ưu tiên đăng ký.
-7. Thông báo rõ khi tải nền xong, tạm dừng hoặc gặp lỗi.
+2. Nếu chưa tới đợt đăng ký: vẫn mở app bình thường, hiển thị thông báo và nút Cập nhật lịch.
+3. Tải chương trình đào tạo và lưu cache.
+4. Tải lớp (kèm lịch, GV, sĩ số) của học kỳ hiện tại rồi mở màn hình chính ngay.
+5. Hiển thị trạng thái đang tải nền các học kỳ còn lại.
+6. Tác vụ nền tải tiếp lớp của các học kỳ còn lại; giữ phiên và cache.
+7. Khi người dùng mở/đăng ký, tạm dừng tải nền để ưu tiên đăng ký.
+8. Thông báo rõ khi tải nền xong, tạm dừng hoặc gặp lỗi.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -45,6 +46,7 @@ Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình v�
 
 ## Tiêu chí nghiệm thu
 
+- [ ] Chưa tới đợt đăng ký vẫn vào app được; có nút Cập nhật lịch để tải lại khi đến đợt.
 - [ ] Vào app ngay sau khi học kỳ hiện tại tải xong, không chờ các kỳ khác.
 - [ ] Màn hình chờ có animation/trạng thái để biết app đang hoạt động.
 - [ ] Các học kỳ còn lại được tải tiếp ở nền.
@@ -61,6 +63,7 @@ Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình v�
 Mỗi dòng dưới đây cần ít nhất một test:
 
 - [ ] Bootstrap tự động kỳ hiện tại.
+- [ ] Chưa tới đợt vẫn vào app; bấm Cập nhật lịch khi đến đợt.
 - [ ] Vào app trước khi tải nền xong.
 - [ ] Có animation ở màn hình chờ.
 - [ ] Tải nền đủ sections của các học kỳ còn lại.

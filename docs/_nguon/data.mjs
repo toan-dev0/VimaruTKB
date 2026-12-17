@@ -175,19 +175,21 @@ export const tasks = [
       "Trả dữ liệu có cấu trúc cho tầng lưu trữ.",
     ],
     alt: [
-      "Chưa tới đợt đăng ký: báo 'chưa mở đợt'.",
-      "Không tìm thấy link đăng ký: báo lỗi cấu trúc trang.",
+      "Chưa tới đợt đăng ký: trả mã not-open; UI vẫn cho vào app và có nút Cập nhật lịch.",
+      "Không tìm thấy link đăng ký do cấu trúc đổi: cũng báo not-open kèm nút cập nhật.",
     ],
     accept: [
       "Lấy đúng `regId` hiện tại (đổi theo kỳ/đợt).",
       "Parse đúng danh sách môn, loại và trạng thái theo học kỳ.",
       "Phân biệt được học phần bắt buộc và tự chọn.",
+      "Chưa tới đợt thì báo not-open để UI vẫn vào app được.",
       "Không hardcode `regId` ở bất kỳ đâu.",
     ],
     tests: [
       "Parse từ mẫu HTML thật đã lưu.",
       "Trạng thái Đã đạt/Không đủ ĐK.",
       "Phân loại bắt buộc/tự chọn theo class tên học phần.",
+      "Chưa mở đợt trả mã not-open.",
       "regId lấy động.",
     ],
     code: [
@@ -788,6 +790,7 @@ export const tasks = [
     pre: ["UC-13 và UC-14 xong.", "Có phiên đăng nhập hợp lệ."],
     main: [
       "Đăng nhập/khôi phục phiên xong, app gọi bootstrap tự động.",
+      "Nếu chưa tới đợt đăng ký: vẫn mở app bình thường, hiển thị thông báo và nút Cập nhật lịch.",
       "Tải chương trình đào tạo và lưu cache.",
       "Tải lớp (kèm lịch, GV, sĩ số) của học kỳ hiện tại rồi mở màn hình chính ngay.",
       "Hiển thị trạng thái đang tải nền các học kỳ còn lại.",
@@ -802,6 +805,7 @@ export const tasks = [
       "Một số môn không có lớp: ghi cảnh báo, vẫn giữ phiên.",
     ],
     accept: [
+      "Chưa tới đợt đăng ký vẫn vào app được; có nút Cập nhật lịch để tải lại khi đến đợt.",
       "Vào app ngay sau khi học kỳ hiện tại tải xong, không chờ các kỳ khác.",
       "Màn hình chờ có animation/trạng thái để biết app đang hoạt động.",
       "Các học kỳ còn lại được tải tiếp ở nền.",
@@ -815,6 +819,7 @@ export const tasks = [
     ],
     tests: [
       "Bootstrap tự động kỳ hiện tại.",
+      "Chưa tới đợt vẫn vào app; bấm Cập nhật lịch khi đến đợt.",
       "Vào app trước khi tải nền xong.",
       "Có animation ở màn hình chờ.",
       "Tải nền đủ sections của các học kỳ còn lại.",

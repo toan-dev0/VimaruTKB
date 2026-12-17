@@ -536,7 +536,11 @@ export class AccountManager {
         }
         const cached = await entry.cache.load()
         if (!cached) {
-          return { ok: false, message: errorMessage(error) }
+          return {
+            ok: false,
+            notOpen: error instanceof AutomationError && error.code === 'not-open',
+            message: errorMessage(error)
+          }
         }
         entry.regId = cached.regId
         entry.coursesUrl = cached.coursesUrl
@@ -551,7 +555,13 @@ export class AccountManager {
           return { ok: false, message: error.message, sessionExpired: true }
         }
         const cached = await entry.cache.load()
-        if (!cached) return { ok: false, message: errorMessage(error) }
+        if (!cached) {
+          return {
+            ok: false,
+            notOpen: error instanceof AutomationError && error.code === 'not-open',
+            message: errorMessage(error)
+          }
+        }
         entry.regId = cached.regId
         entry.coursesUrl = cached.coursesUrl
         entry.semesters = cached.semesters

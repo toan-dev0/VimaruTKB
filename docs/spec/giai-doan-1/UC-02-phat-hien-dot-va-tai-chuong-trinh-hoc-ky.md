@@ -12,7 +12,7 @@
 
 ## Phụ thuộc
 
-- [UC-01 Đăng nhập Vimaru (read-only) & lưu phiên](UC-01-dang-nhap-vimaru-va-luu-phien.md)
+- [UC-01 Đăng nhập Vimaru (read-only) & quản lý phiên tạm](UC-01-dang-nhap-vimaru-va-luu-phien.md)
 
 Được dùng bởi: UC-03, T-04, UC-04
 
@@ -34,14 +34,15 @@
 
 ## Luồng thay thế / ngoại lệ
 
-- Chưa tới đợt đăng ký: báo 'chưa mở đợt'.
-- Không tìm thấy link đăng ký: báo lỗi cấu trúc trang.
+- Chưa tới đợt đăng ký: trả mã not-open; UI vẫn cho vào app và có nút Cập nhật lịch.
+- Không tìm thấy link đăng ký do cấu trúc đổi: cũng báo not-open kèm nút cập nhật.
 
 ## Tiêu chí nghiệm thu
 
 - [ ] Lấy đúng `regId` hiện tại (đổi theo kỳ/đợt).
 - [ ] Parse đúng danh sách môn, loại và trạng thái theo học kỳ.
 - [ ] Phân biệt được học phần bắt buộc và tự chọn.
+- [ ] Chưa tới đợt thì báo not-open để UI vẫn vào app được.
 - [ ] Không hardcode `regId` ở bất kỳ đâu.
 
 ## Test tối thiểu
@@ -51,6 +52,7 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Parse từ mẫu HTML thật đã lưu.
 - [ ] Trạng thái Đã đạt/Không đủ ĐK.
 - [ ] Phân loại bắt buộc/tự chọn theo class tên học phần.
+- [ ] Chưa mở đợt trả mã not-open.
 - [ ] regId lấy động.
 
 ## Định nghĩa hoàn thành

@@ -7,7 +7,7 @@ import Settings from './screens/Settings'
 import GroupPlanner from './screens/GroupPlanner'
 import { DonateButton, DonateDialog, DonateToast } from './components/Donate'
 import UpdateBanner from './components/UpdateBanner'
-import type { LoginProgress, UpdateStatus } from '@shared/ipc'
+import type { LoginProgress, SemesterView, UpdateStatus } from '@shared/ipc'
 import { defaultSelectedCodes, isLegacyDefaultSelection } from './selection'
 import { loadSelectedCourses, saveSelectedCourses } from './uiState'
 
@@ -30,6 +30,10 @@ export default function App(): React.JSX.Element {
   const [remainingMessage, setRemainingMessage] = useState<string | null>(null)
   const [bootstrapNonce, setBootstrapNonce] = useState(0)
   const [dataReady, setDataReady] = useState(false)
+  const [notOpen, setNotOpen] = useState(false)
+  const [notOpenMessage, setNotOpenMessage] = useState<string | null>(null)
+  const [scheduleBusy, setScheduleBusy] = useState(false)
+  const [dataVersion, setDataVersion] = useState(0)
   const [authNotice, setAuthNotice] = useState<string | null>(null)
   const [donateOpen, setDonateOpen] = useState(false)
   const [donateToast, setDonateToast] = useState(false)
@@ -135,6 +139,8 @@ export default function App(): React.JSX.Element {
       setBootstrapInfo(null)
       setRemainingStatus('idle')
       setRemainingMessage(null)
+      setNotOpen(false)
+      setNotOpenMessage(null)
       return
     }
     let alive = true
@@ -143,6 +149,8 @@ export default function App(): React.JSX.Element {
     setBootstrapInfo(null)
     setRemainingStatus('idle')
     setRemainingMessage(null)
+    setNotOpen(false)
+    setNotOpenMessage(null)
     window.api
       ?.bootstrapData({ refresh: forceRefresh.current })
       .then((result) => {
@@ -154,10 +162,22 @@ export default function App(): React.JSX.Element {
             setDataReady(false)
             return
           }
+          if (result.notOpen) {
+            setNotOpen(true)
+            setNotOpenMessage(
+              result.message ??
+                'Chưa tới đợt đăng ký. Bạn vẫn có thể vào app; khi đến đợt bấm Cập nhật lịch.'
+            )
+            setDataReady(true)
+            setRegId(null)
+            return
+          }
           setBootstrapError(result.message ?? 'Không tải được dữ liệu học kỳ.')
           setDataReady(false)
           return
         }
+        setNotOpen(false)
+        setNotOpenMessage(null)
         setDataReady(true)
         const parts: string[] = []
         if (result.noClasses && result.noClasses.length > 0) {
@@ -259,6 +279,89 @@ export default function App(): React.JSX.Element {
     saveSelectedCourses(regId, selectedCourses)
   }, [dataReady, regId, selectedCourses])
 
+  function applySemesterView(view: SemesterView): void {
+    if (!view.cache) return
+    const cache = view.cache
+    const cacheRegId = cache.regId || null
+    setRegId(cacheRegId)
+    setNotOpen(false)
+    setNotOpenMessage(null)
+    setBootstrapNotice(null)
+    setDataVersion((value) => value + 1)
+    const available = new Set(
+      cache.semesters.flatMap((semester) => semester.courses.map((course) => course.code))
+    )
+    const stored = cacheRegId ? loadSelectedCourses(cacheRegId) : null
+    const firstSemester = cache.semesters[0]
+    const legacyDefault =
+      stored && firstSemester ? isLegacyDefaultSelection(firstSemester, stored) : false
+    const restored = stored && !legacyDefault ? stored.filter((code) => available.has(code)) : null
+    setSelectedCourses((prev) =>
+      prev.length > 0 ? prev : (restored ?? defaultSelectedCodes(cache.semesters))
+    )
+  }
+
+  async function refreshSchedule(): Promise<void> {
+    setScheduleBusy(true)
+    setBootstrapError(null)
+    try {
+      const result = await window.api.bootstrapData({ refresh: true })
+      if (!result.ok) {
+        if (result.sessionExpired) {
+          setAuthNotice(result.message ?? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
+          setLoggedIn(false)
+          setDataReady(false)
+          return
+        }
+        if (result.notOpen) {
+          setNotOpen(true)
+          setNotOpenMessage(
+            result.message ??
+              'Chưa tới đợt đăng ký. Bạn vẫn có thể vào app; khi đến đợt bấm Cập nhật lịch.'
+          )
+          setDataReady(true)
+          return
+        }
+        setBootstrapError(result.message ?? 'Không tải được lịch học phần.')
+        return
+      }
+      setDataReady(true)
+      applySemesterView(await window.api.getSemester())
+      setBootstrapInfo('Đã cập nhật lịch. Phiên đăng nhập được giữ để xếp lịch và đăng ký.')
+      setRemainingStatus('loading')
+      void window.api
+        .bootstrapData({ remaining: true })
+        .then((rest) => {
+          if (!rest) return
+          if (!rest.ok) {
+            setRemainingStatus('failed')
+            setRemainingMessage(rest.message ?? 'Không tải được các học kỳ còn lại.')
+            return
+          }
+          if (rest.failed && rest.failed.length > 0) {
+            setRemainingStatus('failed')
+            setRemainingMessage(`Chưa tải được lớp của: ${rest.failed.join(', ')}.`)
+            return
+          }
+          setRemainingStatus('done')
+          setRemainingMessage(null)
+          setBootstrapInfo(
+            rest.stopped
+              ? 'Đã tạm dừng tải nền để ưu tiên đăng ký. Phiên đăng nhập vẫn được giữ.'
+              : 'Đã tải xong dữ liệu các học kỳ còn lại. Phiên đăng nhập được giữ để bạn xếp lịch và đăng ký.'
+          )
+        })
+        .catch(() => {
+          setRemainingStatus('failed')
+          setRemainingMessage('Không kết nối được với ứng dụng để tải các học kỳ còn lại.')
+        })
+    } catch {
+      setBootstrapError('Không kết nối được với ứng dụng để tải lịch học phần.')
+    } finally {
+      setScheduleBusy(false)
+    }
+  }
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -278,6 +381,17 @@ export default function App(): React.JSX.Element {
           }}
           onDismiss={() => setDismissedUpdateVersion(updateStatus.version ?? '')}
         />
+      )}
+      {loggedIn && dataReady && notOpen && (
+        <div className="notice warn" role="status">
+          <p>
+            {notOpenMessage ??
+              'Chưa tới đợt đăng ký. Bạn vẫn có thể vào app; khi đến đợt bấm Cập nhật lịch.'}
+          </p>
+          <button type="button" onClick={() => void refreshSchedule()} disabled={scheduleBusy}>
+            {scheduleBusy ? 'Đang cập nhật…' : 'Cập nhật lịch'}
+          </button>
+        </div>
       )}
       {loggedIn && dataReady && (
         <nav className="app-tabs">
@@ -400,7 +514,12 @@ export default function App(): React.JSX.Element {
             )}
             {visitedTabs.has('semester') && (
               <div className="tab-panel" hidden={tab !== 'semester'}>
-                <Semester onReauth={() => setLoggedIn(false)} />
+                <Semester
+                  onReauth={() => setLoggedIn(false)}
+                  onRefreshed={applySemesterView}
+                  onRefreshRequest={refreshSchedule}
+                  reloadKey={dataVersion}
+                />
               </div>
             )}
             {visitedTabs.has('select') && (

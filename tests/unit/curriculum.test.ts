@@ -75,13 +75,13 @@ describe('UC-02 parse chương trình', () => {
     expect(loaded.curriculum.semesters).toHaveLength(2)
   })
 
-  it('loadCurriculum báo lỗi cấu trúc khi chưa mở đợt', async () => {
+  it('loadCurriculum báo chưa mở đợt đăng ký', async () => {
     const session: CurriculumReadSession = {
       async readPage() {
         return CLOSED_HTML
       }
     }
-    await expect(loadCurriculum(session)).rejects.toMatchObject({ code: 'structure' })
+    await expect(loadCurriculum(session)).rejects.toMatchObject({ code: 'not-open' })
   })
 })
 

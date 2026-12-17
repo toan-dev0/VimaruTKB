@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '@renderer/App'
 import { saveSelectedCourses } from '@renderer/uiState'
 import type { AppApi, BootstrapResult } from '@shared/ipc'
+import type { SemesterCache } from '@shared/types'
 
 function setApi(overrides: Partial<AppApi> = {}): void {
   const api: AppApi = {
@@ -93,6 +94,59 @@ describe('UC-15 tự động nạp dữ liệu sau đăng nhập', () => {
 
     finish({ ok: true, total: 15, loaded: 15, warnings: [] })
     expect(await screen.findByRole('button', { name: 'Môn học của tôi' })).toBeInTheDocument()
+  })
+
+  it('chưa tới đợt đăng ký vẫn vào app và cập nhật lịch sau', async () => {
+    const cache: SemesterCache = {
+      regId: 'r1',
+      coursesUrl: 'https://dktt.vimaru.edu.vn/registration/r1/courses',
+      fetchedAt: new Date().toISOString(),
+      semesters: [
+        {
+          name: 'HỌC KỲ 4',
+          courses: [
+            {
+              code: '17209',
+              name: 'Lý thuyết đồ thị',
+              credits: 3,
+              status: 'open',
+              semester: 'HỌC KỲ 4',
+              kind: 'required'
+            }
+          ]
+        }
+      ],
+      sections: {}
+    }
+    let refreshed = false
+    const bootstrapData = vi.fn(async (options?: { refresh?: boolean; remaining?: boolean }) => {
+      if (options?.remaining) {
+        return { ok: true, total: 0, loaded: 0, failed: [], noClasses: [], warnings: [] }
+      }
+      if (options?.refresh) {
+        refreshed = true
+        return { ok: true, total: 1, loaded: 1, failed: [], noClasses: [], warnings: [] }
+      }
+      return {
+        ok: false,
+        notOpen: true,
+        message: 'Chưa tới đợt đăng ký. Bạn vẫn có thể vào app.'
+      }
+    })
+    const getSemester = vi.fn(async () => ({
+      cache: refreshed ? cache : null,
+      stale: false
+    }))
+    setApi({ bootstrapData, getSemester })
+    render(<App />)
+
+    expect(await screen.findByRole('button', { name: 'Môn học của tôi' })).toBeInTheDocument()
+    expect(screen.getByText(/Chưa tới đợt đăng ký/)).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cập nhật lịch' })[0]!)
+
+    await waitFor(() => expect(bootstrapData).toHaveBeenCalledWith({ refresh: true }))
+    expect(await screen.findByText('Lý thuyết đồ thị')).toBeInTheDocument()
+    expect(screen.queryByText(/Chưa tới đợt đăng ký/)).not.toBeInTheDocument()
   })
 
   it('vào app sau học kỳ hiện tại và tải tiếp các kỳ còn lại ở nền', async () => {
