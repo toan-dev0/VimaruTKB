@@ -36,6 +36,7 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 - [x] Mở URL đúng regId.
 - [x] Mở đăng ký theo tài khoản nhóm.
 - [x] Tự động đăng ký đúng lớp sau xác nhận.
+- [x] Lớp có TH chỉ bấm lớp TH.
 - [x] Xuất file.
 
 - [x] Chỉ bấm Đăng ký sau khi người dùng xác nhận; không bấm Đổi lịch/Hủy; không gọi mạng thật ngoài `dktt.vimaru.edu.vn`.

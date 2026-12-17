@@ -14,10 +14,21 @@ export class RegistrationService {
     const results: RegisterCourseResult[] = []
     await this.waitFor('!!document.querySelector("table tbody tr")', 10000)
     for (const target of targets) {
-      const components =
+      // Vimaru: lớp có TH chỉ cần bấm Đăng ký ở lớp TH, LT tự đăng ký kèm.
+      const allComponents =
         target.components.length > 0
           ? target.components
           : [{ sectionId: target.sectionId, cohort: target.cohort }]
+      const practical = target.cohort
+        ? allComponents.filter((component) => component.cohort === target.cohort)
+        : []
+      const components =
+        practical.length > 0
+          ? practical
+          : allComponents.filter((component) => !component.cohort).slice(0, 1)
+      if (components.length === 0) {
+        components.push({ sectionId: target.sectionId, cohort: target.cohort })
+      }
       let opened: boolean
       try {
         await this.closeModal()

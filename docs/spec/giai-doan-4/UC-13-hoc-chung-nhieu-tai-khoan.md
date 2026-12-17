@@ -40,7 +40,7 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 10. TKB từng thành viên hiển thị ngay trong thẻ tài khoản của người đó, không tạo bảng riêng bên dưới.
 11. Sau khi xếp lịch, mỗi thẻ có tab Thời khóa biểu / Ô bận để vẫn sửa được ngày bận.
 12. Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.
-13. Từng thành viên có nút mở trang đăng ký Vimaru và nút Tự động đăng ký (xác nhận trước) trong cửa sổ app.
+13. Từng thành viên có nút mở trang đăng ký Vimaru và nút Tự động đăng ký (xác nhận trước); lớp có TH chỉ bấm lớp TH.
 14. Đổi lớp cùng khung giờ: các bạn đang học cùng lớp cũ cũng đổi sang lớp mới; danh sách môn chung tính lại ngay.
 
 ## Luồng thay thế / ngoại lệ

@@ -490,6 +490,7 @@ export const tasks = [
       "Sinh bảng phiếu từ nghiệm.",
       "Nút 'Mở trang đăng ký' mở `registration/{regId}/courses` trong cửa sổ trình duyệt hiển thị của app.",
       "Nút 'Tự động đăng ký': xác nhận danh sách lớp, mở đúng môn/lớp và bấm Đăng ký trên web.",
+      "Lớp có TH: chỉ bấm Đăng ký ở lớp TH; LT tự đăng ký kèm, không bấm LT riêng.",
       "Trong Học chung, nút mở/tự động đăng ký theo đúng tài khoản thành viên.",
       "Báo kết quả từng lớp (đã bấm/không tìm thấy/không cho đăng ký).",
       "Xuất CSV/text ra thư mục người dùng chọn.",
@@ -500,6 +501,7 @@ export const tasks = [
       "Nút mở đúng trang courses với regId hiện tại trong cửa sổ app.",
       "Mở được trang đăng ký cho từng tài khoản Học chung.",
       "Tự động đăng ký chỉ chạy sau khi người dùng xác nhận.",
+      "Lớp có TH chỉ bấm một lần ở lớp TH và LT được đăng ký kèm.",
       "Báo rõ kết quả từng lớp; không bấm Đổi lịch/Hủy.",
       "Xuất file lưu cục bộ được.",
     ],
@@ -508,6 +510,7 @@ export const tasks = [
       "Mở URL đúng regId.",
       "Mở đăng ký theo tài khoản nhóm.",
       "Tự động đăng ký đúng lớp sau xác nhận.",
+      "Lớp có TH chỉ bấm lớp TH.",
       "Xuất file.",
     ],
     code: [
@@ -672,7 +675,7 @@ export const tasks = [
       "TKB từng thành viên hiển thị ngay trong thẻ tài khoản của người đó, không tạo bảng riêng bên dưới.",
       "Sau khi xếp lịch, mỗi thẻ có tab Thời khóa biểu / Ô bận để vẫn sửa được ngày bận.",
       "Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.",
-      "Từng thành viên có nút mở trang đăng ký Vimaru và nút Tự động đăng ký (xác nhận trước) trong cửa sổ app.",
+      "Từng thành viên có nút mở trang đăng ký Vimaru và nút Tự động đăng ký (xác nhận trước); lớp có TH chỉ bấm lớp TH.",
       "Đổi lớp cùng khung giờ: các bạn đang học cùng lớp cũ cũng đổi sang lớp mới; danh sách môn chung tính lại ngay.",
     ],
     alt: [
