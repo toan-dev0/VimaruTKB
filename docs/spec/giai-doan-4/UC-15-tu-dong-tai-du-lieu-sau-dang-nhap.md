@@ -33,7 +33,7 @@ Sau khi đăng nhập (hoặc khôi phục phiên), app tải chương trình v�
 3. Tải chương trình đào tạo và lưu cache.
 4. Tải lớp (kèm lịch, GV, sĩ số) của học kỳ hiện tại rồi mở màn hình chính ngay.
 5. Hiển thị trạng thái đang tải nền các học kỳ còn lại.
-6. Tác vụ nền tải tiếp lớp của các học kỳ còn lại; giữ phiên và cache.
+6. Tác vụ nền chỉ tải các học kỳ cùng chẵn/lẻ và ≤ kỳ hiện tại; giữ phiên và cache.
 7. Khi người dùng mở/đăng ký, tạm dừng tải nền để ưu tiên đăng ký.
 8. Thông báo rõ khi tải nền xong, tạm dừng hoặc gặp lỗi.
 
@@ -66,7 +66,8 @@ Mỗi dòng dưới đây cần ít nhất một test:
 - [ ] Chưa tới đợt vẫn vào app; bấm Cập nhật lịch khi đến đợt.
 - [ ] Vào app trước khi tải nền xong.
 - [ ] Có animation ở màn hình chờ.
-- [ ] Tải nền đủ sections của các học kỳ còn lại.
+- [ ] Chỉ tải các kỳ cùng chẵn/lẻ và ≤ kỳ hiện tại.
+- [ ] Tải nền đủ sections của các học kỳ được phép.
 - [ ] Giữ phiên sau khi tải nền.
 - [ ] Xếp lịch/đăng ký được sau khi tải nền.
 - [ ] Xếp lịch được trong khi tải nền.

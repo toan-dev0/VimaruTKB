@@ -14,6 +14,7 @@ import { SectionsService } from '../vimaru/sectionsService'
 import { ProfileStore, readStudentProfile } from './profile'
 import { solveJoint, type JointUserInput } from '@services/joint'
 import { sanitizeTeacherPreferences } from '@shared/teacherPrefs'
+import { filterSemestersForCurrent } from '@shared/semesters'
 import { groupOf, SPORTS_GROUP } from '@shared/courseGroups'
 import type {
   AccountInfo,
@@ -204,7 +205,7 @@ export class AccountManager {
           accountDir,
           regId: meta.regId || cached.regId,
           coursesUrl: meta.coursesUrl || cached.coursesUrl,
-          semesters: cached.semesters
+          semesters: filterSemestersForCurrent(cached.semesters)
         })
       } catch {
         // Bỏ qua thư mục tài khoản hỏng/không đọc được.
@@ -249,7 +250,7 @@ export class AccountManager {
       accountDir: this.deps.dataDir,
       regId: cache?.regId ?? '',
       coursesUrl: cache?.coursesUrl ?? '',
-      semesters: cache?.semesters ?? []
+      semesters: filterSemestersForCurrent(cache?.semesters ?? [])
     }
     this.accounts.set(entry.id, entry)
     return entry
@@ -285,7 +286,7 @@ export class AccountManager {
       accountDir: this.deps.dataDir,
       regId: cache?.regId ?? '',
       coursesUrl: cache?.coursesUrl ?? '',
-      semesters: cache?.semesters ?? []
+      semesters: filterSemestersForCurrent(cache?.semesters ?? [])
     }
     this.accounts.set(entry.id, entry)
     return this.info(entry)
@@ -349,11 +350,12 @@ export class AccountManager {
         message: 'Đang tải chương trình học kỳ của tài khoản…'
       })
       const loaded = await loadCurriculum(session)
+      const semesters = filterSemestersForCurrent(loaded.curriculum.semesters)
       await cache.save({
         regId: loaded.regId,
         coursesUrl: loaded.coursesUrl,
         fetchedAt: new Date().toISOString(),
-        semesters: loaded.curriculum.semesters,
+        semesters,
         sections: {}
       })
 
@@ -370,7 +372,7 @@ export class AccountManager {
         keepAlive: true,
         regId: loaded.regId,
         coursesUrl: loaded.coursesUrl,
-        semesters: loaded.curriculum.semesters
+        semesters
       }
       this.accounts.set(id, entry)
       await this.saveAccountMeta(entry)
@@ -392,17 +394,18 @@ export class AccountManager {
     }
     await entry.session.restoreState(state)
     const loaded = await loadCurriculum(entry.session)
+    const semesters = filterSemestersForCurrent(loaded.curriculum.semesters)
     const existing = await entry.cache.load()
     await entry.cache.save({
       regId: loaded.regId,
       coursesUrl: loaded.coursesUrl,
       fetchedAt: new Date().toISOString(),
-      semesters: loaded.curriculum.semesters,
+      semesters,
       sections: existing?.sections ?? {}
     })
     entry.regId = loaded.regId
     entry.coursesUrl = loaded.coursesUrl
-    entry.semesters = loaded.curriculum.semesters
+    entry.semesters = semesters
   }
 
   private async ensureData(entry: AccountEntry): Promise<void> {
@@ -591,7 +594,7 @@ export class AccountManager {
         }
         entry.regId = cached.regId
         entry.coursesUrl = cached.coursesUrl
-        entry.semesters = cached.semesters
+        entry.semesters = filterSemestersForCurrent(cached.semesters)
         warnings.push(errorMessage(error))
       }
     } else {
@@ -611,7 +614,7 @@ export class AccountManager {
         }
         entry.regId = cached.regId
         entry.coursesUrl = cached.coursesUrl
-        entry.semesters = cached.semesters
+        entry.semesters = filterSemestersForCurrent(cached.semesters)
         warnings.push(errorMessage(error))
       }
     }

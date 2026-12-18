@@ -285,6 +285,7 @@ export const tasks = [
     desc: "Hiển thị môn của học kỳ đang chọn cùng loại (bắt buộc/tự chọn) và trạng thái (Đã đạt / Không đủ ĐK / trống); cho phép lọc theo loại và làm mới dữ liệu từ web (read-only).",
     pre: ["Đã có dữ liệu cache (T-04) hoặc đã đăng nhập để tải."],
     main: [
+      "Chỉ hiển thị các học kỳ cùng chẵn/lẻ với kỳ hiện tại và không vượt quá kỳ hiện tại (vd HK4 → HK2, HK4).",
       "Chọn học kỳ (mặc định kỳ hiện tại).",
       "Hiển thị bảng môn: mã, tên, tín chỉ, loại, trạng thái.",
       "Hiển thị tổng số môn bắt buộc/tự chọn và bộ lọc theo loại.",
@@ -293,6 +294,7 @@ export const tasks = [
     alt: ["Chưa có dữ liệu: hiển thị nút Tải dữ liệu.", "Lỗi mạng: giữ dữ liệu cũ + banner lỗi."],
     accept: [
       "Hiển thị đúng môn/loại/trạng thái theo kỳ.",
+      "Chỉ có các kỳ cùng chẵn/lẻ và ≤ kỳ hiện tại.",
       "Phân biệt rõ môn bắt buộc và tự chọn.",
       "Đánh dấu rõ Đã đạt/Không đủ ĐK.",
       "Lọc được theo loại môn.",
@@ -300,6 +302,7 @@ export const tasks = [
     ],
     tests: [
       "Render danh sách theo kỳ.",
+      "Lọc học kỳ cùng chẵn/lẻ và ≤ hiện tại.",
       "Phân loại và lọc bắt buộc/tự chọn.",
       "Trạng thái môn.",
       "Làm mới cập nhật.",
@@ -802,7 +805,7 @@ export const tasks = [
       "Tải chương trình đào tạo và lưu cache.",
       "Tải lớp (kèm lịch, GV, sĩ số) của học kỳ hiện tại rồi mở màn hình chính ngay.",
       "Hiển thị trạng thái đang tải nền các học kỳ còn lại.",
-      "Tác vụ nền tải tiếp lớp của các học kỳ còn lại; giữ phiên và cache.",
+      "Tác vụ nền chỉ tải các học kỳ cùng chẵn/lẻ và ≤ kỳ hiện tại; giữ phiên và cache.",
       "Khi người dùng mở/đăng ký, tạm dừng tải nền để ưu tiên đăng ký.",
       "Thông báo rõ khi tải nền xong, tạm dừng hoặc gặp lỗi.",
     ],
@@ -830,7 +833,8 @@ export const tasks = [
       "Chưa tới đợt vẫn vào app; bấm Cập nhật lịch khi đến đợt.",
       "Vào app trước khi tải nền xong.",
       "Có animation ở màn hình chờ.",
-      "Tải nền đủ sections của các học kỳ còn lại.",
+      "Chỉ tải các kỳ cùng chẵn/lẻ và ≤ kỳ hiện tại.",
+      "Tải nền đủ sections của các học kỳ được phép.",
       "Giữ phiên sau khi tải nền.",
       "Xếp lịch/đăng ký được sau khi tải nền.",
       "Xếp lịch được trong khi tải nền.",

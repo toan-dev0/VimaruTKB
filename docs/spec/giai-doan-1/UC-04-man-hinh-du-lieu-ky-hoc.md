@@ -26,10 +26,11 @@ Hiển thị môn của học kỳ đang chọn cùng loại (bắt buộc/tự 
 
 ## Luồng chính
 
-1. Chọn học kỳ (mặc định kỳ hiện tại).
-2. Hiển thị bảng môn: mã, tên, tín chỉ, loại, trạng thái.
-3. Hiển thị tổng số môn bắt buộc/tự chọn và bộ lọc theo loại.
-4. Nút Làm mới tải lại dữ liệu và cập nhật cache.
+1. Chỉ hiển thị các học kỳ cùng chẵn/lẻ với kỳ hiện tại và không vượt quá kỳ hiện tại (vd HK4 → HK2, HK4).
+2. Chọn học kỳ (mặc định kỳ hiện tại).
+3. Hiển thị bảng môn: mã, tên, tín chỉ, loại, trạng thái.
+4. Hiển thị tổng số môn bắt buộc/tự chọn và bộ lọc theo loại.
+5. Nút Làm mới tải lại dữ liệu và cập nhật cache.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -39,6 +40,7 @@ Hiển thị môn của học kỳ đang chọn cùng loại (bắt buộc/tự 
 ## Tiêu chí nghiệm thu
 
 - [ ] Hiển thị đúng môn/loại/trạng thái theo kỳ.
+- [ ] Chỉ có các kỳ cùng chẵn/lẻ và ≤ kỳ hiện tại.
 - [ ] Phân biệt rõ môn bắt buộc và tự chọn.
 - [ ] Đánh dấu rõ Đã đạt/Không đủ ĐK.
 - [ ] Lọc được theo loại môn.
@@ -49,6 +51,7 @@ Hiển thị môn của học kỳ đang chọn cùng loại (bắt buộc/tự 
 Mỗi dòng dưới đây cần ít nhất một test:
 
 - [ ] Render danh sách theo kỳ.
+- [ ] Lọc học kỳ cùng chẵn/lẻ và ≤ hiện tại.
 - [ ] Phân loại và lọc bắt buộc/tự chọn.
 - [ ] Trạng thái môn.
 - [ ] Làm mới cập nhật.

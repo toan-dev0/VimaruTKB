@@ -78,7 +78,7 @@ describe('UC-04 SemesterService', () => {
     const view = await service.refresh()
     expect(session.restoreCalls).toBe(1)
     expect(view.cache?.regId).toBe('987654')
-    expect(view.cache?.semesters).toHaveLength(2)
+    expect(view.cache?.semesters).toHaveLength(1)
     expect(view.stale).toBe(false)
 
     const reloaded = await cache.load()

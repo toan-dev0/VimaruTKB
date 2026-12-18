@@ -34,6 +34,7 @@ Cách dùng (WORKFLOW.md mục 3): đổi `[ ]` thành `[x]` khi xong và commit
 Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của spec:
 
 - [x] Render danh sách theo kỳ.
+- [x] Lọc kỳ cùng chẵn/lẻ và ≤ hiện tại.
 - [x] Phân loại và lọc bắt buộc/tự chọn.
 - [x] Trạng thái môn.
 - [x] Làm mới cập nhật.

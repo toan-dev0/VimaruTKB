@@ -5,7 +5,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chủ yếu đọc*
 ## Tính năng
 
 1. Đăng nhập Vimaru, lưu phiên bằng cookie; mật khẩu chỉ trong RAM. Đăng ký chỉ khi người dùng xác nhận.
-2. Tải chương trình đào tạo theo học kỳ (mã môn, tên, tín chỉ, trạng thái Đã đạt / Không đủ ĐK / trống).
+2. Tải chương trình đào tạo theo học kỳ; chỉ lấy các kỳ **cùng chẵn/lẻ và ≤ kỳ hiện tại** (vd HK4 → HK2, HK4).
 3. Tải chi tiết lớp học phần (Nxx, Nxx.THn, lịch, phòng, giảng viên, sĩ số); nhận diện bundle Lý thuyết + TH và lớp 2 buổi/tuần.
 4. Lưới thời khóa biểu Thứ 2–7 × tiết 1–10, đánh dấu thời gian bận/nghỉ (lưu cục bộ).
 5. Tab **Chọn môn đăng ký** (mặc định môn bắt buộc; thể thao chọn đúng 1).
@@ -76,7 +76,7 @@ npm run dist:win       # NSIS + portable (chạy trên Windows)
 ### Smoke test trên máy sạch
 
 1. Cài/chạy gói vừa build (không cài Node/Electron).
-2. Mở app → đăng nhập bằng tài khoản dktt.vimaru.edu.vn; app tự tải dữ liệu tất cả học kỳ và giữ phiên để xếp lịch/đăng ký (không cần nhấn tải). Bấm Đăng xuất trong Cài đặt khi không dùng nữa.
+2. Mở app → đăng nhập bằng tài khoản dktt.vimaru.edu.vn; app tự tải dữ liệu các học kỳ **cùng chẵn/lẻ và ≤ kỳ hiện tại**, giữ phiên để xếp lịch/đăng ký (không cần nhấn tải). Bấm Đăng xuất trong Cài đặt khi không dùng nữa.
 3. Tab **Chọn môn đăng ký** → tích môn; tab **Xếp thời khóa biểu** → đánh dấu thời gian bận → **Tạo thời khóa biểu**.
 4. Xuất phiếu Excel (CSV), lịch (.ics), ảnh; nhấn **Mở trang đăng ký Vimaru**.
 

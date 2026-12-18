@@ -3,6 +3,7 @@ import { AutomationError } from '../automation/errors'
 import type { SessionStore } from '../automation/sessionStore'
 import type { SemesterCache } from '@shared/types'
 import type { SemesterView } from '@shared/ipc'
+import { filterSemestersForCurrent } from '@shared/semesters'
 import { CurriculumCache, isStale } from '../store/cache'
 import { loadCurriculum } from './curriculum'
 
@@ -18,7 +19,11 @@ export class SemesterService {
 
   async getCached(): Promise<SemesterView> {
     const cache = await this.cache.load()
-    return { cache, stale: cache ? isStale(cache) : false }
+    if (!cache) return { cache: null, stale: false }
+    return {
+      cache: { ...cache, semesters: filterSemestersForCurrent(cache.semesters) },
+      stale: isStale(cache)
+    }
   }
 
   async refresh(): Promise<SemesterView> {
@@ -37,7 +42,7 @@ export class SemesterService {
       regId,
       coursesUrl,
       fetchedAt: new Date().toISOString(),
-      semesters: curriculum.semesters,
+      semesters: filterSemestersForCurrent(curriculum.semesters),
       sections: previous?.sections ?? {}
     }
     await this.cache.save(cache)
