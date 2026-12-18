@@ -46,6 +46,8 @@ const api: AppApi = {
   listAccounts: () => ipcRenderer.invoke(IpcChannels.accountsList),
   addAccount: (credentials: LoginCredentials) =>
     ipcRenderer.invoke(IpcChannels.accountsAdd, credentials),
+  prefetchAccountRemaining: (accountId: string) =>
+    ipcRenderer.invoke(IpcChannels.accountsPrefetchRemaining, accountId),
   removeAccount: (accountId: string) => ipcRenderer.invoke(IpcChannels.accountsRemove, accountId),
   ensureAccount: (accountId: string) => ipcRenderer.invoke(IpcChannels.accountsEnsure, accountId),
   getAccountBlocked: (accountId: string) =>

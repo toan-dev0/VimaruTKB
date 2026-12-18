@@ -501,6 +501,16 @@ export function registerIpc(): void {
   )
 
   ipcMain.handle(
+    IpcChannels.accountsPrefetchRemaining,
+    async (_event, accountId: unknown): Promise<BootstrapResult> => {
+      if (typeof accountId !== 'string') {
+        return { ok: false, message: 'Mã tài khoản không hợp lệ.' }
+      }
+      return getAccountManager().prefetchAccountRemaining(accountId)
+    }
+  )
+
+  ipcMain.handle(
     IpcChannels.accountsRemove,
     async (_event, accountId: unknown): Promise<boolean> => {
       return typeof accountId === 'string' ? getAccountManager().removeAccount(accountId) : false

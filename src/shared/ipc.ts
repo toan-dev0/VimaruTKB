@@ -26,6 +26,7 @@ export const IpcChannels = {
   authSwitch: 'auth:switch',
   accountsList: 'accounts:list',
   accountsAdd: 'accounts:add',
+  accountsPrefetchRemaining: 'accounts:prefetch-remaining',
   accountsRemove: 'accounts:remove',
   accountsEnsure: 'accounts:ensure',
   accountBlockedGet: 'account:blocked:get',
@@ -300,6 +301,7 @@ export interface AppApi {
   switchAccount: () => Promise<{ ok: boolean; message?: string }>
   listAccounts: () => Promise<AccountsListResult>
   addAccount: (credentials: LoginCredentials) => Promise<AddAccountResult>
+  prefetchAccountRemaining?: (accountId: string) => Promise<BootstrapResult>
   removeAccount: (accountId: string) => Promise<boolean>
   ensureAccount: (accountId: string) => Promise<EnsureAccountResult>
   getAccountBlocked: (accountId: string) => Promise<Block[]>

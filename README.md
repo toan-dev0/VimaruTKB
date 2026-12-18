@@ -27,7 +27,7 @@ App desktop **chạy cục bộ trên Windows và Linux**, **chủ yếu đọc*
 21. **Chi tiết Lý thuyết/Thực hành**: bảng tách dòng LT/TH với thời gian, phòng, giảng viên riêng; lưới ghi (TH1) ở ô thực hành.
 
 > App chỉ bấm `Đăng ký` khi bạn dùng nút **Đăng ký** và xác nhận danh sách lớp; không bấm `Đổi lịch` / `Hủy đăng ký`.
-> Tài khoản thêm vào nhóm được **lưu metadata + dữ liệu chương trình/lớp + cookie phiên trên máy** (không lưu mật khẩu) để mở lại app vẫn còn và tiếp tục đăng ký được. Muốn cập nhật dữ liệu mới, xoá tài khoản rồi thêm lại.
+> Tài khoản thêm vào nhóm được **lưu metadata + dữ liệu chương trình/lớp + cookie phiên trên máy** (không lưu mật khẩu) để mở lại app vẫn còn và tiếp tục đăng ký được. Thêm tài khoản trả về ngay khi có chương trình; lớp/GV tải nền. App heartbeat 30 giây và tự bấm **Tiếp tục phiên** khi web cảnh báo sắp hết hạn. Muốn cập nhật dữ liệu mới, xoá tài khoản rồi thêm lại.
 
 ## Yêu cầu
 

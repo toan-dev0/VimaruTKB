@@ -667,6 +667,8 @@ export const tasks = [
     main: [
       "Đăng nhập tài khoản hiện tại và thêm tài khoản khác bằng mã sinh viên/mật khẩu.",
       "Khi thêm tài khoản, hiển thị trạng thái đang đăng nhập / đang đợi / vị trí hàng đợi.",
+      "Thêm tài khoản trả về ngay khi có tên/chương trình; lớp/GV tải nền, ưu tiên học kỳ hiện tại.",
+      "Heartbeat giữ phiên: tự bấm 'Tiếp tục phiên' khi web cảnh báo sắp hết hạn.",
       "Hệ thống lấy tên, chương trình học kỳ và danh sách lớp của từng tài khoản (read-only).",
       "Lưu metadata + cache chương trình/lớp + cookie phiên của từng tài khoản (không lưu mật khẩu) để mở lại app vẫn còn và tiếp tục đăng ký được.",
       "Lưu kết quả xếp lịch nhóm (môn chung, lớp, giảng viên, TKB từng người) và khôi phục khi cấu hình không đổi.",
@@ -690,6 +692,8 @@ export const tasks = [
       "Thêm được nhiều tài khoản, lấy đúng tên và môn học.",
       "Tài khoản Học chung và dữ liệu chương trình/lớp của họ còn sau khi mở lại app.",
       "Hiển thị được hàng đợi khi thêm tài khoản.",
+      "Thêm tài khoản trả về trước khi tải hết lớp; app vẫn thao tác được.",
+      "Heartbeat giữ phiên qua cảnh báo sắp hết hạn.",
       "Kết quả xếp lịch nhóm được khôi phục khi cấu hình không đổi.",
       "Chọn môn/ô bận riêng cho từng người.",
       "Mọi người nhận TKB hợp lệ, không trùng lịch/ô bận.",
@@ -706,6 +710,8 @@ export const tasks = [
     tests: [
       "Thêm 2 tài khoản.",
       "Hàng đợi khi thêm tài khoản.",
+      "Thêm tài khoản trả về trước khi tải hết lớp.",
+      "Heartbeat giữ phiên qua cảnh báo idle.",
       "Mở trang đăng ký theo tài khoản nhóm.",
       "Đăng ký lớp của thành viên.",
       "Ô bận riêng.",
@@ -723,6 +729,8 @@ export const tasks = [
     code: [
       "AccountManager: phiên riêng theo tài khoản, lấy tên từ DOM, cache + account.json theo account, restoreAccounts khi list.",
       "LoginService báo progress hàng đợi; UI Học chung hiển thị trạng thái khi thêm tài khoản.",
+      "addAccount trả về ngay sau loadCurriculum; prefetchAccountRemaining tải nền 2 pha (kỳ hiện tại rồi các kỳ khác).",
+      "KeepAlive 30s: fetch('/') + bấm 'Tiếp tục phiên' khi có cảnh báo idle.",
       "openRegistration(accountId) khôi phục phiên tài khoản và mở cửa sổ automation hiển thị.",
       "Bộ giải joint: sinh nhiều nghiệm mỗi người, tối ưu điểm học chung.",
       "IPC accounts:* và joint:solve có kiểm tra dữ liệu.",

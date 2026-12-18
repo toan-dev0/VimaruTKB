@@ -70,7 +70,11 @@ function upsert(list: AccountInfo[], account: AccountInfo): AccountInfo[] {
   return next
 }
 
-export default function GroupPlanner(): React.JSX.Element {
+export interface GroupPlannerProps {
+  reloadKey?: number
+}
+
+export default function GroupPlanner({ reloadKey = 0 }: GroupPlannerProps): React.JSX.Element {
   const [accounts, setAccounts] = useState<AccountInfo[]>([])
   const [selections, setSelections] = useState<Record<string, string[]>>({})
   const [semesterNames, setSemesterNames] = useState<Record<string, string>>({})
@@ -99,6 +103,7 @@ export default function GroupPlanner(): React.JSX.Element {
   useEffect(() => {
     mountedRef.current = true
     let alive = true
+    setReady(false)
     async function load(): Promise<void> {
       try {
         const result = await window.api.listAccounts()
@@ -153,7 +158,7 @@ export default function GroupPlanner(): React.JSX.Element {
       alive = false
       mountedRef.current = false
     }
-  }, [])
+  }, [reloadKey])
 
   useEffect(() => {
     if (!ready) return
@@ -293,6 +298,7 @@ export default function GroupPlanner(): React.JSX.Element {
       }))
       setNewStudentId('')
       setPlan(null)
+      void window.api.prefetchAccountRemaining?.(account.id).catch(() => undefined)
     } catch {
       setAddError('Không kết nối được với ứng dụng để thêm tài khoản.')
     } finally {

@@ -537,7 +537,7 @@ export default function App(): React.JSX.Element {
             )}
             {visitedTabs.has('group') && (
               <div className="tab-panel" hidden={tab !== 'group'}>
-                <GroupPlanner />
+                <GroupPlanner reloadKey={dataVersion} />
               </div>
             )}
             {visitedTabs.has('settings') && (

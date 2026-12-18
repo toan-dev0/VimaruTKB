@@ -36,6 +36,8 @@ Mỗi dòng ít nhất một test, lấy từ mục "Test tối thiểu" của s
 
 - [x] Thêm 2 tài khoản.
 - [x] Hàng đợi khi thêm tài khoản.
+- [x] Thêm tài khoản trả về trước khi tải hết lớp.
+- [x] Heartbeat giữ phiên khi web cảnh báo sắp hết hạn.
 - [x] Mở trang đăng ký theo tài khoản nhóm.
 - [x] Đăng ký lớp của thành viên.
 - [x] Lớp có TH chỉ bấm lớp TH.

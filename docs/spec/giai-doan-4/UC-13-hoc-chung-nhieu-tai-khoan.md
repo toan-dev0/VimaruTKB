@@ -30,18 +30,20 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 
 1. Đăng nhập tài khoản hiện tại và thêm tài khoản khác bằng mã sinh viên/mật khẩu.
 2. Khi thêm tài khoản, hiển thị trạng thái đang đăng nhập / đang đợi / vị trí hàng đợi.
-3. Hệ thống lấy tên, chương trình học kỳ và danh sách lớp của từng tài khoản (read-only).
-4. Lưu metadata + cache chương trình/lớp + cookie phiên của từng tài khoản (không lưu mật khẩu) để mở lại app vẫn còn và tiếp tục đăng ký được.
-5. Lưu kết quả xếp lịch nhóm (môn chung, lớp, giảng viên, TKB từng người) và khôi phục khi cấu hình không đổi.
-6. Với mỗi người: chọn môn cần xếp và tích ô bận/không muốn học.
-7. Môn từ 2 thành viên trở lên dùng chung một bảng chọn GV; thay đổi áp dụng cho tất cả.
-8. Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.
-9. Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung.
-10. TKB từng thành viên hiển thị ngay trong thẻ tài khoản của người đó, không tạo bảng riêng bên dưới.
-11. Sau khi xếp lịch, mỗi thẻ có tab Thời khóa biểu / Ô bận để vẫn sửa được ngày bận.
-12. Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.
-13. Từng thành viên có nút mở trang đăng ký Vimaru và nút Đăng ký (xác nhận trước); lớp có TH chỉ bấm lớp TH.
-14. Đổi lớp cùng khung giờ: các bạn đang học cùng lớp cũ cũng đổi sang lớp mới; danh sách môn chung tính lại ngay.
+3. Thêm tài khoản trả về ngay khi có tên/chương trình; lớp/GV tải nền, ưu tiên học kỳ hiện tại.
+4. Heartbeat giữ phiên: tự bấm 'Tiếp tục phiên' khi web cảnh báo sắp hết hạn.
+5. Hệ thống lấy tên, chương trình học kỳ và danh sách lớp của từng tài khoản (read-only).
+6. Lưu metadata + cache chương trình/lớp + cookie phiên của từng tài khoản (không lưu mật khẩu) để mở lại app vẫn còn và tiếp tục đăng ký được.
+7. Lưu kết quả xếp lịch nhóm (môn chung, lớp, giảng viên, TKB từng người) và khôi phục khi cấu hình không đổi.
+8. Với mỗi người: chọn môn cần xếp và tích ô bận/không muốn học.
+9. Môn từ 2 thành viên trở lên dùng chung một bảng chọn GV; thay đổi áp dụng cho tất cả.
+10. Bấm Xếp lịch chung: bộ giải tạo một thời khóa biểu hợp lệ cho từng người.
+11. Tối ưu để tối đa số môn mọi người học cùng lớp; hiển thị môn chung.
+12. TKB từng thành viên hiển thị ngay trong thẻ tài khoản của người đó, không tạo bảng riêng bên dưới.
+13. Sau khi xếp lịch, mỗi thẻ có tab Thời khóa biểu / Ô bận để vẫn sửa được ngày bận.
+14. Từng thành viên có thể xuất ảnh TKB, phiếu Excel/văn bản và .ics như tab cá nhân.
+15. Từng thành viên có nút mở trang đăng ký Vimaru và nút Đăng ký (xác nhận trước); lớp có TH chỉ bấm lớp TH.
+16. Đổi lớp cùng khung giờ: các bạn đang học cùng lớp cũ cũng đổi sang lớp mới; danh sách môn chung tính lại ngay.
 
 ## Luồng thay thế / ngoại lệ
 
@@ -55,6 +57,8 @@ Cho phép thêm nhiều tài khoản Vimaru, chọn môn và ô bận cho từng
 - [ ] Thêm được nhiều tài khoản, lấy đúng tên và môn học.
 - [ ] Tài khoản Học chung và dữ liệu chương trình/lớp của họ còn sau khi mở lại app.
 - [ ] Hiển thị được hàng đợi khi thêm tài khoản.
+- [ ] Thêm tài khoản trả về trước khi tải hết lớp; app vẫn thao tác được.
+- [ ] Heartbeat giữ phiên qua cảnh báo sắp hết hạn.
 - [ ] Kết quả xếp lịch nhóm được khôi phục khi cấu hình không đổi.
 - [ ] Chọn môn/ô bận riêng cho từng người.
 - [ ] Mọi người nhận TKB hợp lệ, không trùng lịch/ô bận.
@@ -74,6 +78,8 @@ Mỗi dòng dưới đây cần ít nhất một test:
 
 - [ ] Thêm 2 tài khoản.
 - [ ] Hàng đợi khi thêm tài khoản.
+- [ ] Thêm tài khoản trả về trước khi tải hết lớp.
+- [ ] Heartbeat giữ phiên qua cảnh báo idle.
 - [ ] Mở trang đăng ký theo tài khoản nhóm.
 - [ ] Đăng ký lớp của thành viên.
 - [ ] Ô bận riêng.

@@ -57,7 +57,42 @@ interface AccountEntry {
   regId: string
   coursesUrl: string
   semesters: SemesterCourses[]
+  /** Giữ cửa sổ ẩn mở để heartbeat phiên (tài khoản Học chung). */
+  keepAlive?: boolean
 }
+
+const KEEP_ALIVE_SCRIPT = `(function(){
+  fetch('/', { credentials: 'include', cache: 'no-store' }).catch(function(){});
+  const roots=[...document.querySelectorAll('[role="dialog"], .modal.show, .swal2-popup, .dktt-notice')];
+  for (const root of roots) {
+    const text=(root.textContent||'').toLowerCase();
+    if (!/phiên|hết hạn|đăng xuất|tự động/.test(text)) continue;
+    const buttons=[...root.querySelectorAll('button,a,[role="button"],input[type="button"]')];
+    const keep=buttons.find(function(b){
+      if (b.disabled) return false;
+      const t=(b.textContent||b.value||'').trim().toLowerCase();
+      return /tiếp tục|ở lại|gia hạn|duy trì|kéo dài|continue|stay/.test(t);
+    });
+    if (keep) { keep.click(); return 'clicked'; }
+  }
+  const allButtons=[...document.querySelectorAll('button,a,[role="button"],input[type="button"]')];
+  const anyKeep=allButtons.find(function(b){
+    return !b.disabled && /tiếp tục phiên/i.test((b.textContent||b.value||'').trim());
+  });
+  if (anyKeep) { anyKeep.click(); return 'clicked-global'; }
+  const bodyText=document.body?document.body.innerText:'';
+  if (/phiên sắp hết hạn|cảnh báo phiên|sắp hết hạn do không hoạt động/i.test(bodyText)) {
+    const all=[...document.querySelectorAll('button,a,[role="button"],input[type="button"]')];
+    const keep=all.find(function(b){
+      if (b.disabled) return false;
+      return /tiếp tục phiên|tiếp tục|ở lại|gia hạn/i.test((b.textContent||b.value||'').trim());
+    });
+    if (keep) { keep.click(); return 'clicked-global'; }
+  }
+  document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:20,clientY:20}));
+  window.dispatchEvent(new Event('focus'));
+  return 'ok';
+})()`
 
 interface PersistedAccount {
   id: string
@@ -76,8 +111,27 @@ export class AccountManager {
   private readonly accounts = new Map<string, AccountEntry>()
   private readonly sectionQueues = new Map<string, Promise<unknown>>()
   private readonly prefetchStops = new Set<string>()
+  private readonly keepAliveTimer: ReturnType<typeof setInterval>
 
-  constructor(private readonly deps: AccountManagerDeps) {}
+  constructor(private readonly deps: AccountManagerDeps) {
+    this.keepAliveTimer = setInterval(() => {
+      void this.keepAliveTick()
+    }, 30000)
+    this.keepAliveTimer.unref?.()
+  }
+
+  private async keepAliveTick(): Promise<void> {
+    const entries = [...this.accounts.values()].filter((entry) => entry.current || entry.keepAlive)
+    await Promise.all(
+      entries.map(async (entry) => {
+        try {
+          await entry.session.eval<string>(KEEP_ALIVE_SCRIPT)
+        } catch {
+          // Trang đang điều hướng/đã đóng: bỏ qua tick này.
+        }
+      })
+    )
+  }
 
   private createSession(partition: string): BrowserSession {
     return this.deps.createSession?.(partition) ?? new BrowserSession(new ElectronDriver(partition))
@@ -290,6 +344,10 @@ export class AccountManager {
         return { ok: true, account: this.info(duplicate), reused: true }
       }
 
+      onProgress?.({
+        phase: 'logging-in',
+        message: 'Đang tải chương trình học kỳ của tài khoản…'
+      })
       const loaded = await loadCurriculum(session)
       await cache.save({
         regId: loaded.regId,
@@ -309,25 +367,14 @@ export class AccountManager {
         cache,
         blockedStore,
         accountDir,
+        keepAlive: true,
         regId: loaded.regId,
         coursesUrl: loaded.coursesUrl,
         semesters: loaded.curriculum.semesters
       }
       this.accounts.set(id, entry)
       await this.saveAccountMeta(entry)
-      onProgress?.({
-        phase: 'logging-in',
-        message: 'Đang tải toàn bộ dữ liệu học kỳ của tài khoản…'
-      })
-      let warning: string | undefined
-      try {
-        const prefetched = await this.prefetchEntry(entry, undefined, true)
-        if (prefetched.warnings.length > 0) warning = prefetched.warnings[0]
-      } catch (error) {
-        warning = errorMessage(error)
-      }
-      await session.close().catch(() => undefined)
-      return { ok: true, account: this.info(entry), reused: false, message: warning }
+      return { ok: true, account: this.info(entry), reused: false }
     } catch (error) {
       await session.close().catch(() => undefined)
       await rm(accountDir, { recursive: true, force: true }).catch(() => undefined)
@@ -388,7 +435,7 @@ export class AccountManager {
     try {
       return await task()
     } finally {
-      if (!entry.current) await entry.session.close().catch(() => undefined)
+      if (!entry.current && !entry.keepAlive) await entry.session.close().catch(() => undefined)
     }
   }
 
@@ -629,6 +676,49 @@ export class AccountManager {
         loaded: 0,
         semester: 'các học kỳ còn lại',
         warnings: [errorMessage(error)]
+      }
+    }
+  }
+
+  /** Tải nền các học kỳ còn lại cho một tài khoản Học chung vừa thêm. */
+  async prefetchAccountRemaining(accountId: string): Promise<BootstrapResult> {
+    if (!SAFE_ACCOUNT_ID.test(accountId)) {
+      return { ok: false, message: 'Mã tài khoản không hợp lệ.' }
+    }
+    const entry = this.accounts.get(accountId)
+    if (!entry) return { ok: false, message: 'Không tìm thấy tài khoản trong nhóm.' }
+    try {
+      const current = await this.prefetchEntry(entry)
+      if (current.stopped) {
+        return {
+          ok: true,
+          account: this.info(entry),
+          total: current.total,
+          loaded: current.loaded,
+          semester: current.semester,
+          warnings: current.warnings,
+          noClasses: current.noClasses,
+          failed: current.failed,
+          stopped: true
+        }
+      }
+      const prefetched = await this.prefetchEntry(entry, undefined, true)
+      return {
+        ok: true,
+        account: this.info(entry),
+        total: prefetched.total,
+        loaded: prefetched.loaded,
+        semester: prefetched.semester,
+        warnings: prefetched.warnings,
+        noClasses: prefetched.noClasses,
+        failed: prefetched.failed,
+        stopped: prefetched.stopped
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        message: errorMessage(error),
+        sessionExpired: error instanceof AutomationError && error.code === 'session'
       }
     }
   }
